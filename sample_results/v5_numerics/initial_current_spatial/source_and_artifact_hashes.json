@@ -1,0 +1,34 @@
+{
+  "source_hashes_at_finalization": {
+    "scripts/study_initial_current_spatial.py": "1447cd86057781f392eb0c362705ea75757fb73150687b89c5c44418035c4c10",
+    "scripts/audit_radial_boundary_gradient.py": "8f3423891d7fb06bb003987119e011ddf9cf70a1bc25115007272289ab76774e",
+    "scripts/plot_initial_current_spatial.py": "5f5d24be78d16fa42f790d98349d56a4b522210dd450bbb9c16f330a16f25d30",
+    "src/hallcyl/open_transport.py": "649a5ccf3dcbb8a9967834b22e6e8982b39fb5a9830d58fbc8c7183eb576378a",
+    "src/hallcyl/device.py": "0200f1268f218723ec994e7560fe0c09efaf8d808696c7de27afc94fc8f26360",
+    "src/hallcyl/material_magnetics.py": "d35af3311812aa7b39b0c959250472deb2bf98f152a38da1cabc441eda3334b7",
+    "src/hallcyl/windings.py": "9db40c8933af520a403f57399436dcbfa1b39dc3b91dcbc0d879eac4b0c36d19",
+    "src/hallcyl/constants.py": "cfb32af769a86d526c8c09b955c7c36c1541c2fbeffcf39dfafc4f54e6a52362",
+    "src/hallcyl/mesh.py": "ee91d2d45aa161d6d9797ad7d3e2e5a3a05d9d6848a342e7f977e085d72dbeb9",
+    "src/hallcyl/xenon.py": "a77f642a13bf31ed1c7461185c87a669353d28466a6f9dfa23ab54ce82e9a9e5",
+    "src/hallcyl/data/xenon_rates.json": "02ce64a72143f42aadc7176636c4db618b30c3bc6aae3d03c4916584a9097efe"
+  },
+  "artifact_hashes": {
+    "diagnostic_report.json": "f9dfefa6a6ef1b403e0947d004bacda0a0167fcf597c21b3d43cac24c63d6870",
+    "plasma_9x24x24.npz": "9935697c4f191e8edbde84d850fd5ebecf90b64540c36a25ce2515774a61231d",
+    "plasma_12x32x32.npz": "3eff82596bcd5997a49aee147b7dc2a3aa6ebf00af6defdee926d24995d8300f",
+    "plasma_12x16x16.npz": "325605577ebd642e24b3ccc50762e7160d7c81f34aa214fb38e92968b8ecc50a",
+    "plasma_6x16x32.npz": "df89ff87a5aa7ec8d5b67aad39246b72b1526a0375870decd0e67e1cea7e0aa5",
+    "initial_current_spatial.pdf": "af2cdcbea23470bf88e2ec3a2341d69dc76e02db1ee20b9893e11a40cf25a12f",
+    "README.md": "7ffc1b9597d78110242942ad32e8f6d0f2e9f28177ca1424e7713a87137cc9d8",
+    "plasma_3x8x8.npz": "9f6dcfa54d40df92a3fc444b896674a0103e46ae38689db08091bcd9f4360ec6",
+    "plasma_6x16x16.npz": "3b0529e1179e2ebba91b1d67ea33641ae29a8608a2bf4c1750cb1d0fc9d17458",
+    "external_field_metadata.json": "a6b4ea6790989851690f0195f92d0c74fe8cf1f8735ac40dd0ad6ba99860db7a",
+    "plasma_2x8x4.npz": "48e6c4470f0883ac3fa5e90dd1ef33db28a7fa68ba62280b4ae2c3cca350eeb2",
+    "report.json": "134028fa43147b9bdfa2aa517fd89512f75e84cb7aa42adeac807c9427fac655",
+    "plasma_12x16x32.npz": "9a22770789b85450f79dcc70f12a31f387faa5e315a790c13284d386470b038f",
+    "external_field_16x8x20.npz": "ac0acf31175cc56b6fa96e6bff57028d7c34e1b9c7729adc77bad431cdd5ff15",
+    "initial_current_spatial.png": "a0a461b9a1e294d1642295313ea868c9edca1d9b74764f634c52246bb63d3f08",
+    "radial_boundary_audit.json": "a43e9f53241d1f27374351bd77e3e3480f90ca186694cb4b5539ec3653d85f1f"
+  },
+  "interpretation": "Main and diagnostic studies record run-time source hashes. Only diagnostic CLI selection, nonmonotone-grid comparison handling, and expanded source-hash inventory were added between the main run and final study-script snapshot; physics sources were unchanged. The final plot was subsequently rearranged vertically for print readability; its source and image/PDF hashes above reflect that presentation-only change. Numerical arrays and reports were not modified."
+}

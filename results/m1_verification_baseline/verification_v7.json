@@ -1,0 +1,130 @@
+{
+  "version": "0.7.0",
+  "date": "2026-12-12",
+  "environment": {
+    "python": "3.13.2",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "jax_runtime_requested": false,
+    "M1_or_GPU_tested": false
+  },
+  "suites": [
+    {
+      "suite": "tests",
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "tests": 17,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 4.1303415830479935,
+      "log": "results/m1_verification_baseline/tests_v7.log",
+      "summary": "OK"
+    },
+    {
+      "suite": "extras",
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "extras",
+        "-v"
+      ],
+      "tests": 4,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 0.2689638329902664,
+      "log": "results/m1_verification_baseline/extras_v7.log",
+      "summary": "OK"
+    },
+    {
+      "suite": "tests_cyl",
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests_cyl",
+        "-v"
+      ],
+      "tests": 80,
+      "skipped": 0,
+      "returncode": 0,
+      "seconds": 9.217401542002335,
+      "log": "results/m1_verification_baseline/tests_cyl_v7.log",
+      "summary": "OK"
+    },
+    {
+      "suite": "tests_device",
+      "command": [
+        ".venv/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests_device",
+        "-v"
+      ],
+      "tests": 153,
+      "skipped": 0,
+      "returncode": 1,
+      "seconds": 10.726275374996476,
+      "log": "results/m1_verification_baseline/tests_device_v7.log",
+      "summary": "FAILED (failures=1)"
+    }
+  ],
+  "tests_total": 254,
+  "skipped_total": 0,
+  "all_passed": false,
+  "source_sha256": {
+    "src/hallcyl/__init__.py": "b7d8cdfc83ffca2b908534c380b286abfd075cb669d6729c0837017227aa233f",
+    "src/hallcyl/__main__.py": "3a4551d5e056b473ab32ec291bcee01e282c33bb9a746a71645cbe78784ad9e6",
+    "src/hallcyl/boundary_energy.py": "167b75a915b462e544c97ba071048c99cd2a78e2db1a10040116e3ae22e7969b",
+    "src/hallcyl/cnn.py": "c97d00bb131755d20db9f016c2560a46bec0db96aa64442eded851667ec77ea6",
+    "src/hallcyl/cnn_features.py": "ce3d92b7937e26f730d5e045795aa65f939bd7a94ae9bf95c7bc06359383a116",
+    "src/hallcyl/cnn_solver.py": "75458a691f3566accdfc19ea84209b20b5014166653a392031e4bec0d3f65d19",
+    "src/hallcyl/constants.py": "cfb32af769a86d526c8c09b955c7c36c1541c2fbeffcf39dfafc4f54e6a52362",
+    "src/hallcyl/coupling.py": "61d62cc62d4cd9965a97e8b8d50028d19fd13f3ad07a7c0812eedb77242ab07c",
+    "src/hallcyl/current_graph.py": "69642bcc787b277e0a02f1961997c5dda4fecb48bd7038ab0b100ba5671a434e",
+    "src/hallcyl/device.py": "4701ce6f8f17df5f4c17bfcf81672b71eadd42794b29139cfefe1adfb7825c9e",
+    "src/hallcyl/electromagnetics.py": "f25e7ed38172bf58c46369402ba0ce8446778c8a4ab9ff5cfe983af5c8e09d4f",
+    "src/hallcyl/electron_boundaries.py": "946efda6b55a59ea9b0c3d6caecdfe3172581bb22e5cced516505518e80bf3e7",
+    "src/hallcyl/em_simulation.py": "1af1a68b852df7abdaeabb74e997e83699b340a8c9b12185d6e4df1d99e153a8",
+    "src/hallcyl/energy_audit.py": "84f1115ef0717464a6c7fb01d25527e6aef13c41771990f275d231cfe667098e",
+    "src/hallcyl/fields.py": "3c4c8ae7f7a2c0cf4fbec7d3280faf0295fc73dfc029ce526b9135c1eb46e6aa",
+    "src/hallcyl/geometry_restart.py": "c2186d9fea1f80ea116eb4236d67e5b12a04c8276853ceeea956d63676160cfe",
+    "src/hallcyl/hardware.py": "0bf6612becf262663f99cf5b2ae2bd710c19e9566eb35d9adf8f72e4342746de",
+    "src/hallcyl/jax_solver.py": "5ff854f4f642176796fa43edac730a7b686aae65b0f235219ca3d7ff86585647",
+    "src/hallcyl/material_magnetics.py": "d35af3311812aa7b39b0c959250472deb2bf98f152a38da1cabc441eda3334b7",
+    "src/hallcyl/mesh.py": "ee91d2d45aa161d6d9797ad7d3e2e5a3a05d9d6848a342e7f977e085d72dbeb9",
+    "src/hallcyl/ml_assist.py": "0e96c3e5d1ae6127aa3106464ffd394175d68efec80b1f3f6b80b7611c05fc45",
+    "src/hallcyl/open_transport.py": "d7a4d60b3e7100b17c98ecf2a8b3e94d5a0063566d1e0f73627c53d7cb802bed",
+    "src/hallcyl/particles.py": "4b56fa98b275a27cf2e6fe27c6cce9a784579a8f40f112bf0dbb496a10967c49",
+    "src/hallcyl/power.py": "fddb7f4e8ede1eaf5b51b644235c7cb99e68b675acfdee0c45b40d4456d8fb7b",
+    "src/hallcyl/power_demo.py": "b0b8ea2e6bf495801c7b81ad2075e91e4104decd346667556c5cea92ff08f770",
+    "src/hallcyl/simulation.py": "a8793eb62bf0f4e0f9cb88521b1eb938e9708ec850f8b1d788564ad3cdbf18a8",
+    "src/hallcyl/surfaces.py": "5e3e1f3e216ab1cb01362e05a0b35acfd91386d7963530a0718331a2c15c5bcf",
+    "src/hallcyl/thermal_mesh.py": "4feb6e1a9b247f530025578a52a8db64a0b503550d762a3c02db114782c15810",
+    "src/hallcyl/windings.py": "9db40c8933af520a403f57399436dcbfa1b39dc3b91dcbc0d879eac4b0c36d19",
+    "src/hallcyl/xenon.py": "a77f642a13bf31ed1c7461185c87a669353d28466a6f9dfa23ab54ce82e9a9e5",
+    "src/hallthruster/__init__.py": "75dd9815ca8b8e188bc7f53201d4cd1f6d94eabc67295b4dc3c705fb89fbe5c5",
+    "src/hallthruster/__main__.py": "bb129994a92a70f8f44930bae72ef9e5ffa309f04c3e4b73d15f6ba7ad34df55",
+    "src/hallthruster/config.py": "45ae14d8998f800135c48c3bb10e82ba9d5ef879269d7eb1dd391c2b8350721b",
+    "src/hallthruster/constants.py": "77c93297e1a893a1a0dbb0565ce66704d42e464a717c8e1955bb539ee5a52580",
+    "src/hallthruster/fields.py": "232808814a62ef97f66e1b0da053077753c99840567489e08dd73cbbe9e37229",
+    "src/hallthruster/flow.py": "9615f13184f29dcd301f89719ea6fbb2908f352fb22d0a9a34a5775ebf833c9c",
+    "src/hallthruster/interfaces.py": "cba25316b8e6606e345f82a9360eee030298920cb7d5b93fdd7f7285262a7d40",
+    "src/hallthruster/numerics.py": "5a4cd9824c2868b22b933acf73edb5d2b44ba5687846dd64dd87041b683920b3",
+    "src/hallthruster/rates.py": "768761f13d6b60f2f7f8c77d5fd69b2f9837c08cd0a1f844fae2c8438ba14dcc",
+    "src/hallthruster/simulation.py": "fa3e6a308db8d086ac71333714753f631e56bb5ddc08c4f549b97653a6514298",
+    "src/hallthruster/thermal.py": "b404d17e72b3955f5a45d4d2ba370697437c3cc51503c91745783afc9371c9ca"
+  }
+}

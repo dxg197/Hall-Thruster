@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "species": "Xe",
+  "source_repository": "UM-PEPL/HallThruster.jl",
+  "source_commit": "417dba4b3b033c8386cd190d8760b203dfaa8a49",
+  "source_license": "MIT; data/xenon_HallThruster_MIT_LICENSE.txt",
+  "retrieved_date": "2026-12-12",
+  "independent_variable": "mean electron energy, epsilon_eV = 1.5 * Maxwellian temperature_eV",
+  "interpolation": "piecewise linear in original mean-energy coordinate; an explicit zero-energy/zero-rate anchor is added below the first entry; no high-energy extrapolation",
+  "provenance_quality": {
+    "ionization": "Upstream table; upstream CITATIONS.md attributes Xe ionization and elastic collection to H C Dragnea et al 2020 J Propulsion and Power36(3), DOI10.2514/1.B37499",
+    "elastic": "Upstream table and same cited collection",
+    "excitation": "Upstream table and threshold; CITATIONS.md does not separately identify original Xe excitation measurements. Do not claim independently validated excitation data."
+  },
+  "raw_source_files": [
+    {
+      "path": "data/xenon_ionization_upstream.dat",
+      "source": "https://github.com/UM-PEPL/HallThruster.jl/blob/417dba4b3b033c8386cd190d8760b203dfaa8a49/reactions/ionization_Xe_Xe%2B.dat",
+      "blob_sha": "5b38b03f97ea8cd169d0b6fd055ad09d5bdde214"
+    },
+    {
+      "path": "data/xenon_elastic_upstream.dat",
+      "source": "https://github.com/UM-PEPL/HallThruster.jl/blob/417dba4b3b033c8386cd190d8760b203dfaa8a49/reactions/elastic_Xe.dat",
+      "blob_sha": "354773f544ac7ec6e4db003475d1de73bcb1effd"
+    },
+    {
+      "path": "data/xenon_excitation_upstream.dat",
+      "source": "https://github.com/UM-PEPL/HallThruster.jl/blob/417dba4b3b033c8386cd190d8760b203dfaa8a49/reactions/excitation_Xe.dat",
+      "blob_sha": "2c8f59540ae7ced09d4b65bcc8743908490a8800"
+    }
+  ],
+  "original_citations": "# Elastic scattering and ionization for Xe and Kr:\nCollected in:\n```\nH C Dragnea et al 2020. J. Propulsion and Power 36 3\n```\n[doi.org/10.2514/1.B37499](doi.org/10.2514/1.B37499)\n\n# Excitation for Kr:\n```\nM C Bordage et al. 2013. J. Phys. D: Appl. Phys. 46 334003\n```\n[doi.org/10.1088/0022-3727/46/33/334003](doi.org/10.1088/0022-3727/46/33/334003)\n\n# Nitrogen (MEX, elastic, vibration, rotation, ionization, dissociation)\nCollected in:\n```\nY. Itakawa 2006. J. Phys. Chem. Ref. Data, Vol. 35 No. 1\n```\n[doi.org/10.1063/1.1937426](doi.org/10.1063/1.1937426)\n",
+  "energy_coordinate_evidence": "Pinned src/collisions/reactions.jl explicitly calls the lookup coordinate mean electron energy; pinned src/collisions/collision_frequencies.jl evaluates rate_coeff(coll, 3/2 * Tev).",
+  "cex": {
+    "formula": "sigma_m2=(87.3-13.6 log10(E_lab_eV))*1e-20; E_lab_eV=0.5*m_Xe*g^2/e",
+    "source": "https://sppl.stanford.edu/wp-content/uploads/2020/11/AllisCharge.pdf",
+    "original_doi": "10.1063/1.1426246",
+    "policy": "Configured validity interval 1..300 eV; reject or explicitly report endpoint extrapolation. No silent clipping.",
+    "approximation": "Resonant zero-angle charge exchange; unequal macro weights split into equal collided portions."
+  },
+  "upstream_license_text": "MIT License\n\nCopyright (c) 2022: Thomas Marks, Paul Schedler, The University of Michigan Plasmadynamics and Electric Propulsion Laboratory, and other contributors:\n\nhttps://github.com/UM-PEPL/HallThruster.jl/graphs/contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+}

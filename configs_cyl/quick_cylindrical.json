@@ -1,0 +1,7 @@
+{
+  "nr": 4,
+  "ntheta": 12,
+  "nz": 6,
+  "steps": 32,
+  "output_every": 2
+}

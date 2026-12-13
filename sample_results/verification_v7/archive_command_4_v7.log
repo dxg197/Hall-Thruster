@@ -1,0 +1,9 @@
+usage: __main__.py [-h] {run,thermal,inspect} ...
+
+Reduced Hall-thruster multiphysics framework (not a validated PIC solver)
+
+positional arguments:
+  {run,thermal,inspect}
+
+options:
+  -h, --help            show this help message and exit

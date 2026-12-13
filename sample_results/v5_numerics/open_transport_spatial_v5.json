@@ -1,0 +1,114 @@
+{
+  "scope": "manufactured steady electrical-conductivity PDE; not plasma or physical-magnetic validation",
+  "source": "analytic ion-face source balances the prescribed conductivity and exact potential",
+  "exact_phi": "30*(1-z/L)+2*cos(pi*(r-ri)/(ro-ri))*cos(2theta)*sin(pi*z/L)",
+  "interpretation": "unmagnetized and radial-field near-second-order; tilted full-Hall approximately first-order must be distinguished",
+  "runs": [
+    {
+      "case": "unmagnetized",
+      "native_B_T": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "grid_shapes": [
+        [
+          3,
+          8,
+          6
+        ],
+        [
+          6,
+          16,
+          12
+        ],
+        [
+          12,
+          32,
+          24
+        ]
+      ],
+      "rms_potential_error_V": [
+        0.028104315322352975,
+        0.006967585869533656,
+        0.0017381061166895047
+      ],
+      "successive_error_ratios": [
+        4.033580044594989,
+        4.00872294426103
+      ]
+    },
+    {
+      "case": "radial",
+      "native_B_T": [
+        0.01,
+        0.0,
+        0.0
+      ],
+      "grid_shapes": [
+        [
+          3,
+          8,
+          6
+        ],
+        [
+          6,
+          16,
+          12
+        ],
+        [
+          12,
+          32,
+          24
+        ]
+      ],
+      "rms_potential_error_V": [
+        0.03323975306733357,
+        0.008112355382757473,
+        0.0020158533471083787
+      ],
+      "successive_error_ratios": [
+        4.0974231895687785,
+        4.024278549029454
+      ]
+    },
+    {
+      "case": "tilted",
+      "native_B_T": [
+        0.01,
+        0.0,
+        0.003
+      ],
+      "grid_shapes": [
+        [
+          3,
+          8,
+          6
+        ],
+        [
+          6,
+          16,
+          12
+        ],
+        [
+          12,
+          32,
+          24
+        ]
+      ],
+      "rms_potential_error_V": [
+        0.31779648198056154,
+        0.20060145130807128,
+        0.10800599503615092
+      ],
+      "successive_error_ratios": [
+        1.5842182591815321,
+        1.8573177464910862
+      ]
+    }
+  ],
+  "source_sha256": {
+    "scripts/study_open_transport.py": "6c199953d85da19c785c07d324deebdb5247c139726de1cf01b5d2878a9db043",
+    "src/hallcyl/open_transport.py": "649a5ccf3dcbb8a9967834b22e6e8982b39fb5a9830d58fbc8c7183eb576378a"
+  }
+}

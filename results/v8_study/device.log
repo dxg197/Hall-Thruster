@@ -1,0 +1,22 @@
+{"case": "frozen_device", "method": "legacy", "mesh": [3, 8, 8], "status": "accepted", "anode_current_A": 5.0297922650239215, "elapsed_s": 0.012621792033314705}
+{"case": "frozen_device", "method": "boundary_constrained", "mesh": [3, 8, 8], "status": "accepted", "anode_current_A": 4.45623519578793, "elapsed_s": 0.01786933303810656}
+{"case": "frozen_device", "method": "compatible_corner", "mesh": [3, 8, 8], "status": "accepted", "anode_current_A": 1.3888783236306255, "elapsed_s": 0.023647333960980177}
+{"case": "frozen_device", "method": "legacy", "mesh": [6, 16, 16], "status": "accepted", "anode_current_A": 2.5515770398865723, "elapsed_s": 0.055958791985176504}
+{"case": "frozen_device", "method": "boundary_constrained", "mesh": [6, 16, 16], "status": "accepted", "anode_current_A": 2.465574915354342, "elapsed_s": 0.0815009999787435}
+{"case": "frozen_device", "method": "compatible_corner", "mesh": [6, 16, 16], "status": "accepted", "anode_current_A": 1.5183605070301058, "elapsed_s": 0.11919183400459588}
+{"case": "frozen_device", "method": "legacy", "mesh": [9, 24, 24], "status": "accepted", "anode_current_A": 2.0404481706318522, "elapsed_s": 0.2675138749182224}
+{"case": "frozen_device", "method": "boundary_constrained", "mesh": [9, 24, 24], "status": "accepted", "anode_current_A": 2.0528286620029452, "elapsed_s": 0.4188270829617977}
+{"case": "frozen_device", "method": "compatible_corner", "mesh": [9, 24, 24], "status": "accepted", "anode_current_A": 1.4952306354441167, "elapsed_s": 0.9551896249176934}
+{"case": "frozen_device", "method": "legacy", "mesh": [12, 32, 32], "status": "accepted", "anode_current_A": 1.849106036625466, "elapsed_s": 1.3311733750160784}
+{"case": "frozen_device", "method": "boundary_constrained", "mesh": [12, 32, 32], "status": "accepted", "anode_current_A": 1.8950921477142844, "elapsed_s": 1.7597286659292877}
+{"case": "frozen_device", "method": "compatible_corner", "mesh": [12, 32, 32], "status": "accepted", "anode_current_A": 1.478485368595534, "elapsed_s": 6.909433291992173}
+{"case": "frozen_device", "method": "legacy", "mesh": [6, 16, 32], "status": "accepted", "anode_current_A": 2.164682733809558, "elapsed_s": 0.1410135419573635}
+{"case": "frozen_device", "method": "boundary_constrained", "mesh": [6, 16, 32], "status": "accepted", "anode_current_A": 2.086380264933957, "elapsed_s": 0.23834370798431337}
+{"case": "frozen_device", "method": "compatible_corner", "mesh": [6, 16, 32], "status": "accepted", "anode_current_A": 1.4859783002981897, "elapsed_s": 0.2689077500253916}
+{"case": "frozen_device", "method": "legacy", "mesh": [12, 16, 16], "status": "accepted", "anode_current_A": 2.20530473195987, "elapsed_s": 0.13455683295615017}
+{"case": "frozen_device", "method": "boundary_constrained", "mesh": [12, 16, 16], "status": "accepted", "anode_current_A": 2.2629629614141136, "elapsed_s": 0.18955291691236198}
+{"case": "frozen_device", "method": "compatible_corner", "mesh": [12, 16, 16], "status": "accepted", "anode_current_A": 1.5092875745298118, "elapsed_s": 0.5342721251072362}
+{"case": "frozen_device", "method": "legacy", "mesh": [12, 16, 32], "status": "accepted", "anode_current_A": 1.842462289864124, "elapsed_s": 0.2702890419168398}
+{"case": "frozen_device", "method": "boundary_constrained", "mesh": [12, 16, 32], "status": "accepted", "anode_current_A": 1.887708593610426, "elapsed_s": 0.4428784999763593}
+{"case": "frozen_device", "method": "compatible_corner", "mesh": [12, 16, 32], "status": "accepted", "anode_current_A": 1.4574795259787772, "elapsed_s": 1.0231958329677582}
+{"report": "./results/v8_study/standard/device_report.json", "accepted": 21, "requested": 21, "elapsed_s": 24.651256458018906, "sources_changed": []}

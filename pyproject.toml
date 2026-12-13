@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hall-thruster-framework"
+version = "0.7.0"
+description = "Native cylindrical Hall multiphysics, current boundary reconstruction and checked JAX CNN assistance"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24", "scipy>=1.14"]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.7"]
+jax = ["jax>=0.4.30"]
+cnn = ["jax>=0.4.30"]
+dashboard = ["streamlit>=1.30", "matplotlib>=3.7"]
+
+[project.scripts]
+hallthruster = "hallthruster.__main__:main"
+hallcyl = "hallcyl.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+hallcyl = ["data/*.json", "data/*.csv", "gui/static/*.html"]

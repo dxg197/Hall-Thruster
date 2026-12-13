@@ -1,0 +1,9 @@
+{
+  "output": "/workspace/scratch/ca8bda649601/work/v7_installed_smoke/em",
+  "coordinate_system": "cylindrical_r_theta_z",
+  "particle_count": 96,
+  "plasma_magnetic_feedback": true,
+  "max_abs_relative_global_energy_residual": 3.2950763362581982e-15,
+  "max_relative_gauss_residual": 1.9343146309377312e-15,
+  "wall_clock_seconds": 0.7763613870001791
+}

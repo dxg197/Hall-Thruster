@@ -1,0 +1,31 @@
+{
+  "output": "/workspace/scratch/ca8bda649601/work/v7_installed_smoke/boundary_device",
+  "coordinate_system": "native cylindrical r theta z",
+  "axisymmetric": false,
+  "hybrid_quasineutral_electron_fluid": true,
+  "relative_atom_balance_residual": 1.456412595569458e-16,
+  "ion_particle_face_work_defect_J": 1.5264596234085352e-08,
+  "supply_partition_work_defect_J": -2.7655625727852906e-19,
+  "predictive_validation": false,
+  "current_solver": {
+    "mode": "direct",
+    "initial_guess": "previous",
+    "closure_calls": 5,
+    "cnn_proposals_attempted": 0,
+    "cnn_proposals_selected": 0,
+    "statuses": {
+      "disabled": 5
+    },
+    "model_load_seconds": 0.0,
+    "model_error": null,
+    "model_file_sha256": {},
+    "feature_seconds": 0.0,
+    "inference_seconds": 0.0,
+    "controller_total_seconds": 0.003715339999871503,
+    "baseline_semantics": "previous accepted closure call, including supply iterations",
+    "physical_acceptance": "Original assembled current equation and face-current continuity, followed by physical field/work recovery",
+    "scope": "Solver assistance only. Domain-box acceptance does not establish training-family membership, physical accuracy, denoising, or flow prediction.",
+    "spatial_discretization_changed": false
+  },
+  "wall_clock_seconds": 1.724893854000129
+}

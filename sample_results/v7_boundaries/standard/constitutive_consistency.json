@@ -1,0 +1,636 @@
+{
+  "scope": "Analytic-field constitutive consistency diagnostic, separate from the full-PDE manufactured study.",
+  "solves_PDE": false,
+  "uses_matrix_for_reference_forcing": false,
+  "legacy_wall_gradient_note": "The unused radial-boundary diagnostic slope is not the enforced legacy radial total current.",
+  "records": [
+    {
+      "case": "tilted",
+      "method": "legacy",
+      "mesh": [
+        3,
+        8,
+        8
+      ],
+      "active_gradient_error_rms_V_m": 41.351206192292175,
+      "interior_gradient_error_rms_V_m": 41.0743849100651,
+      "wall_normal_gradient_error_rms_V_m": 1.5207952150692554e-14,
+      "wall_tangential_gradient_error_rms_V_m": 29.223671720803118,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 35.27269007628114,
+      "terminal_normal_gradient_error_rms_V_m": 0.6715833777243989,
+      "pressure_force_error_rms_V_m": 0.0,
+      "total_flux_density_error_rms_A_m2": 263.9945160910226,
+      "current_divergence_max_A": 0.07990527957945043,
+      "algebraic_relative_residual_of_exact_phi": 0.01099346467770255
+    },
+    {
+      "case": "tilted",
+      "method": "boundary_constrained",
+      "mesh": [
+        3,
+        8,
+        8
+      ],
+      "active_gradient_error_rms_V_m": 38.555355465798634,
+      "interior_gradient_error_rms_V_m": 41.046603779418994,
+      "wall_normal_gradient_error_rms_V_m": 11.883931842328987,
+      "wall_tangential_gradient_error_rms_V_m": 30.711258112143284,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 28.462315095586057,
+      "terminal_normal_gradient_error_rms_V_m": 1.9684817803884913,
+      "pressure_force_error_rms_V_m": 4.279090224045791e-12,
+      "total_flux_density_error_rms_A_m2": 126.94262857991512,
+      "current_divergence_max_A": 0.03671002409392243,
+      "algebraic_relative_residual_of_exact_phi": 0.00423349643774806
+    },
+    {
+      "case": "tilted",
+      "method": "legacy",
+      "mesh": [
+        6,
+        16,
+        16
+      ],
+      "active_gradient_error_rms_V_m": 19.364037654361162,
+      "interior_gradient_error_rms_V_m": 11.593266577144894,
+      "wall_normal_gradient_error_rms_V_m": 1.520795215069256e-14,
+      "wall_tangential_gradient_error_rms_V_m": 8.890640471875333,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 33.42256381738458,
+      "terminal_normal_gradient_error_rms_V_m": 0.168138768128506,
+      "pressure_force_error_rms_V_m": 0.0,
+      "total_flux_density_error_rms_A_m2": 106.07901219648365,
+      "current_divergence_max_A": 0.007752826819004598,
+      "algebraic_relative_residual_of_exact_phi": 0.0017621256416930373
+    },
+    {
+      "case": "tilted",
+      "method": "boundary_constrained",
+      "mesh": [
+        6,
+        16,
+        16
+      ],
+      "active_gradient_error_rms_V_m": 10.85404793815076,
+      "interior_gradient_error_rms_V_m": 11.58386883834675,
+      "wall_normal_gradient_error_rms_V_m": 3.6407153510382186,
+      "wall_tangential_gradient_error_rms_V_m": 9.456815496514249,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 5.033163032345418,
+      "terminal_normal_gradient_error_rms_V_m": 0.5015045623990991,
+      "pressure_force_error_rms_V_m": 5.614024224457586e-12,
+      "total_flux_density_error_rms_A_m2": 31.737911635093933,
+      "current_divergence_max_A": 0.0024561866425029874,
+      "algebraic_relative_residual_of_exact_phi": 0.0004781803877111427
+    },
+    {
+      "case": "tilted",
+      "method": "legacy",
+      "mesh": [
+        9,
+        24,
+        24
+      ],
+      "active_gradient_error_rms_V_m": 10.961709516126286,
+      "interior_gradient_error_rms_V_m": 5.15233520942799,
+      "wall_normal_gradient_error_rms_V_m": 1.520795215069256e-14,
+      "wall_tangential_gradient_error_rms_V_m": 4.398559938820415,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 25.036482316979292,
+      "terminal_normal_gradient_error_rms_V_m": 0.07474835143009337,
+      "pressure_force_error_rms_V_m": 0.0,
+      "total_flux_density_error_rms_A_m2": 58.655407029716095,
+      "current_divergence_max_A": 0.001653219360842697,
+      "algebraic_relative_residual_of_exact_phi": 0.0005573868975092361
+    },
+    {
+      "case": "tilted",
+      "method": "boundary_constrained",
+      "mesh": [
+        9,
+        24,
+        24
+      ],
+      "active_gradient_error_rms_V_m": 4.922912243151862,
+      "interior_gradient_error_rms_V_m": 5.148872417631052,
+      "wall_normal_gradient_error_rms_V_m": 1.6772124564231101,
+      "wall_tangential_gradient_error_rms_V_m": 4.367892990431065,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 1.8892099073586501,
+      "terminal_normal_gradient_error_rms_V_m": 0.22366916171710682,
+      "pressure_force_error_rms_V_m": 1.2151832313756305e-11,
+      "total_flux_density_error_rms_A_m2": 14.068588365371495,
+      "current_divergence_max_A": 0.0005220068750137925,
+      "algebraic_relative_residual_of_exact_phi": 0.0001283319131245187
+    },
+    {
+      "case": "tilted",
+      "method": "legacy",
+      "mesh": [
+        12,
+        32,
+        32
+      ],
+      "active_gradient_error_rms_V_m": 7.1636458613124026,
+      "interior_gradient_error_rms_V_m": 2.883727309282609,
+      "wall_normal_gradient_error_rms_V_m": 1.520795215069256e-14,
+      "wall_tangential_gradient_error_rms_V_m": 2.7158808910926067,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 19.543570805400247,
+      "terminal_normal_gradient_error_rms_V_m": 0.042049887834700525,
+      "pressure_force_error_rms_V_m": 0.0,
+      "total_flux_density_error_rms_A_m2": 38.18321509044102,
+      "current_divergence_max_A": 0.000537619177328922,
+      "algebraic_relative_residual_of_exact_phi": 0.0002422525062337857
+    },
+    {
+      "case": "tilted",
+      "method": "boundary_constrained",
+      "mesh": [
+        12,
+        32,
+        32
+      ],
+      "active_gradient_error_rms_V_m": 2.7868095631135708,
+      "interior_gradient_error_rms_V_m": 2.8821255626047173,
+      "wall_normal_gradient_error_rms_V_m": 0.955025588018073,
+      "wall_tangential_gradient_error_rms_V_m": 2.489456989608476,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 0.9781350648796442,
+      "terminal_normal_gradient_error_rms_V_m": 0.12596736617115997,
+      "pressure_force_error_rms_V_m": 7.865694323985296e-12,
+      "total_flux_density_error_rms_A_m2": 7.898572178448917,
+      "current_divergence_max_A": 0.00016938735684641007,
+      "algebraic_relative_residual_of_exact_phi": 4.9844322018663083e-05
+    },
+    {
+      "case": "tilted_beta50",
+      "method": "legacy",
+      "mesh": [
+        3,
+        8,
+        8
+      ],
+      "active_gradient_error_rms_V_m": 41.351206192292175,
+      "interior_gradient_error_rms_V_m": 41.0743849100651,
+      "wall_normal_gradient_error_rms_V_m": 1.5207952150692554e-14,
+      "wall_tangential_gradient_error_rms_V_m": 29.223671720803118,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 35.27269007628114,
+      "terminal_normal_gradient_error_rms_V_m": 0.6715833777243989,
+      "pressure_force_error_rms_V_m": 0.0,
+      "total_flux_density_error_rms_A_m2": 702.4605055874932,
+      "current_divergence_max_A": 0.21737525657724854,
+      "algebraic_relative_residual_of_exact_phi": 0.011193295613146633
+    },
+    {
+      "case": "tilted_beta50",
+      "method": "boundary_constrained",
+      "mesh": [
+        3,
+        8,
+        8
+      ],
+      "active_gradient_error_rms_V_m": 38.556072713982225,
+      "interior_gradient_error_rms_V_m": 41.046603779418994,
+      "wall_normal_gradient_error_rms_V_m": 11.916768008772674,
+      "wall_tangential_gradient_error_rms_V_m": 30.711258112143284,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 28.464258827894323,
+      "terminal_normal_gradient_error_rms_V_m": 1.9684817803884913,
+      "pressure_force_error_rms_V_m": 4.279090224045791e-12,
+      "total_flux_density_error_rms_A_m2": 307.31919958771897,
+      "current_divergence_max_A": 0.09782164439712593,
+      "algebraic_relative_residual_of_exact_phi": 0.004287019649798444
+    },
+    {
+      "case": "tilted_beta50",
+      "method": "legacy",
+      "mesh": [
+        6,
+        16,
+        16
+      ],
+      "active_gradient_error_rms_V_m": 19.364037654361162,
+      "interior_gradient_error_rms_V_m": 11.593266577144894,
+      "wall_normal_gradient_error_rms_V_m": 1.520795215069256e-14,
+      "wall_tangential_gradient_error_rms_V_m": 8.890640471875333,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 33.42256381738458,
+      "terminal_normal_gradient_error_rms_V_m": 0.168138768128506,
+      "pressure_force_error_rms_V_m": 0.0,
+      "total_flux_density_error_rms_A_m2": 286.76972829756045,
+      "current_divergence_max_A": 0.021136335523799232,
+      "algebraic_relative_residual_of_exact_phi": 0.0018022103500224395
+    },
+    {
+      "case": "tilted_beta50",
+      "method": "boundary_constrained",
+      "mesh": [
+        6,
+        16,
+        16
+      ],
+      "active_gradient_error_rms_V_m": 10.854216620087083,
+      "interior_gradient_error_rms_V_m": 11.58386883834675,
+      "wall_normal_gradient_error_rms_V_m": 3.650869456271297,
+      "wall_tangential_gradient_error_rms_V_m": 9.456815496514249,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 5.034708947900946,
+      "terminal_normal_gradient_error_rms_V_m": 0.5015045623990991,
+      "pressure_force_error_rms_V_m": 5.614024224457586e-12,
+      "total_flux_density_error_rms_A_m2": 77.81624167453434,
+      "current_divergence_max_A": 0.006687311975287061,
+      "algebraic_relative_residual_of_exact_phi": 0.00048595137797521567
+    },
+    {
+      "case": "tilted_beta50",
+      "method": "legacy",
+      "mesh": [
+        9,
+        24,
+        24
+      ],
+      "active_gradient_error_rms_V_m": 10.961709516126286,
+      "interior_gradient_error_rms_V_m": 5.15233520942799,
+      "wall_normal_gradient_error_rms_V_m": 1.520795215069256e-14,
+      "wall_tangential_gradient_error_rms_V_m": 4.398559938820415,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 25.036482316979292,
+      "terminal_normal_gradient_error_rms_V_m": 0.07474835143009337,
+      "pressure_force_error_rms_V_m": 0.0,
+      "total_flux_density_error_rms_A_m2": 159.05312863074485,
+      "current_divergence_max_A": 0.004510323255972511,
+      "algebraic_relative_residual_of_exact_phi": 0.0005712176267148445
+    },
+    {
+      "case": "tilted_beta50",
+      "method": "boundary_constrained",
+      "mesh": [
+        9,
+        24,
+        24
+      ],
+      "active_gradient_error_rms_V_m": 4.922968277551432,
+      "interior_gradient_error_rms_V_m": 5.148872417631052,
+      "wall_normal_gradient_error_rms_V_m": 1.6818903052319158,
+      "wall_tangential_gradient_error_rms_V_m": 4.367892990431065,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 1.8901588121622737,
+      "terminal_normal_gradient_error_rms_V_m": 0.22366916171710682,
+      "pressure_force_error_rms_V_m": 1.2151832313756305e-11,
+      "total_flux_density_error_rms_A_m2": 34.56660588402447,
+      "current_divergence_max_A": 0.0014230802344949271,
+      "algebraic_relative_residual_of_exact_phi": 0.00013064682894732454
+    },
+    {
+      "case": "tilted_beta50",
+      "method": "legacy",
+      "mesh": [
+        12,
+        32,
+        32
+      ],
+      "active_gradient_error_rms_V_m": 7.1636458613124026,
+      "interior_gradient_error_rms_V_m": 2.883727309282609,
+      "wall_normal_gradient_error_rms_V_m": 1.520795215069256e-14,
+      "wall_tangential_gradient_error_rms_V_m": 2.7158808910926067,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 19.543570805400247,
+      "terminal_normal_gradient_error_rms_V_m": 0.042049887834700525,
+      "pressure_force_error_rms_V_m": 0.0,
+      "total_flux_density_error_rms_A_m2": 103.6817504926161,
+      "current_divergence_max_A": 0.0014671281459854475,
+      "algebraic_relative_residual_of_exact_phi": 0.0002485592466593713
+    },
+    {
+      "case": "tilted_beta50",
+      "method": "boundary_constrained",
+      "mesh": [
+        12,
+        32,
+        32
+      ],
+      "active_gradient_error_rms_V_m": 2.7868341691446084,
+      "interior_gradient_error_rms_V_m": 2.8821255626047173,
+      "wall_normal_gradient_error_rms_V_m": 0.9576885540625499,
+      "wall_tangential_gradient_error_rms_V_m": 2.489456989608476,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 0.9787483113208628,
+      "terminal_normal_gradient_error_rms_V_m": 0.12596736617115997,
+      "pressure_force_error_rms_V_m": 7.865694323985296e-12,
+      "total_flux_density_error_rms_A_m2": 19.420602727632918,
+      "current_divergence_max_A": 0.0004619958154536072,
+      "algebraic_relative_residual_of_exact_phi": 5.079319606078979e-05
+    },
+    {
+      "case": "tilted_variable_pressure",
+      "method": "legacy",
+      "mesh": [
+        3,
+        8,
+        8
+      ],
+      "active_gradient_error_rms_V_m": 41.351206192292175,
+      "interior_gradient_error_rms_V_m": 41.0743849100651,
+      "wall_normal_gradient_error_rms_V_m": 1.5207952150692554e-14,
+      "wall_tangential_gradient_error_rms_V_m": 29.223671720803118,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 35.27269007628114,
+      "terminal_normal_gradient_error_rms_V_m": 0.6715833777243989,
+      "pressure_force_error_rms_V_m": 21.777369980209098,
+      "total_flux_density_error_rms_A_m2": 798.6862362551904,
+      "current_divergence_max_A": 0.3971961705133865,
+      "algebraic_relative_residual_of_exact_phi": 0.01614893417130458
+    },
+    {
+      "case": "tilted_variable_pressure",
+      "method": "boundary_constrained",
+      "mesh": [
+        3,
+        8,
+        8
+      ],
+      "active_gradient_error_rms_V_m": 63.768487695892205,
+      "interior_gradient_error_rms_V_m": 41.046603779418994,
+      "wall_normal_gradient_error_rms_V_m": 174.23382878322982,
+      "wall_tangential_gradient_error_rms_V_m": 30.711258112143284,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 77.27545881104434,
+      "terminal_normal_gradient_error_rms_V_m": 1.9684817803884913,
+      "pressure_force_error_rms_V_m": 65.59687079334554,
+      "total_flux_density_error_rms_A_m2": 694.2124421242684,
+      "current_divergence_max_A": 1.4278902559178743,
+      "algebraic_relative_residual_of_exact_phi": 0.022421462791953395
+    },
+    {
+      "case": "tilted_variable_pressure",
+      "method": "legacy",
+      "mesh": [
+        6,
+        16,
+        16
+      ],
+      "active_gradient_error_rms_V_m": 19.364037654361162,
+      "interior_gradient_error_rms_V_m": 11.593266577144894,
+      "wall_normal_gradient_error_rms_V_m": 1.520795215069256e-14,
+      "wall_tangential_gradient_error_rms_V_m": 8.890640471875333,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 33.42256381738458,
+      "terminal_normal_gradient_error_rms_V_m": 0.168138768128506,
+      "pressure_force_error_rms_V_m": 15.446778775741107,
+      "total_flux_density_error_rms_A_m2": 379.7721217670221,
+      "current_divergence_max_A": 0.05720876849304058,
+      "algebraic_relative_residual_of_exact_phi": 0.004028351165981089
+    },
+    {
+      "case": "tilted_variable_pressure",
+      "method": "boundary_constrained",
+      "mesh": [
+        6,
+        16,
+        16
+      ],
+      "active_gradient_error_rms_V_m": 18.45890662327009,
+      "interior_gradient_error_rms_V_m": 11.58386883834675,
+      "wall_normal_gradient_error_rms_V_m": 65.59487890735969,
+      "wall_tangential_gradient_error_rms_V_m": 9.456815496514249,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 31.19031181007604,
+      "terminal_normal_gradient_error_rms_V_m": 0.5015045623990991,
+      "pressure_force_error_rms_V_m": 21.485642936710487,
+      "total_flux_density_error_rms_A_m2": 175.9915291362572,
+      "current_divergence_max_A": 0.12434926898162166,
+      "algebraic_relative_residual_of_exact_phi": 0.0032664175831221163
+    },
+    {
+      "case": "tilted_variable_pressure",
+      "method": "legacy",
+      "mesh": [
+        9,
+        24,
+        24
+      ],
+      "active_gradient_error_rms_V_m": 10.961709516126286,
+      "interior_gradient_error_rms_V_m": 5.15233520942799,
+      "wall_normal_gradient_error_rms_V_m": 1.520795215069256e-14,
+      "wall_tangential_gradient_error_rms_V_m": 4.398559938820415,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 25.036482316979292,
+      "terminal_normal_gradient_error_rms_V_m": 0.07474835143009337,
+      "pressure_force_error_rms_V_m": 10.043810734724993,
+      "total_flux_density_error_rms_A_m2": 222.99434573008077,
+      "current_divergence_max_A": 0.013454104958932227,
+      "algebraic_relative_residual_of_exact_phi": 0.001419233181146952
+    },
+    {
+      "case": "tilted_variable_pressure",
+      "method": "boundary_constrained",
+      "mesh": [
+        9,
+        24,
+        24
+      ],
+      "active_gradient_error_rms_V_m": 6.6253317048760145,
+      "interior_gradient_error_rms_V_m": 5.148872417631052,
+      "wall_normal_gradient_error_rms_V_m": 23.45562701511948,
+      "wall_tangential_gradient_error_rms_V_m": 4.367892990431065,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 11.461435035550497,
+      "terminal_normal_gradient_error_rms_V_m": 0.22366916171710682,
+      "pressure_force_error_rms_V_m": 7.363630509998495,
+      "total_flux_density_error_rms_A_m2": 74.11560727567965,
+      "current_divergence_max_A": 0.019651774217561396,
+      "algebraic_relative_residual_of_exact_phi": 0.0007620151207244385
+    },
+    {
+      "case": "tilted_variable_pressure",
+      "method": "legacy",
+      "mesh": [
+        12,
+        32,
+        32
+      ],
+      "active_gradient_error_rms_V_m": 7.1636458613124026,
+      "interior_gradient_error_rms_V_m": 2.883727309282609,
+      "wall_normal_gradient_error_rms_V_m": 1.520795215069256e-14,
+      "wall_tangential_gradient_error_rms_V_m": 2.7158808910926067,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 19.543570805400247,
+      "terminal_normal_gradient_error_rms_V_m": 0.042049887834700525,
+      "pressure_force_error_rms_V_m": 6.902989700047143,
+      "total_flux_density_error_rms_A_m2": 148.37100754975987,
+      "current_divergence_max_A": 0.004495979632823305,
+      "algebraic_relative_residual_of_exact_phi": 0.0006398750667928415
+    },
+    {
+      "case": "tilted_variable_pressure",
+      "method": "boundary_constrained",
+      "mesh": [
+        12,
+        32,
+        32
+      ],
+      "active_gradient_error_rms_V_m": 3.288166307492285,
+      "interior_gradient_error_rms_V_m": 2.8821255626047173,
+      "wall_normal_gradient_error_rms_V_m": 10.607647750722855,
+      "wall_tangential_gradient_error_rms_V_m": 2.489456989608476,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 5.2542907527957645,
+      "terminal_normal_gradient_error_rms_V_m": 0.12596736617115997,
+      "pressure_force_error_rms_V_m": 3.4928320192941067,
+      "total_flux_density_error_rms_A_m2": 41.308705788674054,
+      "current_divergence_max_A": 0.005117526992116941,
+      "algebraic_relative_residual_of_exact_phi": 0.00027192822536287235
+    },
+    {
+      "case": "tilted_insulating_wall",
+      "method": "legacy",
+      "mesh": [
+        3,
+        8,
+        8
+      ],
+      "active_gradient_error_rms_V_m": 119.64459748148047,
+      "interior_gradient_error_rms_V_m": 69.27971060598806,
+      "wall_normal_gradient_error_rms_V_m": 328.5253974038638,
+      "wall_tangential_gradient_error_rms_V_m": 74.77131913235347,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 141.6710594953505,
+      "terminal_normal_gradient_error_rms_V_m": 179.77686126238945,
+      "pressure_force_error_rms_V_m": 0.0,
+      "total_flux_density_error_rms_A_m2": 1981.9233354942783,
+      "current_divergence_max_A": 0.6140775768828073,
+      "algebraic_relative_residual_of_exact_phi": 0.029855411320507626
+    },
+    {
+      "case": "tilted_insulating_wall",
+      "method": "boundary_constrained",
+      "mesh": [
+        3,
+        8,
+        8
+      ],
+      "active_gradient_error_rms_V_m": 61.40259264807638,
+      "interior_gradient_error_rms_V_m": 63.85572798515732,
+      "wall_normal_gradient_error_rms_V_m": 29.83676148693689,
+      "wall_tangential_gradient_error_rms_V_m": 99.49923438315523,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 55.81971451060519,
+      "terminal_normal_gradient_error_rms_V_m": 23.437500000002878,
+      "pressure_force_error_rms_V_m": 4.279090224045791e-12,
+      "total_flux_density_error_rms_A_m2": 1065.2313144976258,
+      "current_divergence_max_A": 0.34969189947961066,
+      "algebraic_relative_residual_of_exact_phi": 0.014558575374735105
+    },
+    {
+      "case": "tilted_insulating_wall",
+      "method": "legacy",
+      "mesh": [
+        6,
+        16,
+        16
+      ],
+      "active_gradient_error_rms_V_m": 62.37136105896291,
+      "interior_gradient_error_rms_V_m": 20.79802193467546,
+      "wall_normal_gradient_error_rms_V_m": 328.4925056288523,
+      "wall_tangential_gradient_error_rms_V_m": 46.462553363521316,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 119.33616203456857,
+      "terminal_normal_gradient_error_rms_V_m": 91.83381150361558,
+      "pressure_force_error_rms_V_m": 0.0,
+      "total_flux_density_error_rms_A_m2": 952.8745453648004,
+      "current_divergence_max_A": 0.06540415227392886,
+      "algebraic_relative_residual_of_exact_phi": 0.007000433379770047
+    },
+    {
+      "case": "tilted_insulating_wall",
+      "method": "boundary_constrained",
+      "mesh": [
+        6,
+        16,
+        16
+      ],
+      "active_gradient_error_rms_V_m": 16.55893545650193,
+      "interior_gradient_error_rms_V_m": 17.258140197953267,
+      "wall_normal_gradient_error_rms_V_m": 10.318976080396808,
+      "wall_tangential_gradient_error_rms_V_m": 34.41158384656522,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 13.539084522599882,
+      "terminal_normal_gradient_error_rms_V_m": 5.859374999996919,
+      "pressure_force_error_rms_V_m": 5.614024224457586e-12,
+      "total_flux_density_error_rms_A_m2": 297.69986165099834,
+      "current_divergence_max_A": 0.021572107470353027,
+      "algebraic_relative_residual_of_exact_phi": 0.002239794766850913
+    },
+    {
+      "case": "tilted_insulating_wall",
+      "method": "legacy",
+      "mesh": [
+        9,
+        24,
+        24
+      ],
+      "active_gradient_error_rms_V_m": 37.31269138552993,
+      "interior_gradient_error_rms_V_m": 10.199911029976041,
+      "wall_normal_gradient_error_rms_V_m": 328.4907458937583,
+      "wall_tangential_gradient_error_rms_V_m": 33.34002208370416,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 89.94890621017232,
+      "terminal_normal_gradient_error_rms_V_m": 61.656130210245394,
+      "pressure_force_error_rms_V_m": 0.0,
+      "total_flux_density_error_rms_A_m2": 561.2748128312959,
+      "current_divergence_max_A": 0.015161165770443769,
+      "algebraic_relative_residual_of_exact_phi": 0.002690565673132833
+    },
+    {
+      "case": "tilted_insulating_wall",
+      "method": "boundary_constrained",
+      "mesh": [
+        9,
+        24,
+        24
+      ],
+      "active_gradient_error_rms_V_m": 7.489469410167056,
+      "interior_gradient_error_rms_V_m": 7.711643974063375,
+      "wall_normal_gradient_error_rms_V_m": 5.012054756713375,
+      "wall_tangential_gradient_error_rms_V_m": 16.714133375281662,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 5.933406013008997,
+      "terminal_normal_gradient_error_rms_V_m": 2.6041666666729757,
+      "pressure_force_error_rms_V_m": 1.2151832313756305e-11,
+      "total_flux_density_error_rms_A_m2": 136.45458683264252,
+      "current_divergence_max_A": 0.004607224252880619,
+      "algebraic_relative_residual_of_exact_phi": 0.000710897333470981
+    },
+    {
+      "case": "tilted_insulating_wall",
+      "method": "legacy",
+      "mesh": [
+        12,
+        32,
+        32
+      ],
+      "active_gradient_error_rms_V_m": 25.28044626002246,
+      "interior_gradient_error_rms_V_m": 6.215443367525067,
+      "wall_normal_gradient_error_rms_V_m": 328.4904497835611,
+      "wall_tangential_gradient_error_rms_V_m": 25.932900581767687,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 71.25772610957533,
+      "terminal_normal_gradient_error_rms_V_m": 46.404760488709115,
+      "pressure_force_error_rms_V_m": 0.0,
+      "total_flux_density_error_rms_A_m2": 377.9338209393957,
+      "current_divergence_max_A": 0.005180433435532376,
+      "algebraic_relative_residual_of_exact_phi": 0.0013656145492264063
+    },
+    {
+      "case": "tilted_insulating_wall",
+      "method": "boundary_constrained",
+      "mesh": [
+        12,
+        32,
+        32
+      ],
+      "active_gradient_error_rms_V_m": 4.243248909890027,
+      "interior_gradient_error_rms_V_m": 4.338954144065457,
+      "wall_normal_gradient_error_rms_V_m": 2.9389855947479946,
+      "wall_tangential_gradient_error_rms_V_m": 9.800889974898418,
+      "wall_adjacent_transverse_radial_gradient_error_rms_V_m": 3.312986698569186,
+      "terminal_normal_gradient_error_rms_V_m": 1.4648437499988731,
+      "pressure_force_error_rms_V_m": 7.865694323985296e-12,
+      "total_flux_density_error_rms_A_m2": 77.86302509155969,
+      "current_divergence_max_A": 0.0015209281375527343,
+      "algebraic_relative_residual_of_exact_phi": 0.00031055618358481936
+    }
+  ],
+  "elapsed_s": 14.991933769999832,
+  "source_hashes_at_start": {
+    "scripts/study_boundaries_v7.py": "bcbb4d9ad299abb9d76007299fa6e38245953083ec05693eb8f99d87e1a1be8e",
+    "src/hallcyl/open_transport.py": "d7a4d60b3e7100b17c98ecf2a8b3e94d5a0063566d1e0f73627c53d7cb802bed",
+    "src/hallcyl/mesh.py": "ee91d2d45aa161d6d9797ad7d3e2e5a3a05d9d6848a342e7f977e085d72dbeb9",
+    "src/hallcyl/constants.py": "cfb32af769a86d526c8c09b955c7c36c1541c2fbeffcf39dfafc4f54e6a52362",
+    "src/hallcyl/xenon.py": "a77f642a13bf31ed1c7461185c87a669353d28466a6f9dfa23ab54ce82e9a9e5",
+    "src/hallcyl/data/xenon_rates.json": "02ce64a72143f42aadc7176636c4db618b30c3bc6aae3d03c4916584a9097efe",
+    "scripts/audit_constitutive_gradient_v7.py": "024eaefa8a574ea897c80a218eca36ffa65a2fd2c5611be38850f861073e12fb"
+  },
+  "source_hashes_at_end": {
+    "scripts/study_boundaries_v7.py": "bcbb4d9ad299abb9d76007299fa6e38245953083ec05693eb8f99d87e1a1be8e",
+    "src/hallcyl/open_transport.py": "d7a4d60b3e7100b17c98ecf2a8b3e94d5a0063566d1e0f73627c53d7cb802bed",
+    "src/hallcyl/mesh.py": "ee91d2d45aa161d6d9797ad7d3e2e5a3a05d9d6848a342e7f977e085d72dbeb9",
+    "src/hallcyl/constants.py": "cfb32af769a86d526c8c09b955c7c36c1541c2fbeffcf39dfafc4f54e6a52362",
+    "src/hallcyl/xenon.py": "a77f642a13bf31ed1c7461185c87a669353d28466a6f9dfa23ab54ce82e9a9e5",
+    "src/hallcyl/data/xenon_rates.json": "02ce64a72143f42aadc7176636c4db618b30c3bc6aae3d03c4916584a9097efe",
+    "scripts/audit_constitutive_gradient_v7.py": "024eaefa8a574ea897c80a218eca36ffa65a2fd2c5611be38850f861073e12fb"
+  },
+  "sources_changed_during_study": []
+}

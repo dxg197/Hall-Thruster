@@ -1,0 +1,11 @@
+Processing ./work/v7_archive_check/hall_thruster_framework_v7
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: hall-thruster-framework
+  Building wheel for hall-thruster-framework (pyproject.toml): started
+  Building wheel for hall-thruster-framework (pyproject.toml): finished with status 'done'
+  Created wheel for hall-thruster-framework: filename=hall_thruster_framework-0.7.0-py3-none-any.whl size=191373 sha256=4db0b4b63367acb1b424fcc2bfec256f1c5f9ef0db59dc8ccdf6e13678f24445
+  Stored in directory: /tmp/pip-ephem-wheel-cache-es09jisg/wheels/ac/ab/60/6651fb03734f691e88192de902a68c58e90e8f101d700ddaf0
+Successfully built hall-thruster-framework
+Installing collected packages: hall-thruster-framework
+Successfully installed hall-thruster-framework-0.7.0

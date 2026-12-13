@@ -1,0 +1,604 @@
+{
+  "calibrated": false,
+  "description": "Initial uniform-state coil/core topology diagnostic; no plasma-current magnetic source in this diagnostic. All fields follow actual winding currents and nonlinear core solve.",
+  "plasma_mesh": [
+    3,
+    8,
+    8
+  ],
+  "plasma_bounds_m": {
+    "r": [
+      0.03,
+      0.05
+    ],
+    "z": [
+      0.02,
+      0.05
+    ]
+  },
+  "conditions": {
+    "electron_density_m3": 1e+17,
+    "neutral_density_m3": 5e+18,
+    "electron_temperature_eV": 8.0,
+    "terminal_voltage_V": 100.0,
+    "ion_axial_speed_m_s": 1000.0,
+    "core_temperature_K": 350.0,
+    "synthetic_initial_relative_permeability": 30.0,
+    "anomalous_collision_fraction": 0.02,
+    "minimum_collision_frequency_s_1": 100000.0,
+    "winding_current_A": 2.0
+  },
+  "connected_core_bounds_m": {
+    "inner_leg_r": [
+      0.01,
+      0.025
+    ],
+    "outer_leg_r": [
+      0.055,
+      0.075
+    ],
+    "legs_z": [
+      0.004,
+      0.068
+    ],
+    "back_yoke_r": [
+      0.01,
+      0.075
+    ],
+    "back_yoke_z": [
+      0.004,
+      0.008
+    ]
+  },
+  "finite_pack": {
+    "r_range_m": [
+      0.03,
+      0.05
+    ],
+    "z_range_m": [
+      0.009,
+      0.019
+    ],
+    "radial_layers": 20,
+    "axial_turns": 10,
+    "wire_radius_m": 0.0004
+  },
+  "cases": [
+    {
+      "name": "old_coarse",
+      "mesh": [
+        6,
+        8,
+        10
+      ],
+      "rms_components_mT": [
+        6.953109465611653,
+        1.3864397064372229e-15,
+        4.14615751079057
+      ],
+      "mean_components_mT": [
+        6.793202647611281,
+        -8.275480229788904e-33,
+        2.964383804318649
+      ],
+      "rms_magnitude_mT": 8.095452633736018,
+      "radial_energy_fraction": 0.7376933377148309,
+      "B_range_mT": [
+        6.987416050851551,
+        11.315459460941083
+      ],
+      "anode_current_A": 15.00659924852107,
+      "B_z_profile_mT": [
+        [
+          4.342875938650784,
+          -2.0061770254033708e-32,
+          7.712322225900719
+        ],
+        [
+          5.641911353842715,
+          -1.1033973639718538e-32,
+          6.066161426015228
+        ],
+        [
+          6.609886865814481,
+          -3.209883240645393e-32,
+          4.539733035354343
+        ],
+        [
+          7.006031635860505,
+          -6.821001886371461e-32,
+          3.2201151697177703
+        ],
+        [
+          7.335013055894589,
+          0.0,
+          1.9858389511308883
+        ],
+        [
+          7.443314897318032,
+          2.4074124304840448e-32,
+          1.0319710014215697
+        ],
+        [
+          7.529541404240439,
+          1.2037062152420224e-31,
+          0.0810944568400455
+        ],
+        [
+          7.417089900653575,
+          2.4074124304840448e-32,
+          -0.8428594415912922
+        ]
+      ],
+      "metadata": {
+        "coordinate_system": "cylindrical_r_theta_z",
+        "axisymmetric": false,
+        "field_model": "instantaneous reversible nonlinear magnetostatics",
+        "material": {
+          "name": "synthetic_reversible_saturating_fixture",
+          "calibrated": false,
+          "source": "Analytic numerical fixture; not measured iron data",
+          "law": "B=mu0 H+Js(T)tanh(H/H0)",
+          "temperature_range_K": [
+            200.0,
+            700.0
+          ],
+          "hysteresis": false,
+          "eddy_currents": false
+        },
+        "core_cell_count": 192,
+        "nonlinear_iterations": 18,
+        "relative_flux_divergence": 8.492259607648289e-16,
+        "max_divergence_T_m": 2.3546290515339183e-14,
+        "relative_material_permeability_residual": 7.99538465420195e-09,
+        "last_relative_H_change": 2.344418436362452e-09,
+        "source_faces": "supplied normal fields",
+        "boundaries": {
+          "r": "Dirichlet correction at finite inner/outer boundaries; zero unless supplied",
+          "theta": "full 2pi periodic",
+          "z": "Dirichlet correction at finite axial exterior boundaries; zero unless supplied"
+        },
+        "nonzero_boundary_correction_supplied": false,
+        "energy_definition": "cell integral of reversible H dB at fixed temperature; not a transient energy-conservation claim",
+        "cell_B_definition": "solved normal-flux reconstruction plus source consistency correction; H=B/mu on each material side; solenoidal diagnostic uses face fluxes",
+        "limitations": [
+          "Finite exterior and excluded-axis domain require refinement.",
+          "No hysteresis, remanence, eddy currents or induction in this static component.",
+          "Temperature-dependent material energy exchange requires a separate thermodynamic/electrical coupling.",
+          "Actual geometry and calibrated B-H(T) data are supplied by the user; analytic fixture is not measured iron."
+        ]
+      },
+      "elapsed_s": 0.08983636800030581
+    },
+    {
+      "name": "old_fine",
+      "mesh": [
+        12,
+        8,
+        20
+      ],
+      "rms_components_mT": [
+        7.867890029374573,
+        1.2986560179450448e-15,
+        6.043233714817494
+      ],
+      "mean_components_mT": [
+        7.546942180039995,
+        4.109528250474717e-32,
+        3.9317860767874615
+      ],
+      "rms_magnitude_mT": 9.920905565836147,
+      "radial_energy_fraction": 0.6289468273589282,
+      "B_range_mT": [
+        6.7411823884157895,
+        17.645140685003277
+      ],
+      "anode_current_A": 6.552998921398853,
+      "B_z_profile_mT": [
+        [
+          4.834210708111899,
+          -2.6080301330243817e-32,
+          11.529688551050457
+        ],
+        [
+          7.737287118564623,
+          4.0123540508067415e-32,
+          8.678286135023047
+        ],
+        [
+          7.902991052520125,
+          -3.611118645726067e-32,
+          5.6646492365041325
+        ],
+        [
+          7.768083359199335,
+          3.209883240645393e-32,
+          3.5326378562176624
+        ],
+        [
+          7.661420458753319,
+          -5.015442563508427e-33,
+          2.023095622257211
+        ],
+        [
+          7.59170952654558,
+          -1.1033973639718538e-32,
+          0.8425030878116198
+        ],
+        [
+          7.555954347194047,
+          9.027796614315168e-33,
+          -0.22123010863438633
+        ],
+        [
+          7.541951302917992,
+          5.015442563508427e-32,
+          -1.3598462020067088
+        ]
+      ],
+      "metadata": {
+        "coordinate_system": "cylindrical_r_theta_z",
+        "axisymmetric": false,
+        "field_model": "instantaneous reversible nonlinear magnetostatics",
+        "material": {
+          "name": "synthetic_reversible_saturating_fixture",
+          "calibrated": false,
+          "source": "Analytic numerical fixture; not measured iron data",
+          "law": "B=mu0 H+Js(T)tanh(H/H0)",
+          "temperature_range_K": [
+            200.0,
+            700.0
+          ],
+          "hysteresis": false,
+          "eddy_currents": false
+        },
+        "core_cell_count": 800,
+        "nonlinear_iterations": 20,
+        "relative_flux_divergence": 2.135627211612459e-15,
+        "max_divergence_T_m": 2.3456849609996016e-13,
+        "relative_material_permeability_residual": 1.1377989994995299e-08,
+        "last_relative_H_change": 1.4450128156272455e-09,
+        "source_faces": "supplied normal fields",
+        "boundaries": {
+          "r": "Dirichlet correction at finite inner/outer boundaries; zero unless supplied",
+          "theta": "full 2pi periodic",
+          "z": "Dirichlet correction at finite axial exterior boundaries; zero unless supplied"
+        },
+        "nonzero_boundary_correction_supplied": false,
+        "energy_definition": "cell integral of reversible H dB at fixed temperature; not a transient energy-conservation claim",
+        "cell_B_definition": "solved normal-flux reconstruction plus source consistency correction; H=B/mu on each material side; solenoidal diagnostic uses face fluxes",
+        "limitations": [
+          "Finite exterior and excluded-axis domain require refinement.",
+          "No hysteresis, remanence, eddy currents or induction in this static component.",
+          "Temperature-dependent material energy exchange requires a separate thermodynamic/electrical coupling.",
+          "Actual geometry and calibrated B-H(T) data are supplied by the user; analytic fixture is not measured iron."
+        ]
+      },
+      "elapsed_s": 0.928795650000211
+    },
+    {
+      "name": "u_connected_12",
+      "mesh": [
+        12,
+        8,
+        20
+      ],
+      "rms_components_mT": [
+        7.075293123491898,
+        6.569114259342309e-16,
+        1.3773286824769284
+      ],
+      "mean_components_mT": [
+        6.866790861242163,
+        -3.76158192263132e-34,
+        0.4003171160214447
+      ],
+      "rms_magnitude_mT": 7.208107038807441,
+      "radial_energy_fraction": 0.9634882432912667,
+      "B_range_mT": [
+        4.5891680734717495,
+        11.565642851615271
+      ],
+      "anode_current_A": 7.952841298020814,
+      "B_z_profile_mT": [
+        [
+          9.225542656505498,
+          -1.2037062152420224e-32,
+          0.21058613400352935
+        ],
+        [
+          8.19388064030209,
+          8.024708101613482e-33,
+          0.3127029184051383
+        ],
+        [
+          7.484533121938496,
+          -4.012354050806741e-33,
+          0.4256447722773514
+        ],
+        [
+          6.96317498240083,
+          -1.6049416203226965e-32,
+          0.5223338950707128
+        ],
+        [
+          6.554964992438488,
+          -2.0061770254033708e-32,
+          0.6019245511337852
+        ],
+        [
+          6.218764860984586,
+          -8.024708101613482e-33,
+          0.6711600153704201
+        ],
+        [
+          5.931316863452705,
+          -8.024708101613482e-33,
+          0.7403162321572685
+        ],
+        [
+          5.677974109866491,
+          -3.611118645726067e-32,
+          0.8223554046572057
+        ]
+      ],
+      "metadata": {
+        "coordinate_system": "cylindrical_r_theta_z",
+        "axisymmetric": false,
+        "field_model": "instantaneous reversible nonlinear magnetostatics",
+        "material": {
+          "name": "synthetic_reversible_saturating_fixture",
+          "calibrated": false,
+          "source": "Analytic numerical fixture; not measured iron data",
+          "law": "B=mu0 H+Js(T)tanh(H/H0)",
+          "temperature_range_K": [
+            200.0,
+            700.0
+          ],
+          "hysteresis": false,
+          "eddy_currents": false
+        },
+        "core_cell_count": 552,
+        "nonlinear_iterations": 16,
+        "relative_flux_divergence": 8.940054034607472e-15,
+        "max_divergence_T_m": 5.635036285619736e-13,
+        "relative_material_permeability_residual": 1.5278957449489856e-08,
+        "last_relative_H_change": 4.496338580634115e-09,
+        "source_faces": "supplied normal fields",
+        "boundaries": {
+          "r": "Dirichlet correction at finite inner/outer boundaries; zero unless supplied",
+          "theta": "full 2pi periodic",
+          "z": "Dirichlet correction at finite axial exterior boundaries; zero unless supplied"
+        },
+        "nonzero_boundary_correction_supplied": false,
+        "energy_definition": "cell integral of reversible H dB at fixed temperature; not a transient energy-conservation claim",
+        "cell_B_definition": "solved normal-flux reconstruction plus source consistency correction; H=B/mu on each material side; solenoidal diagnostic uses face fluxes",
+        "limitations": [
+          "Finite exterior and excluded-axis domain require refinement.",
+          "No hysteresis, remanence, eddy currents or induction in this static component.",
+          "Temperature-dependent material energy exchange requires a separate thermodynamic/electrical coupling.",
+          "Actual geometry and calibrated B-H(T) data are supplied by the user; analytic fixture is not measured iron."
+        ]
+      },
+      "elapsed_s": 0.3758295080001517
+    },
+    {
+      "name": "u_connected_16",
+      "mesh": [
+        16,
+        8,
+        20
+      ],
+      "rms_components_mT": [
+        7.337637555705805,
+        1.0861402607279434e-15,
+        1.686315483766587
+      ],
+      "mean_components_mT": [
+        7.202519218225857,
+        -4.0625084764418256e-32,
+        1.097500682665147
+      ],
+      "rms_magnitude_mT": 7.52891657608817,
+      "radial_energy_fraction": 0.9498336290132875,
+      "B_range_mT": [
+        4.997307309565832,
+        11.036059809407568
+      ],
+      "anode_current_A": 6.520564964537066,
+      "B_z_profile_mT": [
+        [
+          9.333810891547465,
+          -8.024708101613482e-33,
+          2.0244033488346753
+        ],
+        [
+          8.421766823993268,
+          -8.024708101613482e-33,
+          1.6160999434947931
+        ],
+        [
+          7.77054375522315,
+          3.209883240645393e-32,
+          1.3402932129542913
+        ],
+        [
+          7.277597527882592,
+          3.209883240645393e-32,
+          1.1508366090560114
+        ],
+        [
+          6.880849070553193,
+          3.209883240645393e-32,
+          1.0211127687820412
+        ],
+        [
+          6.545499085866609,
+          4.8148248609680896e-32,
+          0.9367921315920742
+        ],
+        [
+          6.251865004273518,
+          -3.209883240645393e-32,
+          0.8920439847992863
+        ],
+        [
+          5.987179005007334,
+          5.617295671129438e-32,
+          0.8878433649142118
+        ]
+      ],
+      "metadata": {
+        "coordinate_system": "cylindrical_r_theta_z",
+        "axisymmetric": false,
+        "field_model": "instantaneous reversible nonlinear magnetostatics",
+        "material": {
+          "name": "synthetic_reversible_saturating_fixture",
+          "calibrated": false,
+          "source": "Analytic numerical fixture; not measured iron data",
+          "law": "B=mu0 H+Js(T)tanh(H/H0)",
+          "temperature_range_K": [
+            200.0,
+            700.0
+          ],
+          "hysteresis": false,
+          "eddy_currents": false
+        },
+        "core_cell_count": 944,
+        "nonlinear_iterations": 16,
+        "relative_flux_divergence": 9.426484530365084e-15,
+        "max_divergence_T_m": 7.02549978466876e-13,
+        "relative_material_permeability_residual": 1.8716626637338934e-08,
+        "last_relative_H_change": 4.4449205084229334e-09,
+        "source_faces": "supplied normal fields",
+        "boundaries": {
+          "r": "Dirichlet correction at finite inner/outer boundaries; zero unless supplied",
+          "theta": "full 2pi periodic",
+          "z": "Dirichlet correction at finite axial exterior boundaries; zero unless supplied"
+        },
+        "nonzero_boundary_correction_supplied": false,
+        "energy_definition": "cell integral of reversible H dB at fixed temperature; not a transient energy-conservation claim",
+        "cell_B_definition": "solved normal-flux reconstruction plus source consistency correction; H=B/mu on each material side; solenoidal diagnostic uses face fluxes",
+        "limitations": [
+          "Finite exterior and excluded-axis domain require refinement.",
+          "No hysteresis, remanence, eddy currents or induction in this static component.",
+          "Temperature-dependent material energy exchange requires a separate thermodynamic/electrical coupling.",
+          "Actual geometry and calibrated B-H(T) data are supplied by the user; analytic fixture is not measured iron."
+        ]
+      },
+      "elapsed_s": 0.40846148799982984
+    },
+    {
+      "name": "u_connected_pack_16",
+      "mesh": [
+        16,
+        8,
+        20
+      ],
+      "rms_components_mT": [
+        7.505585172709342,
+        8.194334477648788e-16,
+        1.6440456466941407
+      ],
+      "mean_components_mT": [
+        7.391559599332253,
+        -1.1660903960157092e-32,
+        1.2344640725445333
+      ],
+      "rms_magnitude_mT": 7.68353400937409,
+      "radial_energy_fraction": 0.9542168460782081,
+      "B_range_mT": [
+        5.177830069044858,
+        10.825105429105351
+      ],
+      "anode_current_A": 5.339192767826708,
+      "B_z_profile_mT": [
+        [
+          9.431442114322177,
+          -4.8148248609680896e-32,
+          2.2911808770134208
+        ],
+        [
+          8.584250327616468,
+          4.012354050806741e-33,
+          1.8147304400020117
+        ],
+        [
+          7.9574484833784105,
+          8.024708101613482e-33,
+          1.486083820622352
+        ],
+        [
+          7.479877721096725,
+          0.0,
+          1.2576977605747672
+        ],
+        [
+          7.088015873851397,
+          -1.6049416203226965e-32,
+          1.1000572148882095
+        ],
+        [
+          6.7513270033233805,
+          4.012354050806741e-33,
+          0.9960923162668507
+        ],
+        [
+          6.453304347853018,
+          4.012354050806741e-33,
+          0.9378101256640629
+        ],
+        [
+          6.1829113167595136,
+          -2.808647835564719e-32,
+          0.9246307170117299
+        ]
+      ],
+      "metadata": {
+        "coordinate_system": "cylindrical_r_theta_z",
+        "axisymmetric": false,
+        "field_model": "instantaneous reversible nonlinear magnetostatics",
+        "material": {
+          "name": "synthetic_reversible_saturating_fixture",
+          "calibrated": false,
+          "source": "Analytic numerical fixture; not measured iron data",
+          "law": "B=mu0 H+Js(T)tanh(H/H0)",
+          "temperature_range_K": [
+            200.0,
+            700.0
+          ],
+          "hysteresis": false,
+          "eddy_currents": false
+        },
+        "core_cell_count": 944,
+        "nonlinear_iterations": 16,
+        "relative_flux_divergence": 1.2562302638882991e-14,
+        "max_divergence_T_m": 6.082603760936901e-13,
+        "relative_material_permeability_residual": 8.061447124463882e-09,
+        "last_relative_H_change": 2.747681332054781e-09,
+        "source_faces": "supplied normal fields",
+        "boundaries": {
+          "r": "Dirichlet correction at finite inner/outer boundaries; zero unless supplied",
+          "theta": "full 2pi periodic",
+          "z": "Dirichlet correction at finite axial exterior boundaries; zero unless supplied"
+        },
+        "nonzero_boundary_correction_supplied": false,
+        "energy_definition": "cell integral of reversible H dB at fixed temperature; not a transient energy-conservation claim",
+        "cell_B_definition": "solved normal-flux reconstruction plus source consistency correction; H=B/mu on each material side; solenoidal diagnostic uses face fluxes",
+        "limitations": [
+          "Finite exterior and excluded-axis domain require refinement.",
+          "No hysteresis, remanence, eddy currents or induction in this static component.",
+          "Temperature-dependent material energy exchange requires a separate thermodynamic/electrical coupling.",
+          "Actual geometry and calibrated B-H(T) data are supplied by the user; analytic fixture is not measured iron."
+        ]
+      },
+      "elapsed_s": 7.720211948000269
+    }
+  ],
+  "limitations": [
+    "Synthetic material; no calibrated real-device field or discharge current prediction.",
+    "Current is the initial electron closure, not an evolved steady state.",
+    "12-radial and16-radial masks occupy different staircased geometry; those cases are not a fixed-geometry convergence study."
+  ],
+  "material_module_sha256": "d35af3311812aa7b39b0c959250472deb2bf98f152a38da1cabc441eda3334b7"
+}

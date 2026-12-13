@@ -1,0 +1,41 @@
+{
+  "scope": "plasma stored energy plus material/boundary transfers; separate hardware and field ledgers",
+  "expected_identity": "combined_balance_residual_J = particle_field_work_J - ion_face_work_J + numerical residuals",
+  "initial_plasma_stored_energy_J": 7.618718630159638e-05,
+  "normalization_J": 7.618718630159638e-05,
+  "final": {
+    "stored_plasma_energy_change_J": 1.559876188738703e-06,
+    "outward_transfers_J": 5.128052045331289e-06,
+    "inward_transfers_J": 6.701858573256702e-06,
+    "combined_balance_residual_J": -1.3930339186710657e-08,
+    "particle_face_work_defect_J": -1.3930339186263291e-08,
+    "unexplained_balance_residual_J": -4.473657450482791e-19,
+    "electron_budget_residual_J": -1.9481757786848908e-20,
+    "compatible_face_work_residual_J": -4.2266944067989587e-19
+  },
+  "max_abs": {
+    "stored_plasma_energy_change_J": 1.559876188738703e-06,
+    "outward_transfers_J": 5.128052045331289e-06,
+    "inward_transfers_J": 6.701858573256702e-06,
+    "combined_balance_residual_J": 1.3930339186710657e-08,
+    "particle_face_work_defect_J": 1.3930339186263291e-08,
+    "unexplained_balance_residual_J": 4.473657450482791e-19,
+    "electron_budget_residual_J": 1.9481757786848908e-20,
+    "compatible_face_work_residual_J": 4.2266944067989587e-19
+  },
+  "max_relative_unexplained_balance_residual": 5.871928952426811e-15,
+  "final_coupling_defect_relative_to_terminal_work": -0.0020804433549254345,
+  "defect_corrected_away": false,
+  "full_electromagnetic_energy_conservation_claim": false,
+  "neutral_wall_model": "absorbing; kinetic energy thermalized; no reflected/desorbed/recycled Xe population",
+  "radial_ion_model": "absorbed and recombined, full ionization energy transferred to wall; no recycled neutral",
+  "notes": [
+    "Do not add electron radial energy or ionization-storage gain again to the combined balance; both cancel as internal transfers.",
+    "Wall heat is a transfer to the separate solid thermal ledger; adding solid stored energy as well would double count it.",
+    "The output capacitor/supply, coil/core fields, cathode attachment gap and plenum reservoir remain separate ledgers.",
+    "First-order partitioned particle/face work mismatch remains a numerical coupling error even when its origin is fully accounted for."
+  ],
+  "recorded_local_residual_prediction_final_J": -4.459099071701857e-19,
+  "remaining_heavy_reaction_and_accumulation_residual_final_J": -1.4558378780933287e-21,
+  "remaining_heavy_reaction_and_accumulation_residual_max_abs_J": 9.036121011529274e-21
+}

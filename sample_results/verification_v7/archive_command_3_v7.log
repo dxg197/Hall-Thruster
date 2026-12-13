@@ -1,0 +1,21 @@
+usage: __main__.py device-run [-h] [--config CONFIG] --output OUTPUT
+                              [--progress]
+                              [--current-solver {direct,gmres,cnn}]
+                              [--current-preconditioner {none,jacobi,ilu}]
+                              [--current-reconstruction {legacy,boundary_constrained}]
+                              [--cnn-model CNN_MODEL]
+
+options:
+  -h, --help            show this help message and exit
+  --config CONFIG
+  --output OUTPUT
+  --progress
+  --current-solver {direct,gmres,cnn}
+                        Optional electron-current solver override; default
+                        remains direct
+  --current-preconditioner {none,jacobi,ilu}
+  --current-reconstruction {legacy,boundary_constrained}
+                        Constitutive current gradient treatment; see the v7
+                        boundary verification report
+  --cnn-model CNN_MODEL
+                        Directory containing model.json and weights.npz

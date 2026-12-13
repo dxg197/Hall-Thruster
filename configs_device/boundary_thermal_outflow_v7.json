@@ -1,0 +1,17 @@
+{
+  "nr": 3,
+  "ntheta": 8,
+  "nz": 8,
+  "steps": 16,
+  "dt_s": 1e-9,
+  "neutral_particles_per_cell": 64,
+  "ion_particles_per_cell": 64,
+  "magnetic_refresh_every": 4,
+  "thermal_update_every": 4,
+  "cex_every": 4,
+  "electron_current_reconstruction": "boundary_constrained",
+  "electron_anode_inflow_temperature_eV": 2.0,
+  "electron_cathode_inflow_temperature_eV": 3.0,
+  "electron_anode_conduction": "zero_flux",
+  "electron_cathode_conduction": "fixed_temperature"
+}

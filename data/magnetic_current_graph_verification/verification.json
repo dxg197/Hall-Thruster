@@ -1,0 +1,285 @@
+{
+  "benchmark": "synthetic conservative-current topology and fixed-smoothing quadrature",
+  "calibrated": false,
+  "source_mesh": [
+    3,
+    8,
+    8
+  ],
+  "target_mesh": [
+    16,
+    8,
+    20
+  ],
+  "cold_seconds": 6.500635366000097,
+  "warm_seconds": 0.023918713999592,
+  "cache_bytes": 100217088,
+  "repeat_bitwise_equal": true,
+  "maximum_target_B_T": 0.00014385446261044668,
+  "metadata": {
+    "method": "native cylindrical conservative face-current graph with explicit collector/return paths",
+    "external_current_return_path_included": true,
+    "source_current_closure_relative": 0.0,
+    "terminal_current_closure_relative": 0.0,
+    "graph_node_current_closure_relative": 1.7763568394002506e-16,
+    "maximum_node_current_residual_A": 8.881784197001252e-16,
+    "anode_current_A": 5.0,
+    "cathode_current_A": 5.0,
+    "external_return_current_A": 5.0,
+    "net_outward_source_current_A": 0.0,
+    "preserves_supplied_face_currents": true,
+    "current_projection_applied": false,
+    "native_components_retained": [
+      "r",
+      "theta",
+      "z"
+    ],
+    "azimuthal_averaging": false,
+    "graph_branch_count": 537,
+    "quadrature_node_count": 13202,
+    "regularization_radius_m": 0.002,
+    "quadrature_max_step_m": 0.00125,
+    "minimum_subdivisions_per_segment": 2,
+    "collector_z_m": [
+      0.014,
+      0.056
+    ],
+    "return_radius_m": 0.08,
+    "return_theta_rad": 0.0,
+    "routing_calibrated": false,
+    "routing": "terminal-plane radial collectors, exterior-radius axial bus segments, shortest outer arcs to theta=0, one axial exterior return",
+    "limitations": [
+      "Illustrative collector/lead routing is not actual device geometry.",
+      "Core feedthroughs/insulated cutouts and material intersection checks require actual hardware geometry.",
+      "Current graph filaments and smoothing require spatial, path-quadrature and radius convergence.",
+      "Quasineutral instantaneous current closure; no charge-storage or displacement-current branch.",
+      "No induction, retarded fields, lead voltage drops, cathode attachment or conductor heat in this source.",
+      "Nonzero radial terminal current is rejected until a physical wall collector is specified."
+    ],
+    "response_cache_bytes": 100217088,
+    "response_cache_requested": true
+  },
+  "quadrature_sample_positions_rtheta_z": [
+    [
+      0.04,
+      0.0,
+      0.035
+    ],
+    [
+      0.04,
+      0.8,
+      0.035
+    ],
+    [
+      0.079,
+      0.0,
+      0.035
+    ],
+    [
+      0.08,
+      0.4,
+      0.014
+    ],
+    [
+      0.034,
+      0.4,
+      0.022
+    ],
+    [
+      0.02,
+      1.4,
+      0.056
+    ]
+  ],
+  "quadrature_study": [
+    {
+      "maximum_step_m": 0.005,
+      "source_node_count": 4417,
+      "B_rtheta_z_T": [
+        [
+          -1.6075540465439036e-08,
+          2.6946603178970735e-05,
+          5.183175576069236e-05
+        ],
+        [
+          7.0066175146574955e-06,
+          1.3194229484606471e-05,
+          5.5367806041042146e-05
+        ],
+        [
+          -1.1150379122156222e-09,
+          0.00026572310239075407,
+          -9.811373240666053e-06
+        ],
+        [
+          2.2186178170372127e-06,
+          -6.658819914054719e-06,
+          -1.3512786918312391e-06
+        ],
+        [
+          -6.190223778330612e-05,
+          1.8275640330533636e-05,
+          8.323368460843398e-05
+        ],
+        [
+          3.102510888574425e-05,
+          -4.814252152200328e-07,
+          7.609686409871716e-05
+        ]
+      ],
+      "relative_sample_L2_difference_from_finest": 0.19304231463034408
+    },
+    {
+      "maximum_step_m": 0.0025,
+      "source_node_count": 7337,
+      "B_rtheta_z_T": [
+        [
+          -1.593794102086371e-08,
+          2.693937655940326e-05,
+          5.174774537782102e-05
+        ],
+        [
+          6.748097599898399e-06,
+          1.3216577888775737e-05,
+          5.529771246037044e-05
+        ],
+        [
+          -1.1162706219481507e-09,
+          0.00021891040630952393,
+          -9.811386639053904e-06
+        ],
+        [
+          1.6164557946966338e-06,
+          -6.6768843391526815e-06,
+          -8.145504161709994e-07
+        ],
+        [
+          -6.176019076002718e-05,
+          1.85430732522695e-05,
+          8.125020109882834e-05
+        ],
+        [
+          3.102379084491634e-05,
+          -4.865508528242571e-07,
+          7.609893687506078e-05
+        ]
+      ],
+      "relative_sample_L2_difference_from_finest": 0.016380574146140657
+    },
+    {
+      "maximum_step_m": 0.00125,
+      "source_node_count": 13202,
+      "B_rtheta_z_T": [
+        [
+          -1.5940449944041735e-08,
+          2.693703546013051e-05,
+          5.174406901268351e-05
+        ],
+        [
+          6.748344643420744e-06,
+          1.321854678676673e-05,
+          5.529650664148915e-05
+        ],
+        [
+          -1.1171719461116692e-09,
+          0.00021455315448714533,
+          -9.811406407182192e-06
+        ],
+        [
+          1.5270663602363274e-06,
+          -6.676302245178895e-06,
+          -8.718449982015894e-07
+        ],
+        [
+          -6.1742326045059e-05,
+          1.8437437045216704e-05,
+          8.114675465056052e-05
+        ],
+        [
+          3.102342525404704e-05,
+          -4.879494467264166e-07,
+          7.609952016644946e-05
+        ]
+      ],
+      "relative_sample_L2_difference_from_finest": 0.00013599053160262935
+    },
+    {
+      "maximum_step_m": 0.000625,
+      "source_node_count": 26116,
+      "B_rtheta_z_T": [
+        [
+          -1.593801551796411e-08,
+          2.6936234613193593e-05,
+          5.174436151721281e-05
+        ],
+        [
+          6.748122598999565e-06,
+          1.3218518184593116e-05,
+          5.529590618977558e-05
+        ],
+        [
+          -1.1174771791547269e-09,
+          0.00021457085487077717,
+          -9.811413706908164e-06
+        ],
+        [
+          1.528354842391391e-06,
+          -6.676255041534478e-06,
+          -8.747378046903664e-07
+        ],
+        [
+          -6.173905785692467e-05,
+          1.8413102049496676e-05,
+          8.114833746960864e-05
+        ],
+        [
+          3.102329293862477e-05,
+          -4.884628763480484e-07,
+          7.60996673582009e-05
+        ]
+      ],
+      "relative_sample_L2_difference_from_finest": 2.6247530680308163e-05
+    },
+    {
+      "maximum_step_m": 0.0003125,
+      "source_node_count": 51415,
+      "B_rtheta_z_T": [
+        [
+          -1.5935984391079148e-08,
+          2.6936015276468276e-05,
+          5.174443931203362e-05
+        ],
+        [
+          6.748055369371962e-06,
+          1.321849185559864e-05,
+          5.5295748499699496e-05
+        ],
+        [
+          -1.1175427822012341e-09,
+          0.0002145702537785073,
+          -9.811415217697137e-06
+        ],
+        [
+          1.5290788103207675e-06,
+          -6.676247373716546e-06,
+          -8.754325533914308e-07
+        ],
+        [
+          -6.173788523595215e-05,
+          1.8406363907883353e-05,
+          8.114880174949464e-05
+        ],
+        [
+          3.102325690610486e-05,
+          -4.886088190732067e-07,
+          7.60997050606857e-05
+        ]
+      ],
+      "relative_sample_L2_difference_from_finest": 0.0
+    }
+  ],
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "module_sha256": "69642bcc787b277e0a02f1961997c5dda4fecb48bd7038ab0b100ba5671a434e",
+  "limitations": "Quadrature convergence at fixed graph and fixed smoothing does not establish current-distribution, smoothing-radius or device convergence."
+}

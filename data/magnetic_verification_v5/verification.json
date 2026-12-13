@@ -1,0 +1,187 @@
+{
+  "scope": "Executed numerical verification of native static sources and reversible materials; not device calibration",
+  "coordinate_system": "cylindrical_r_theta_z",
+  "axisymmetric": false,
+  "grid_study": {
+    "geometry_m": {
+      "r_inner": 0.02,
+      "r_outer": 0.08,
+      "length": 0.06
+    },
+    "coil": {
+      "radius_m": 0.095,
+      "z_m": 0.03,
+      "turns": 100,
+      "current_A": 1.2
+    },
+    "reference": "independently integrated vacuum circular-loop cell field",
+    "runs": [
+      {
+        "shape": [
+          3,
+          8,
+          6
+        ],
+        "relative_cell_B_projection_error": 0.016649389335594938,
+        "relative_face_flux_divergence": 1.260485759993773e-16
+      },
+      {
+        "shape": [
+          6,
+          16,
+          12
+        ],
+        "relative_cell_B_projection_error": 0.00477220892158156,
+        "relative_face_flux_divergence": 1.0317946692760686e-16
+      },
+      {
+        "shape": [
+          9,
+          24,
+          18
+        ],
+        "relative_cell_B_projection_error": 0.002161231067914105,
+        "relative_face_flux_divergence": 2.1414373229351392e-16
+      }
+    ],
+    "interpretation": "finite-volume source-flux projection error shrinks with grid size; not coupled discharge convergence"
+  },
+  "material_interface_study": {
+    "source": "manufactured radial H_free=100/r A/m",
+    "geometry_m": {
+      "r_inner": 0.01,
+      "r_outer": 0.09,
+      "length": 0.5,
+      "core_inner": 0.04,
+      "core_outer": 0.06
+    },
+    "core_relative_permeability": 50,
+    "temperature_K": 300,
+    "reference": "analytic series-reluctance B_r=C/r with consistent analytic correction potential at axial boundaries",
+    "runs": [
+      {
+        "shape": [
+          16,
+          6,
+          25
+        ],
+        "maximum_relative_core_Br_error": 0.0013571550549364986,
+        "relative_material_residual": 0.0
+      },
+      {
+        "shape": [
+          32,
+          6,
+          25
+        ],
+        "maximum_relative_core_Br_error": 0.0003539405037797927,
+        "relative_material_residual": 0.0
+      }
+    ],
+    "interpretation": "normal B continuity and separate material-side H; do not average H across a permeability jump"
+  },
+  "exterior_domain_study": {
+    "source": "uniform axial .01 T manufactured source",
+    "core_geometry": "r in [.034,.066] m and |z-L/2|<=.014 m; fixed .01m radial/axial cells",
+    "material": {
+      "name": "synthetic_reversible_saturating_fixture",
+      "calibrated": false,
+      "source": "Analytic numerical fixture; not measured iron data",
+      "law": "B=mu0 H+Js(T)tanh(H/H0)",
+      "temperature_range_K": [
+        200.0,
+        700.0
+      ],
+      "hysteresis": false,
+      "eddy_currents": false
+    },
+    "runs": [
+      {
+        "shape": [
+          10,
+          12,
+          12
+        ],
+        "r_outer_m": 0.10500000000000001,
+        "length_m": 0.12,
+        "radial_and_axial_cell_size_m": 0.01,
+        "core_cell_count": 72,
+        "core_volume_mean_Bz_T": 0.016205683432993247,
+        "relative_face_flux_divergence": 1.2486488942222756e-14
+      },
+      {
+        "shape": [
+          14,
+          12,
+          16
+        ],
+        "r_outer_m": 0.14500000000000002,
+        "length_m": 0.16,
+        "radial_and_axial_cell_size_m": 0.01,
+        "core_cell_count": 72,
+        "core_volume_mean_Bz_T": 0.015964507440506596,
+        "relative_face_flux_divergence": 1.5984212867514204e-14
+      },
+      {
+        "shape": [
+          18,
+          12,
+          20
+        ],
+        "r_outer_m": 0.185,
+        "length_m": 0.2,
+        "radial_and_axial_cell_size_m": 0.01,
+        "core_cell_count": 72,
+        "core_volume_mean_Bz_T": 0.015877524604517048,
+        "relative_face_flux_divergence": 1.895669635195252e-14
+      }
+    ],
+    "last_pair_relative_core_mean_change": 0.005478362537999263,
+    "limitations": "inner boundary remains .005m; this does not establish an infinite exterior or axis treatment"
+  },
+  "nonaxisymmetric_material_study": {
+    "material": {
+      "name": "synthetic_reversible_saturating_fixture",
+      "calibrated": false,
+      "source": "Analytic numerical fixture; not measured iron data",
+      "law": "B=mu0 H+Js(T)tanh(H/H0)",
+      "temperature_range_K": [
+        200.0,
+        700.0
+      ],
+      "hysteresis": false,
+      "eddy_currents": false
+    },
+    "shape": [
+      4,
+      12,
+      8
+    ],
+    "source_axial_B_T": 0.2,
+    "cold_temperature_K": 293.15,
+    "hot_temperature_K": 500.0,
+    "cold_peak_B_T": 0.34130695793815796,
+    "hot_peak_B_T": 0.34053283549786895,
+    "relative_warm_field_change": 0.0012563047869433178,
+    "relative_departure_from_linear_current_scaling": 0.0003462061201445178,
+    "cold_iterations": 24,
+    "maximum_relative_flux_divergence": 3.587978467501634e-14,
+    "maximum_relative_material_residual": 6.373335322390259e-10,
+    "cold_energy_J": 20.554910884748942,
+    "hot_energy_J": 20.54340367926131
+  },
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41"
+  },
+  "source_sha256": "d35af3311812aa7b39b0c959250472deb2bf98f152a38da1cabc441eda3334b7",
+  "wall_clock_seconds": 2.792323818999648,
+  "remaining_models": [
+    "measured winding/core geometry and B-H(T)",
+    "hysteresis and conducting-core eddy currents where relevant",
+    "external current return path and infinite exterior/axis limit",
+    "inductive E and reciprocal transient material/circuit/thermal work in a unified physical driver"
+  ]
+}

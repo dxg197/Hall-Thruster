@@ -1,0 +1,39 @@
+{
+  "name": "synthetic_material_schema_example",
+  "units": {
+    "H": "A/m",
+    "B": "T",
+    "temperature": "K"
+  },
+  "H_A_m": [
+    0,
+    100,
+    1000,
+    10000,
+    100000
+  ],
+  "B_T": [
+    [
+      0.0,
+      0.012566085375271383,
+      0.1253792351279642,
+      1.0327811749637765,
+      1.625663518620103
+    ],
+    [
+      0.0,
+      0.00999278415302645,
+      0.09970447571804432,
+      0.8217497426855147,
+      1.315388557423487
+    ]
+  ],
+  "temperatures_K": [
+    293.15,
+    500.0
+  ],
+  "source": "Generated from the analytic SaturatingMaterial numerical fixture; not measured iron data",
+  "calibrated": false,
+  "verification_only": true,
+  "note": "Replace with characterized material data before a device-specific prediction. Shared H grid, linear interpolation, high-H slope mu0, no temperature extrapolation."
+}

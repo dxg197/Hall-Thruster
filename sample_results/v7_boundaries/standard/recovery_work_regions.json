@@ -1,0 +1,231 @@
+{
+  "scope": "Regional localization of the cell constitutive electron j.E versus allocated face-electron-work discrepancy.",
+  "solves_PDE": false,
+  "uses_saved_accepted_potential": true,
+  "region_definition": "Exactly one cell layer: axial first/last planes take precedence; radial first/last shells exclude those planes; all other cells are interior. Regions are disjoint and exhaustive.",
+  "caution": "Regions describe a signed reconstruction discrepancy, not independently known physical heating error. Opposite-signed local errors can cancel in the global sum. This is not an algebraic port/work residual.",
+  "prescribed_state": {
+    "anode_V": 100.0,
+    "cathode_V": 0.0,
+    "ion_current_z_A_m2": "e*n_e*1000",
+    "radial_total_current_A": 0.0,
+    "imposed_inductive_E_V_m": null
+  },
+  "input_sha256": {
+    "sample_results/v5_numerics/initial_current_spatial/plasma_12x32x32.npz": "3eff82596bcd5997a49aee147b7dc2a3aa6ebf00af6defdee926d24995d8300f",
+    "sample_results/v5_numerics/initial_current_spatial/external_field_metadata.json": "a6b4ea6790989851690f0195f92d0c74fe8cf1f8735ac40dd0ad6ba99860db7a",
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_12x32x32.npz": "46fe082a3bacd0b8b4bc4c8dc5477bae4238f845ca148b5576aa042e6ae42c01",
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_12x32x32.npz": "bc2221563bdf18aaf82758db7284de1f60d558fe97eb7db374c6ebad2b16abae"
+  },
+  "source_sha256_at_start": {
+    "scripts/audit_current_work_regions.py": "7fc337d3e039c69eacd7b92fb3ce0269f3c0156c576223fa0657385acbb848a2",
+    "src/hallcyl/open_transport.py": "d7a4d60b3e7100b17c98ecf2a8b3e94d5a0063566d1e0f73627c53d7cb802bed",
+    "src/hallcyl/mesh.py": "ee91d2d45aa161d6d9797ad7d3e2e5a3a05d9d6848a342e7f977e085d72dbeb9",
+    "src/hallcyl/constants.py": "cfb32af769a86d526c8c09b955c7c36c1541c2fbeffcf39dfafc4f54e6a52362"
+  },
+  "source_sha256_at_end": {
+    "scripts/audit_current_work_regions.py": "7fc337d3e039c69eacd7b92fb3ce0269f3c0156c576223fa0657385acbb848a2",
+    "src/hallcyl/open_transport.py": "d7a4d60b3e7100b17c98ecf2a8b3e94d5a0063566d1e0f73627c53d7cb802bed",
+    "src/hallcyl/mesh.py": "ee91d2d45aa161d6d9797ad7d3e2e5a3a05d9d6848a342e7f977e085d72dbeb9",
+    "src/hallcyl/constants.py": "cfb32af769a86d526c8c09b955c7c36c1541c2fbeffcf39dfafc4f54e6a52362"
+  },
+  "sources_changed_during_audit": [],
+  "records": [
+    {
+      "method": "legacy",
+      "mesh": [
+        12,
+        32,
+        32
+      ],
+      "accepted": true,
+      "potential_artifact": "sample_results/v7_boundaries/standard/device_frozen_device_legacy_12x32x32.npz",
+      "anode_current_A": 1.8491060366248326,
+      "terminal_power_W": 184.91060366248325,
+      "cell_constitutive_electron_work_W": 137.98339294046355,
+      "paired_electron_face_work_W": 176.85718551337402,
+      "cell_minus_face_electron_work_W": -38.87379257291048,
+      "difference_over_abs_terminal_power": -0.2102301966623109,
+      "difference_over_abs_electron_face_work": -0.21980329755937922,
+      "regions": {
+        "terminal_adjacent": {
+          "cells": 768,
+          "volume_m3": 9.42477796076938e-06,
+          "cell_constitutive_electron_work_W": 3.8262968531118915,
+          "allocated_electron_face_work_W": 6.1733201757544,
+          "cell_minus_face_electron_work_W": -2.3470233226425083,
+          "sum_absolute_cell_work_difference_W": 2.54786895423306,
+          "fraction_of_signed_global_work_difference": 0.06037546550778405
+        },
+        "radial_wall_adjacent_excluding_terminals": {
+          "cells": 1920,
+          "volume_m3": 2.3561944901923426e-05,
+          "cell_constitutive_electron_work_W": 27.483258299980513,
+          "allocated_electron_face_work_W": 18.406424727161962,
+          "cell_minus_face_electron_work_W": 9.076833572818549,
+          "sum_absolute_cell_work_difference_W": 28.12055010886303,
+          "fraction_of_signed_global_work_difference": -0.23349493249968653
+        },
+        "remaining_interior": {
+          "cells": 9600,
+          "volume_m3": 0.0001178097245096173,
+          "cell_constitutive_electron_work_W": 106.67383778737114,
+          "allocated_electron_face_work_W": 152.27744061045766,
+          "cell_minus_face_electron_work_W": -45.60360282308652,
+          "sum_absolute_cell_work_difference_W": 52.16197590139629,
+          "fraction_of_signed_global_work_difference": 1.1731194669919025
+        }
+      },
+      "regional_sum_minus_global_difference_W": 7.105427357601002e-15,
+      "axial_plane_work_difference_W": [
+        -0.4503262647333098,
+        -1.1031251541940035,
+        -1.7493809544312298,
+        -1.8021072487383243,
+        -1.9278006396810377,
+        -2.086030424992615,
+        -3.208222551184353,
+        -2.584697012008847,
+        -2.376207121549897,
+        -2.002890543453546,
+        -2.5387074803186125,
+        -1.624219902431178,
+        -1.0301764620916327,
+        -0.6249557557641262,
+        -0.6745804140342669,
+        -0.39967780746478376,
+        0.011501560008320685,
+        0.13536099099063717,
+        0.08671040764905301,
+        -0.08262701737935314,
+        0.14091647685953124,
+        0.07483753751944139,
+        -0.035005643469548375,
+        -0.5928859930215145,
+        -0.5239286413503211,
+        -0.916089576565898,
+        -1.412045582564017,
+        -2.2134903471447553,
+        -2.245990285467746,
+        -1.871028409053916,
+        -1.3502252549394271,
+        -1.8966970579092
+      ],
+      "radial_shell_work_difference_W": [
+        -5.189373435071711,
+        -16.19950295380004,
+        -4.323044042627858,
+        -4.121770269043194,
+        -9.046253842823386,
+        -3.683373297229045,
+        -3.2209700945085364,
+        -2.4130965840767153,
+        -2.3173611483092595,
+        -1.9149852101774816,
+        0.180103180614557,
+        13.375835124142188
+      ],
+      "true_relative_residual_l2": 4.575640706034833e-15,
+      "relative_current_residual": 6.838098371287161e-13,
+      "terminal_plus_radial_plus_induction_minus_face_work_W": 1.0501821634534281e-10
+    },
+    {
+      "method": "boundary_constrained",
+      "mesh": [
+        12,
+        32,
+        32
+      ],
+      "accepted": true,
+      "potential_artifact": "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_12x32x32.npz",
+      "anode_current_A": 1.8950921477140037,
+      "terminal_power_W": 189.50921477140037,
+      "cell_constitutive_electron_work_W": 124.1337197157812,
+      "paired_electron_face_work_W": 181.4557966222859,
+      "cell_minus_face_electron_work_W": -57.3220769065047,
+      "difference_over_abs_terminal_power": -0.30247646255962124,
+      "difference_over_abs_electron_face_work": -0.3159010512396304,
+      "regions": {
+        "terminal_adjacent": {
+          "cells": 768,
+          "volume_m3": 9.42477796076938e-06,
+          "cell_constitutive_electron_work_W": 2.2518000694613134,
+          "allocated_electron_face_work_W": 7.555767219180458,
+          "cell_minus_face_electron_work_W": -5.303967149719144,
+          "sum_absolute_cell_work_difference_W": 5.7341886938393625,
+          "fraction_of_signed_global_work_difference": 0.0925292214790157
+        },
+        "radial_wall_adjacent_excluding_terminals": {
+          "cells": 1920,
+          "volume_m3": 2.3561944901923426e-05,
+          "cell_constitutive_electron_work_W": 20.748092279418568,
+          "allocated_electron_face_work_W": 25.643838398164817,
+          "cell_minus_face_electron_work_W": -4.8957461187462545,
+          "sum_absolute_cell_work_difference_W": 5.28007479675822,
+          "fraction_of_signed_global_work_difference": 0.08540768902584378
+        },
+        "remaining_interior": {
+          "cells": 9600,
+          "volume_m3": 0.0001178097245096173,
+          "cell_constitutive_electron_work_W": 101.13382736690133,
+          "allocated_electron_face_work_W": 148.25619100494066,
+          "cell_minus_face_electron_work_W": -47.1223636380393,
+          "sum_absolute_cell_work_difference_W": 53.697657305928665,
+          "fraction_of_signed_global_work_difference": 0.8220630894951406
+        }
+      },
+      "regional_sum_minus_global_difference_W": -7.105427357601002e-15,
+      "axial_plane_work_difference_W": [
+        -3.0336426557256715,
+        -1.082777526234567,
+        -1.5922721103657298,
+        -1.8487467082304787,
+        -2.4974695187511213,
+        -3.0037649386287986,
+        -4.324288913601778,
+        -3.1840635482362853,
+        -2.769528786237382,
+        -2.286027529742997,
+        -2.742441180264212,
+        -1.8581924730763004,
+        -1.372526909996858,
+        -1.0715401135655718,
+        -1.1609118008585992,
+        -0.9523541117460208,
+        -0.6123982439783626,
+        -0.5108954617953021,
+        -0.553815748133041,
+        -0.7096849362145506,
+        -0.5159531650189693,
+        -0.6011610624340525,
+        -0.7376812444242077,
+        -1.2931513302223872,
+        -1.301875605987558,
+        -1.741865009257655,
+        -2.245872325758663,
+        -2.925762032939443,
+        -2.8036401836207134,
+        -2.2129151454172176,
+        -1.5045320920467267,
+        -2.2703244939934746
+      ],
+      "radial_shell_work_difference_W": [
+        -7.810855249099809,
+        -18.41608877505663,
+        -4.653492617081065,
+        -4.171339711927572,
+        -8.934769564818207,
+        -3.5383583147024726,
+        -3.0610528971903515,
+        -2.05994577076386,
+        -2.1984304690700274,
+        -1.804342898218013,
+        0.21316543163756418,
+        -0.886566070214253
+      ],
+      "true_relative_residual_l2": 3.2846958522856877e-15,
+      "relative_current_residual": 6.68140632631213e-13,
+      "terminal_plus_radial_plus_induction_minus_face_work_W": 1.1027623258996755e-10
+    }
+  ]
+}

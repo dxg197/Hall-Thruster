@@ -1,0 +1,19 @@
+{
+  "nr": 4,
+  "ntheta": 12,
+  "nz": 8,
+  "steps": 8,
+  "dt_s": 1e-9,
+  "seed": 197,
+  "ion_particles_per_cell": 64,
+  "neutral_particles_per_cell": 64,
+  "magnetic_refresh_every": 4,
+  "thermal_update_every": 4,
+  "cex_every": 4,
+  "electron_solver": "direct",
+  "electron_preconditioner": "ilu",
+  "electron_solver_rtol": 1e-12,
+  "electron_solver_atol": 1e-14,
+  "electron_solver_maxiter": 100,
+  "electron_solver_restart": 40
+}

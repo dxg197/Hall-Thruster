@@ -1,0 +1,4 @@
+{
+  "circuit": {"mode": "current", "current_A": 2.0, "initial_current_A": 2.0},
+  "thermal": {"wall_heat_W": 250.0, "initial_wall_temperature_K": 500.0, "initial_coil_temperature_K": 350.0}
+}

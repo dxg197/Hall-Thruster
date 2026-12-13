@@ -1,0 +1,22 @@
+{
+  "nr": 8,
+  "ntheta": 32,
+  "nz": 12,
+  "r_inner_m": 0.04,
+  "r_outer_m": 0.05,
+  "length_m": 0.03,
+  "number_density_m3": 1000000000000.0,
+  "temperature_eV": 0.0,
+  "theta_displacement_rad": 0.015,
+  "axial_displacement_fraction": 0.001,
+  "azimuthal_mode": 2,
+  "axial_mode": 1,
+  "dt_omega_pe": 0.04,
+  "steps": 240,
+  "output_every": 2,
+  "magnetic_model": "none",
+  "magnetic_reference_T": 0.0,
+  "max_particle_cell_crossing": 0.4,
+  "random_seed": 197,
+  "positive_background": "uniform_immobile"
+}

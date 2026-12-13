@@ -1,0 +1,64 @@
+{
+  "scope": "Flux consistency audit using an analytic smooth potential; no full PDE solve and no device validation",
+  "potential_V": "100*(h(z)-a*f(r)*dh_dz), h=1-3s^2+2s^3, s=z/L; f=w*(2u^3-3u^2+u), u=(r-ri)/w; a=sigma_rz/sigma_rr",
+  "insulating_bc": "f=0 and df/dr=1 at each radial wall imply sigma_rr*dphi/dr+sigma_rz*dphi/dz=0 exactly",
+  "terminal_bc": "dh/dz=0 at z=0,L gives phi=100 and phi=0 constant over each axial plane",
+  "density_m3": 1e+17,
+  "collision_frequency_s_1": 20000000.0,
+  "B_rtheta_z_T": [
+    0.01,
+    0.0,
+    0.003
+  ],
+  "hall_parameter": 91.81309990735463,
+  "sigma_rz_over_sigma_rr": 0.29996121334761466,
+  "records": [
+    {
+      "mesh": [
+        3,
+        8,
+        8
+      ],
+      "exact_wall_normal_current_max_A_m2": 3.2014213502407074e-10,
+      "exact_wall_radial_electric_field_max_abs_V_m": 1476.3715969452935,
+      "reconstructed_wall_adjacent_cell_Er_max_abs_V_m": 410.1032213736926,
+      "wall_adjacent_cell_Er_error_max_V_m": 656.1651541979078,
+      "wall_adjacent_axial_face_radial_gradient_error_max_V_m": 660.0708991633716,
+      "all_active_face_current_error_relative_l2": 0.11723065350124819,
+      "radial_boundary_gradient_rows_zero_and_unused_for_reconstruction": true
+    },
+    {
+      "mesh": [
+        6,
+        16,
+        16
+      ],
+      "exact_wall_normal_current_max_A_m2": 3.4924596548080444e-10,
+      "exact_wall_radial_electric_field_max_abs_V_m": 1493.9474492898803,
+      "reconstructed_wall_adjacent_cell_Er_max_abs_V_m": 269.74051167734433,
+      "wall_adjacent_cell_Er_error_max_V_m": 539.4810233546812,
+      "wall_adjacent_axial_face_radial_gradient_error_max_V_m": 542.6544411391195,
+      "all_active_face_current_error_relative_l2": 0.05945923273794027,
+      "radial_boundary_gradient_rows_zero_and_unused_for_reconstruction": true
+    },
+    {
+      "mesh": [
+        12,
+        32,
+        32
+      ],
+      "exact_wall_normal_current_max_A_m2": 3.4924596548080444e-10,
+      "exact_wall_radial_electric_field_max_abs_V_m": 1498.341412376027,
+      "reconstructed_wall_adjacent_cell_Er_max_abs_V_m": 816.8041727188829,
+      "wall_adjacent_cell_Er_error_max_V_m": 322.5596096087304,
+      "wall_adjacent_axial_face_radial_gradient_error_max_V_m": 323.6733571965367,
+      "all_active_face_current_error_relative_l2": 0.024165095359309958,
+      "radial_boundary_gradient_rows_zero_and_unused_for_reconstruction": true
+    }
+  ],
+  "source_hashes": {
+    "src/hallcyl/open_transport.py": "649a5ccf3dcbb8a9967834b22e6e8982b39fb5a9830d58fbc8c7183eb576378a",
+    "scripts/audit_radial_boundary_gradient.py": "8f3423891d7fb06bb003987119e011ddf9cf70a1bc25115007272289ab76774e"
+  },
+  "interpretation": "Radial boundary D rows are zero, but those rows are excluded from cell_average. The wall-adjacent cell radial field is reconstructed from the nearest interior radial face and is nonzero. Prescribing the boundary flux directly does not impose Er=0 on the adjacent cells. Near-wall transverse reconstruction is only first order; strong anisotropy can amplify that truncation error."
+}

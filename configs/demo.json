@@ -1,0 +1,8 @@
+{
+  "geometry": {"length_m": 0.03, "inner_radius_m": 0.04, "outer_radius_m": 0.05, "cells": 64},
+  "plasma": {"discharge_voltage_V": 300.0, "Te_peak_eV": 20.0, "Te_floor_eV": 3.0, "rate_model": "synthetic_demo"},
+  "flow": {"mass_flow_kg_s": 0.000005, "gas_temperature_K": 400.0, "accommodation_to_wall": 0.3},
+  "circuit": {"mode": "voltage", "voltage_V": 20.0, "initial_current_A": 2.0},
+  "thermal": {"wall_heat_W": 250.0, "initial_wall_temperature_K": 500.0, "initial_coil_temperature_K": 350.0},
+  "run": {"duration_s": 0.0002, "max_step_s": 0.00000005, "output_interval_s": 0.000001}
+}

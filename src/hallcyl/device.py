@@ -1,0 +1,643 @@
+"""Native 3D xenon hybrid development driver with explicit approximation ledger.
+
+Kinetic Xe/Xe+, inertialess quasineutral electron current/energy, physical open
+particle ends, floating unresolved wall sheaths, material magnetostatics,
+spatial wall heat, feed/supply/cathode dynamics and impact-based wear are linked.
+This branch does not inherit the full-Maxwell reference's induction or exact
+particle/field energy identity. Both the coupling defect and omitted induction
+are reported; no operating-thruster, steady-state or lifetime claim is made.
+"""
+from dataclasses import dataclass,asdict,fields
+from pathlib import Path
+import csv,json,platform,time,hashlib
+import numpy as np
+from scipy.interpolate import RegularGridInterpolator
+from .mesh import CylindricalMesh
+from .constants import QE,ME
+from .particles import XENON_MASS_KG,BOLTZMANN_J_K,sample_neutral_injection
+from .xenon import XenonParticles,XenonRates,ionize,charge_exchange,push_open
+from .open_transport import HybridElectronCurrent,advance_electron_energy
+from .windings import CircularWinding,series_inductance_approx
+from .power import CircuitState,PowerDrive,midpoint_power_step
+from .material_magnetics import (NativeMagnetostaticSolver,SaturatingMaterial,
+    FreeCurrentField,winding_source_fields,magnetic_face_positions,NativeCurrentPath,
+    rectangular_winding_pack)
+from .thermal_mesh import CylindricalWallMesh,ThermalMaterial,WallThermalModel
+from .hardware import (PlenumModel,PlenumState,DischargeSupply,SupplyState,
+    CathodeModel,CathodeState)
+from .surfaces import SurfaceModel,SurfaceState,Smith2015HBNYield
+from .boundary_energy import floating_wall_coefficients
+from .electron_boundaries import ElectronEnergyBoundaries,ElectronTerminalBoundary
+from .current_graph import ConservativeCurrentGraph
+from .cnn_solver import CurrentSolveController,CurrentSolveOptions
+
+
+@dataclass
+class DeviceConfig:
+    nr:int=3
+    ntheta:int=8
+    nz:int=8
+    r_inner_m:float=.03
+    r_outer_m:float=.05
+    length_m:float=.03
+    dt_s:float=2e-9
+    steps:int=200
+    seed:int=197
+    ion_particles_per_cell:int=64
+    neutral_particles_per_cell:int=128
+    injected_particles_per_step:int=8
+    initial_ion_density_m3:float=1e17
+    initial_neutral_density_m3:float=5e18
+    initial_electron_temperature_eV:float=8.
+    initial_ion_temperature_eV:float=.2
+    initial_ion_axial_speed_m_s:float=1000.
+    neutral_temperature_K:float=600.
+    angular_modulation:float=.15
+    mass_flow_kg_s:float=5e-6
+    feed_final_multiplier:float=1.6
+    discharge_voltage_V:float=100.
+    discharge_current_limit_A:float=30.
+    discharge_power_limit_W:float=3000.
+    output_capacitance_F:float=1e-5
+    electron_density_conditioning_floor_m3:float=1e14
+    anomalous_collision_fraction:float=.02
+    minimum_collision_frequency_s_1:float=1e5
+    secondary_yield:float=.2
+    secondary_temperature_eV:float=2.
+    coil_initial_current_A:float=2.
+    coil_turns:int=200
+    coil_radius_m:float=.04
+    coil_axial_position_m:float=.014
+    coil_geometry:str='pack'
+    coil_radial_layers:int=20
+    coil_axial_turns_per_layer:int=10
+    coil_pack_radial_width_m:float=.02
+    coil_pack_axial_height_m:float=.01
+    coil_wire_radius_m:float=.0004
+    coil_max_voltage_V:float=24.
+    coil_max_current_A:float=5.
+    coil_max_power_W:float=100.
+    magnetic_refresh_every:int=20
+    magnetic_nr:int=16
+    magnetic_nz:int=20
+    core_enabled:bool=True
+    plasma_self_magnetic_field:bool=True
+    plasma_current_source:str='closed_graph'
+    return_radius_m:float=.08
+    current_path_regularization_m:float=.002
+    current_path_quadrature_m:float=.00125
+    core_relative_permeability:float=30.
+    wall_initial_temperature_K:float=350.
+    wall_thickness_m:float=.003
+    thermal_update_every:int=20
+    cex_every:int=5
+    cex_range_policy:str='endpoint'
+    wear_enabled:bool=True
+    require_calibrated:bool=False
+    electron_current_reconstruction:str='legacy'
+    electron_anode_inflow_temperature_eV:float=2.
+    electron_cathode_inflow_temperature_eV:float=2.
+    electron_anode_conduction:str='fixed_temperature'
+    electron_cathode_conduction:str='fixed_temperature'
+    electron_anode_conduction_temperature_eV:float|None=None
+    electron_cathode_conduction_temperature_eV:float|None=None
+    electron_solver:str='direct'
+    electron_initial_guess:str='previous'
+    electron_solver_rtol:float=1e-10
+    electron_solver_atol:float=1e-14
+    electron_solver_maxiter:int=50
+    electron_solver_restart:int=40
+    electron_preconditioner:str='jacobi'
+    cnn_model_directory:str|None=None
+    cnn_maximum_proposal_residual_ratio:float=1.
+
+    @property
+    def mesh(self):return CylindricalMesh(self.nr,self.ntheta,self.nz,self.r_inner_m,self.r_outer_m,self.length_m)
+
+    def validate(self):
+        self.mesh
+        for name in ('steps','ion_particles_per_cell','neutral_particles_per_cell','injected_particles_per_step',
+                     'magnetic_refresh_every','thermal_update_every','cex_every'):
+            if isinstance(getattr(self,name),bool) or not isinstance(getattr(self,name),int) or getattr(self,name)<1:
+                raise ValueError(f'{name} must be a positive integer')
+        for name in ('dt_s','initial_ion_density_m3','initial_neutral_density_m3','initial_electron_temperature_eV',
+                     'neutral_temperature_K','mass_flow_kg_s','wall_thickness_m'):
+            if not np.isfinite(getattr(self,name)) or getattr(self,name)<=0:raise ValueError(f'Invalid {name}')
+        if not 0<=self.angular_modulation<1 or not 0<=self.secondary_yield<.95:
+            raise ValueError('Invalid injection modulation or classical-sheath yield')
+        if self.require_calibrated:
+            raise ValueError('Generic device geometry, core, thermal, supply and surface inputs are uncalibrated; load characterized device data before prediction mode')
+        if self.core_enabled and not 1<self.core_relative_permeability<=1000:raise ValueError('Invalid synthetic core permeability')
+        if self.initial_electron_temperature_eV>100:raise ValueError('Initial temperature exceeds packaged rate range')
+        if self.coil_geometry not in ('pack','mean_path'):raise ValueError('Unsupported winding geometry')
+        if self.plasma_current_source not in ('closed_graph','volume_only'):raise ValueError('Unsupported plasma-current source')
+        if self.coil_geometry=='pack' and self.coil_turns!=self.coil_radial_layers*self.coil_axial_turns_per_layer:
+            raise ValueError('coil_turns must equal radial layers times axial turns per layer')
+        if self.electron_current_reconstruction not in ('legacy','boundary_constrained','compatible_corner'):
+            raise ValueError('Unsupported electron current reconstruction')
+        self.electron_energy_boundaries
+        self.current_solve_options.validate()
+        return self
+
+    @property
+    def electron_energy_boundaries(self):
+        return ElectronEnergyBoundaries(
+            anode=ElectronTerminalBoundary(self.electron_anode_inflow_temperature_eV,
+                self.electron_anode_conduction,self.electron_anode_conduction_temperature_eV),
+            cathode=ElectronTerminalBoundary(self.electron_cathode_inflow_temperature_eV,
+                self.electron_cathode_conduction,self.electron_cathode_conduction_temperature_eV))
+
+    @property
+    def current_solve_options(self):
+        return CurrentSolveOptions(mode=self.electron_solver,initial_guess=self.electron_initial_guess,
+            rtol=self.electron_solver_rtol,atol=self.electron_solver_atol,
+            maxiter=self.electron_solver_maxiter,restart=self.electron_solver_restart,
+            preconditioner=self.electron_preconditioner,model_directory=self.cnn_model_directory,
+            maximum_proposal_residual_ratio=self.cnn_maximum_proposal_residual_ratio)
+
+
+def load_device_config(path):
+    raw=json.loads(Path(path).read_text());unknown=set(raw)-{f.name for f in fields(DeviceConfig)}
+    if unknown:raise ValueError(f'Unknown device inputs: {sorted(unknown)}')
+    return DeviceConfig(**raw).validate()
+
+
+class _OffsetMesh:
+    def __init__(self,mesh,offset):self.original=mesh;self.offset=offset
+    def __getattr__(self,name):return getattr(self.original,name)
+    @property
+    def centers_rtheta_z(self):
+        p=self.original.centers_rtheta_z.copy();p[...,2]+=self.offset;return p
+
+
+def initial_xenon(cfg,rng):
+    m=cfg.mesh;batches=[]
+    for charge,count,density in [(0,cfg.neutral_particles_per_cell,cfg.initial_neutral_density_m3),
+                                 (1,cfg.ion_particles_per_cell,cfg.initial_ion_density_m3)]:
+        indices=np.repeat(np.array(list(np.ndindex(m.shape))),count,axis=0)
+        i,j,k=indices.T;u=rng.random((len(indices),3))
+        r=np.sqrt(m.r_edges_m[i]**2+u[:,0]*(m.r_edges_m[i+1]**2-m.r_edges_m[i]**2))
+        th=(j+u[:,1])*m.dtheta_rad;z=(k+u[:,2])*m.dz_m
+        pos=np.column_stack((r,th,z))
+        density_cells=density*(1+cfg.angular_modulation*np.cos(m.centers[...,1]))
+        weight=(density_cells*m.volumes_m3/count)[i,j,k]
+        thermal=(QE*cfg.initial_ion_temperature_eV if charge else BOLTZMANN_J_K*cfg.neutral_temperature_K)
+        v=rng.normal(0,np.sqrt(thermal/XENON_MASS_KG),pos.shape)
+        v[:,2]+=cfg.initial_ion_axial_speed_m_s if charge else np.sqrt(2*BOLTZMANN_J_K*cfg.neutral_temperature_K/XENON_MASS_KG)
+        batches.append(XenonParticles(pos,v,weight,np.full(len(pos),charge)))
+    return XenonParticles.concatenate(*batches)
+
+
+class DeviceMagnetics:
+    """Material magnetostatic refresh on a separate exterior cylindrical domain."""
+    def __init__(self,cfg):
+        self.cfg=cfg;self.offset=.02
+        self.mesh=CylindricalMesh(cfg.magnetic_nr,cfg.ntheta,cfg.magnetic_nz,.005,.085,cfg.length_m+.05)
+        self.solver=NativeMagnetostaticSolver(self.mesh)
+        self.current=FreeCurrentField(_OffsetMesh(cfg.mesh,self.offset))
+        self.current_graph=ConservativeCurrentGraph(HybridElectronCurrent(cfg.mesh).faces,
+            z_offset_m=self.offset,return_radius_m=cfg.return_radius_m,
+            regularization_radius_m=cfg.current_path_regularization_m,
+            quadrature_max_step_m=cfg.current_path_quadrature_m)
+        mean_coil=CircularWinding(cfg.coil_radius_m,cfg.coil_axial_position_m,
+                                 cfg.coil_turns,wire_radius_m=cfg.coil_wire_radius_m)
+        if cfg.coil_geometry=='pack':
+            self.coils=rectangular_winding_pack(
+                cfg.coil_radius_m-cfg.coil_pack_radial_width_m/2,
+                cfg.coil_radius_m+cfg.coil_pack_radial_width_m/2,
+                cfg.coil_axial_position_m-cfg.coil_pack_axial_height_m/2,
+                cfg.coil_axial_position_m+cfg.coil_pack_axial_height_m/2,
+                cfg.coil_radial_layers,cfg.coil_axial_turns_per_layer,cfg.coil_wire_radius_m)
+        else:self.coils=(mean_coil,)
+        self.unit=winding_source_fields(self.mesh,self.coils,np.ones(len(self.coils)))
+        # The field resolves a finite pack; this independent slow-drive circuit
+        # still uses an explicitly approximate mean-path vacuum inductance.
+        self.inductance=mean_coil.thin_wire_self_inductance_H()
+        self.R=sum(c.resistance_ref_ohm for c in self.coils)
+        self.C=sum(c.thermal_capacity_J_K for c in self.coils)
+        rlo=self.mesh.r_edges_m[:-1,None,None];rhi=self.mesh.r_edges_m[1:,None,None]
+        zlo=self.mesh.z_edges_m[None,None,:-1];zhi=self.mesh.z_edges_m[None,None,1:]
+        tol=1e-12
+        def region(ri,ro,za,zb):
+            return (rlo>=ri-tol)&(rhi<=ro+tol)&(zlo>=za-tol)&(zhi<=zb+tol)
+        # Connected U-return, with physical clearances from the annular channel.
+        # All occupied cell extents must fit; a center-only mask can overlap it.
+        self.core=np.broadcast_to(region(.01,.025,.004,.068)|
+            region(.055,.075,.004,.068)|region(.01,.075,.004,.008),self.mesh.shape).copy()
+        occupied_plasma=(rhi>cfg.r_inner_m+tol)&(rlo<cfg.r_outer_m-tol)&\
+            (zhi>self.offset+tol)&(zlo<self.offset+cfg.length_m-tol)
+        if cfg.core_enabled and np.any(self.core&occupied_plasma):
+            raise ValueError('Magnetic core cells overlap the plasma channel; resolve physical geometry')
+        if cfg.core_enabled and (self.mesh.dr_m>.005+tol or self.mesh.dz_m>.004+tol):
+            raise ValueError('Connected core fixture requires dr<=5mm and dz<=4mm; coarser geometry is unresolved')
+        self.material=SaturatingMaterial(relative_permeability_initial=cfg.core_relative_permeability)
+        self.result=None;self.previous_current=None
+        self.points=magnetic_face_positions(self.mesh)
+        self.last_metadata={}
+
+    def _to_plasma(self,vector):
+        m=self.mesh
+        padded=np.concatenate([vector[:,-1:],vector,vector[:,:1]],axis=1)
+        th=np.r_[m.theta_centers_rad[-1]-2*np.pi,m.theta_centers_rad,m.theta_centers_rad[0]+2*np.pi]
+        interpolation=RegularGridInterpolator((m.r_centers_m,th,m.z_centers_m),padded,bounds_error=True)
+        target=self.cfg.mesh.centers.copy();target[...,2]+=self.offset
+        return interpolation(target)
+
+    def refresh(self,total_current_A_m2,coil_current_A,core_temperature_K,*,total_face_current_A=None):
+        if self.cfg.plasma_self_magnetic_field:
+            if self.cfg.plasma_current_source=='closed_graph':
+                if total_face_current_A is None:
+                    if np.any(total_current_A_m2!=0):
+                        raise ValueError('Closed current graph requires the conservative total face currents')
+                    total_face_current_A={key:np.zeros(shape) for key,shape in self.current_graph.faces.shapes.items()}
+                free,normal=self.current_graph.field_with_faces(total_face_current_A,self.mesh)
+            else:
+                free=self.current.field(total_current_A_m2,self.mesh.centers)
+                normal={key:self.current.field(total_current_A_m2,p).magnetic_rtheta_z_T[...,i]
+                        for i,(key,p) in enumerate(self.points.items())}
+            plasma_B=free.magnetic_rtheta_z_T
+            source_metadata=free.metadata
+        else:
+            plasma_B=np.zeros(self.mesh.shape+(3,));normal={k:np.zeros(p.shape[:-1]) for k,p in self.points.items()}
+            source_metadata={'plasma_self_field_enabled':False}
+        source=self.unit.magnetic_rtheta_z_T*coil_current_A+plasma_B
+        faces={k:self.unit.face_normal_B_T[k]*coil_current_A+normal[k] for k in normal}
+        self.result=self.solver.solve(source,self.material if self.cfg.core_enabled else None,
+            self.core if self.cfg.core_enabled else None,core_temperature_K,source_face_B_T=faces,
+            initial_correction_A=None if self.result is None else self.result.scalar_correction_A,rtol=2e-8)
+        self.last_metadata={**source_metadata,**self.result.metadata,
+            'magnetic_mode':'quasistatic material refresh, no induction/back-EMF in this hybrid branch',
+            'exterior_domain':asdict(self.mesh),'core_calibrated':False,
+            'coil_field_geometry':self.cfg.coil_geometry,
+            'resolved_circular_paths':len(self.coils),'total_turns':sum(c.turns for c in self.coils),
+            'core_geometry':'connected U return; occupied-cell overlap guard; illustrative dimensions',
+            'coil_lumped_inductance_model':'mean-path vacuum thin-wire estimate; transient material linkage is not connected',
+            'plasma_current_return_path':('closed conservative graph with illustrative terminal collectors and exterior return'
+                if self.cfg.plasma_current_source=='closed_graph' else 'not included in explicitly selected truncated volume source'),
+            'plasma_source_B_rms_T':self.mesh.volume_weighted_l2(plasma_B),
+            'total_B_rms_T':self.mesh.volume_weighted_l2(self.result.magnetic_rtheta_z_T)}
+        return self._to_plasma(self.result.magnetic_rtheta_z_T)
+
+
+def _current_cells(faces,face_current):
+    flux=faces.flatten(face_current)/faces.area
+    return np.stack([a@flux for a in faces.cell_average],axis=1).reshape(faces.mesh.shape+(3,))
+
+
+def coupled_supply_current(supply,state,dt_s,closure,*,rtol=1e-11,max_iterations=20):
+    """Iterate the plasma load with the supply's work-conjugate midpoint voltage.
+
+    ``closure(V)`` must return a current result with ``anode_current_A``.
+    The source state is held fixed during iteration and committed only once.
+    Failure is explicit; no voltage/current clipping substitutes for coupling.
+    """
+    voltage=state.voltage_V
+    for iteration in range(1,max_iterations+1):
+        current=closure(voltage)
+        step=supply.step(state,dt_s,current.anode_current_A)
+        error=abs(step.terminal_voltage_V-voltage)
+        if error<=rtol*max(abs(voltage),abs(step.terminal_voltage_V),1.):
+            return current,step,iteration,error
+        voltage=step.terminal_voltage_V
+    raise RuntimeError('Plasma/supply midpoint iteration did not converge; reduce timestep')
+
+
+def _make_surfaces(cfg):
+    surfaces=[];thermal=[]
+    for kind,radius in [('inner',cfg.r_inner_m),('outer',cfg.r_outer_m)]:
+        model=SurfaceModel(radius,cfg.length_m,cfg.ntheta,cfg.nz,kind,2100.,
+            # Smith's yield counts sputtered atoms, not BN molecular pairs.
+            12.41*1.66053906660e-27,cfg.wall_thickness_m,
+            binding_energy_eV=4.,sputtered_energy_eV=2.,
+            sputter_yield=Smith2015HBNYield() if cfg.wear_enabled else None)
+        surfaces.append(model)
+        edges=np.linspace(radius-cfg.wall_thickness_m,radius,4) if kind=='inner' else np.linspace(radius,radius+cfg.wall_thickness_m,4)
+        wallmesh=CylindricalWallMesh(tuple(edges),cfg.ntheta,cfg.nz,cfg.length_m,
+                                    plasma_side='outer' if kind=='inner' else 'inner')
+        material=ThermalMaterial(2100.,800.,15.,name='illustrative ceramic thermal fixture')
+        thermal.append(WallThermalModel(wallmesh,material,cfg.wall_initial_temperature_K,
+            ambient_K=300.,contact_h_W_m2_K=100.,emissivity=.8))
+    return surfaces,thermal
+
+
+def run_device(config,*,progress=None):
+    cfg=config.validate();start=time.perf_counter();m=cfg.mesh;dt=cfg.dt_s
+    rng=np.random.default_rng(cfg.seed);rates=XenonRates()
+    particles=initial_xenon(cfg,rng);initial_atoms=particles.atoms
+    initial_heavy_energy=particles.kinetic_energy_J
+    initial_ionization_energy=particles.ionization_energy_J
+    moment=particles.moments(m);ne=moment['n_ion_m3'];Te=np.full(m.shape,cfg.initial_electron_temperature_eV)
+    U=1.5*QE*ne*Te*m.volumes_m3
+    initial_electron_energy=float(U.sum())
+    source_hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                   for p in Path(__file__).parent.glob('*.py')}
+    current_solver=HybridElectronCurrent(m,reconstruction=cfg.electron_current_reconstruction);f=current_solver.faces
+    current_controller=CurrentSolveController(current_solver,cfg.current_solve_options)
+    energy_boundaries=cfg.electron_energy_boundaries
+    magnetic=DeviceMagnetics(cfg)
+    coil=CircuitState(cfg.coil_initial_current_A,293.15)
+    coil_drive=PowerDrive(mode='current',current_setpoint_A=cfg.coil_initial_current_A,
+        max_voltage_V=cfg.coil_max_voltage_V,max_current_A=cfg.coil_max_current_A,
+        power_limit_W=cfg.coil_max_power_W,current_controller_gain_ohm=10.)
+    B=magnetic.refresh(np.zeros(m.shape+(3,)),coil.current_A,293.15)
+    def closure(moment,temperature,field,voltage,ion_face=None):
+        n=np.maximum(moment['n_ion_m3'],cfg.electron_density_conditioning_floor_m3)
+        r=rates.evaluate(temperature)
+        nu=moment['n_neutral_m3']*r['electron_neutral_m3_s']
+        nu+=cfg.anomalous_collision_fraction*QE*np.linalg.norm(field,axis=-1)/ME
+        nu=np.maximum(nu,cfg.minimum_collision_frequency_s_1)
+        system=current_solver.assemble(n,temperature,nu,field,moment['ion_current_A_m2'],voltage,
+                                       ion_face_current_A=ion_face)
+        return current_controller.solve(system)
+    cur=closure(moment,Te,B,cfg.discharge_voltage_V)
+    supply=DischargeSupply(cfg.discharge_voltage_V,cfg.discharge_voltage_V*1.2,
+        cfg.discharge_current_limit_A,cfg.discharge_power_limit_W,cfg.output_capacitance_F,
+        controller_time_constant_s=1e-4,controller_conductance_A_V=.2)
+    supply_state=SupplyState(cfg.discharge_voltage_V,min(max(cur.anode_current_A,0),cfg.discharge_current_limit_A))
+    feed=PlenumModel(1e-6,cfg.neutral_temperature_K,1e-6,valve_time_constant_s=.01)
+    feed_state=PlenumState(cfg.mass_flow_kg_s/feed.outflow_rate_per_s,cfg.mass_flow_kg_s)
+    cathode=CathodeModel(1e-5,2.,1.2e6,5.,.01,max_emission_current_A=50.)
+    cathode_state=CathodeState(2000.)
+    surface_models,thermal=_make_surfaces(cfg)
+    surface_states=[SurfaceState.zeros(cfg.ntheta,cfg.nz) for _ in range(2)]
+    pending_heat=[np.zeros((cfg.ntheta,cfg.nz)) for _ in range(2)]
+    injected_atoms=lost_atoms=ionized_atoms=0.
+    totals={name:0. for name in ('particle_field_work_J','ion_face_work_J','electron_electric_work_J',
+        'terminal_work_J','electron_energy_residual_J','excitation_loss_J','ionization_storage_gain_J',
+        'wall_heat_J','wall_erosion_energy_J','coil_source_J','coil_heat_J','feed_reservoir_heat_J',
+        'exhaust_kinetic_J','exhaust_ionization_J','anode_heavy_kinetic_J','anode_ionization_J',
+        'electron_anode_energy_out_J','electron_cathode_energy_out_J','electron_radial_energy_out_J',
+        'cathode_thermal_emission_loss_J','cathode_attachment_energy_gap_J',
+        'injected_kinetic_J','supply_source_J','supply_load_J',
+        'supply_energy_residual_J','wall_thermal_residual_J','surface_energy_residual_J',
+        'wall_exchange_residual_J','cathode_energy_residual_J')}
+    for terminal in ('anode','cathode'):
+        for component in ('advective_outward','conductive_outward','advective_incoming','advective_outgoing'):
+            totals[f'electron_{terminal}_{component}_J']=0.
+    maxima={'ion_continuity_C':0.,'electron_current_relative':0.,'energy_rejected_ionization_events':0,
+            'cex_range_extension_queries':0,'density_floor_cells':0,'particle_cell_crossing':0.,
+            'cathode_unmet_A':0.,'cathode_gross_emission_A':0.,'cathode_gross_collection_A':0.,
+            'supply_coupling_iterations':0,'supply_coupling_voltage_error_V':0.,
+            'partial_ionization_events':0,'ionization_event_probability':0.,
+            'wall_energy_iterations':0,'wall_energy_temperature_error_eV':0.,
+            'max_temperature_eV':float(Te.max())}
+    records=[];impact_records=[];refresh_times=[];last_thermal_step=0
+    def record(step):
+        state={ 'step':step,'time_s':step*dt,'computational_particles':len(particles),
+            'neutral_atoms':float(np.sum(moment['neutral_atoms_cells'])),'ion_atoms':float(np.sum(moment['ion_atoms_cells'])),
+            'atom_balance_residual':particles.atoms+lost_atoms-initial_atoms-injected_atoms,
+            'injected_atoms':injected_atoms,'lost_atoms':lost_atoms,'ionized_atoms':ionized_atoms,
+            'discharge_voltage_V':supply_state.voltage_V,'anode_current_A':cur.anode_current_A,
+            'cathode_current_A':cur.cathode_current_A,'terminal_power_W':cur.terminal_power_W,
+            'coil_current_A':coil.current_A,'coil_temperature_K':coil.temperature_K,
+            'electron_temperature_min_eV':float(Te.min()),'electron_temperature_max_eV':float(Te.max()),
+            'electron_energy_J':float(U.sum()),'heavy_kinetic_energy_J':particles.kinetic_energy_J,
+            'ionization_stored_energy_J':particles.ionization_energy_J,
+            'magnetic_B_rms_T':m.volume_weighted_l2(B),
+            'magnetic_angular_variation_rms_T':m.volume_weighted_l2(B-B.mean(axis=1,keepdims=True)),
+            'wall_temperature_max_K':max(float(t.temperature_K.max()) for t in thermal),
+            'wall_recession_max_m':max(float(s.recession_m.max()) for s in surface_states),
+            'plenum_pressure_Pa':feed.pressure(feed_state),'cathode_temperature_K':cathode_state.temperature_K,
+            'current_relative_residual':cur.relative_current_residual,
+            **totals}
+        state['ion_particle_face_work_defect_J']=totals['particle_field_work_J']-totals['ion_face_work_J']
+        records.append(state)
+    record(0)
+    for step in range(1,cfg.steps+1):
+        # Exact reservoir/valve inventory; total injected mass is preserved by
+        # the physical-weight inlet sampler, including angular modulation.
+        feed_step=feed.step(feed_state,dt,cfg.mass_flow_kg_s*(cfg.feed_final_multiplier if step>cfg.steps/2 else 1.))
+        feed_state=feed_step.state;totals['feed_reservoir_heat_J']+=feed_step.isothermal_reservoir_heat_in_J
+        if feed_step.mass_to_inject_kg>0:
+            batch=sample_neutral_injection(cfg.injected_particles_per_step,feed_step.mass_to_inject_kg/dt,dt,
+                cfg.neutral_temperature_K,ri=cfg.r_inner_m,ro=cfg.r_outer_m,
+                amplitude=cfg.angular_modulation,seed=rng)
+            new=XenonParticles.from_injection(batch)
+            particles=XenonParticles.concatenate(particles,new)
+            injected_atoms+=new.atoms;totals['injected_kinetic_J']+=new.kinetic_energy_J
+        particles,events,push=push_open(particles,m,cur.electric_rtheta_z_V_m,B,dt)
+        lost_atoms+=float(np.sum(events.weights_atoms))
+        totals['particle_field_work_J']+=push['field_work_J']
+        maxima['ion_continuity_C']=max(maxima['ion_continuity_C'],push['max_continuity_residual_C'])
+        maxima['particle_cell_crossing']=max(maxima['particle_cell_crossing'],push['max_cell_crossing'])
+        moment=particles.moments(m)
+        ne=np.maximum(moment['n_ion_m3'],cfg.electron_density_conditioning_floor_m3)
+        maxima['density_floor_cells']=max(maxima['density_floor_cells'],int(np.sum(moment['n_ion_m3']<cfg.electron_density_conditioning_floor_m3)))
+        if step%cfg.cex_every==0:
+            particles,cex=charge_exchange(particles,m,cfg.cex_every*dt,rng,outside=cfg.cex_range_policy)
+            maxima['cex_range_extension_queries']+=cex['range_extension_queries']
+        # Reaction threshold energy becomes explicit ion internal energy.
+        target_weight=cfg.initial_ion_density_m3*m.volumes_m3/cfg.ion_particles_per_cell
+        particles,reaction=ionize(particles,m,ne,Te,dt,rng,.7*U,rates=rates,
+                                 target_ion_weight_atoms=target_weight)
+        maxima['energy_rejected_ionization_events']+=reaction['energy_rejected_macro_events']
+        maxima['partial_ionization_events']+=reaction['partial_weight_macro_events']
+        maxima['ionization_event_probability']=max(maxima['ionization_event_probability'],reaction['max_event_probability'])
+        ionized_atoms+=reaction['ionized_atoms'];moment=particles.moments(m)
+        ne=np.maximum(moment['n_ion_m3'],cfg.electron_density_conditioning_floor_m3)
+        rate_values=rates.evaluate(Te)
+        excitation=ne*moment['n_neutral_m3']*rate_values['excitation_m3_s']*rate_values['excitation_energy_eV']*QE*m.volumes_m3*dt
+        losses=reaction['electron_energy_loss_J_cells']+excitation
+        ion_face={k:push[f'charge_transfer_{k}_C']/dt for k in ('r','theta','z')}
+        # The current solve and output capacitor share the same midpoint
+        # terminal voltage. Particle force remains partitioned; its separate
+        # particle/face work defect is retained below.
+        cur,supply_step,iterations,voltage_error=coupled_supply_current(supply,supply_state,dt,
+            lambda v:closure(moment,Te,B,v,ion_face))
+        maxima['supply_coupling_iterations']=max(maxima['supply_coupling_iterations'],iterations)
+        maxima['supply_coupling_voltage_error_V']=max(maxima['supply_coupling_voltage_error_V'],voltage_error)
+        supply_state=supply_step.state
+        totals['supply_source_J']+=supply_step.input_energy_J;totals['supply_load_J']+=supply_step.load_energy_J
+        totals['supply_energy_residual_J']+=supply_step.energy_residual_J
+        cathode_e_current=cur.electron_face_current_A['z'][...,-1]
+        emission=float(np.maximum(cathode_e_current,0.).sum())
+        collection=float(np.maximum(-cathode_e_current,0.).sum())
+        old_cathode_temperature=cathode_state.temperature_K
+        cathode_step=cathode.step(cathode_state,dt,emission,heater_power_W=60.,keeper_current_A=1.)
+        cathode_state=cathode_step.state
+        maxima['cathode_unmet_A']=max(maxima['cathode_unmet_A'],cathode_step.unmet_current_A)
+        maxima['cathode_gross_emission_A']=max(maxima['cathode_gross_emission_A'],emission)
+        maxima['cathode_gross_collection_A']=max(maxima['cathode_gross_collection_A'],collection)
+        if cathode_step.unmet_current_A>1e-6:
+            raise RuntimeError('Cathode capacity cannot close requested current; revise operating point or implement a coupled capacity-limited boundary')
+        totals['cathode_energy_residual_J']+=cathode_step.energy_residual_J
+        totals['cathode_thermal_emission_loss_J']+=cathode_step.emitted_energy_J
+        # Floating unresolved sheath: net wall current is zero. Primary and
+        # secondary electron fluxes carry an explicit energy loss. Dynamic
+        # dielectric charging is a separately tested component, not imposed here.
+        # Iterate the logarithmic sheath drop at accepted electron temperature.
+        # The bulk conductivity/heat-conductivity state is still lagged in this
+        # partitioned first-order driver; only the wall closure iterates here.
+        ir=ion_face['r']
+        predicted=Te.copy()
+        for wall_iteration in range(1,21):
+            coefficient=np.zeros(f.nfaces);constant=np.zeros(f.nfaces);wall_closures=[]
+            for wall in range(2):
+                index=0 if wall==0 else -1
+                ion_I=np.maximum(-ir[index] if wall==0 else ir[index],0.)
+                boundary=floating_wall_coefficients(ion_I,ne[index],predicted[index],
+                    surface_models[wall].area_m2,secondary_yield=cfg.secondary_yield,
+                    secondary_temperature_eV=cfg.secondary_temperature_eV)
+                wall_closures.append(boundary)
+                radial_c=np.zeros(f.shapes['r']);radial_b=np.zeros_like(radial_c)
+                radial_c[index]=boundary.coefficient_W_eV;radial_b[index]=boundary.constant_W
+                coefficient[f.slices['r']]+=radial_c.ravel();constant[f.slices['r']]+=radial_b.ravel()
+            energy=advance_electron_energy(f,U,ne,Te,cur,dt,reaction_loss_J_cells=losses,
+                electron_boundaries=energy_boundaries,radial_energy_coefficient_W_eV=coefficient,
+                radial_energy_constant_W=constant)
+            wall_error=float(np.max(np.abs(energy.temperature_eV[[0,-1]]-predicted[[0,-1]])))
+            if wall_error<=1e-9*max(float(energy.temperature_eV.max()),1.):break
+            predicted=energy.temperature_eV
+        else:raise RuntimeError('Floating-wall energy iteration did not converge; reduce timestep')
+        maxima['wall_energy_iterations']=max(maxima['wall_energy_iterations'],wall_iteration)
+        maxima['wall_energy_temperature_error_eV']=max(maxima['wall_energy_temperature_error_eV'],wall_error)
+        U=energy.energy_J_cells;Te=energy.temperature_eV
+        if Te.max()>100:raise RuntimeError('Electron temperature exceeds packaged reaction-data range; supply additional data or resolve the operating point')
+        totals['electron_energy_residual_J']+=energy.residual_J
+        totals['electron_electric_work_J']+=energy.source_energy_J
+        totals['ion_face_work_J']+=float(cur.cell_ion_face_power_W.sum())*dt
+        totals['terminal_work_J']+=cur.terminal_power_W*dt
+        totals['excitation_loss_J']+=float(excitation.sum())
+        totals['ionization_storage_gain_J']+=float(reaction['electron_energy_loss_J_cells'].sum())
+        for name in ('anode','cathode','radial'):
+            totals[f'electron_{name}_energy_out_J']+=energy.boundary_energy_J[name]
+        for terminal,ledger in energy.metadata['terminal_energy_ledger_J'].items():
+            for component in ('advective_outward','conductive_outward','advective_incoming','advective_outgoing'):
+                totals[f'electron_{terminal}_{component}_J']+=ledger[f'{component}_J']
+        emitted_thermal_energy=(emission*dt*BOLTZMANN_J_K/QE*
+            (old_cathode_temperature+cathode_state.temperature_K))
+        totals['cathode_attachment_energy_gap_J']+=-energy.boundary_energy_J['cathode']-emitted_thermal_energy
+        maxima['electron_current_relative']=max(maxima['electron_current_relative'],cur.relative_current_residual)
+        maxima['max_temperature_eV']=max(maxima['max_temperature_eV'],float(Te.max()))
+        # Surface events drive the wall heat and wear models. Recombination
+        # releases the absorbed Xe+ internal energy once at a material wall.
+        for wall in range(2):
+            selected=events.boundary_code==wall;ions=selected&(events.charge_state==1)
+            pos=events.position_rtheta_z[ions];count=events.weights_atoms[ions]
+            it=(np.floor(pos[:,1]/m.dtheta_rad).astype(int)%m.ntheta)
+            iz=np.clip(np.floor(pos[:,2]/m.dz_m).astype(int),0,m.nz-1)
+            kinetic=np.divide(events.kinetic_energy_J[ions],QE*count)
+            angle=np.arccos(events.incidence_cosine[ions])
+            index=0 if wall==0 else -1
+            exchange=wall_closures[wall].evaluate(Te[index],dt)
+            sheath=exchange.ion_sheath_work_J
+            electron_heat=exchange.incident_electron_material_energy_J
+            emitted=exchange.emitted_electron_energy_J
+            totals['wall_exchange_residual_J']+=exchange.exchange_residual_J
+            recombination=np.zeros((m.ntheta,m.nz))
+            if np.any(ions):np.add.at(recombination,(it,iz),events.ionization_energy_J[ions])
+            surf=surface_models[wall].apply_impacts(surface_states[wall],it,iz,count,kinetic,angle,
+                wall_temperature_K=thermal[wall].surface_temperature_K,
+                unresolved_sheath_work_J=sheath,electron_heat_in_J=electron_heat+recombination,
+                emitted_electron_energy_J=emitted,radial_cell_width_m=m.dr_m)
+            surface_states[wall]=surf.state
+            heat=surf.deposited_heat_J.copy()
+            neutral=selected&(events.charge_state==0)
+            if np.any(neutral):
+                p=events.position_rtheta_z[neutral];jt=(p[:,1]/m.dtheta_rad).astype(int)%m.ntheta
+                jz=np.clip((p[:,2]/m.dz_m).astype(int),0,m.nz-1)
+                np.add.at(heat,(jt,jz),events.kinetic_energy_J[neutral])
+            pending_heat[wall]+=heat
+            totals['wall_heat_J']+=float(heat.sum())
+            totals['wall_erosion_energy_J']+=float((surf.surface_binding_energy_J+surf.sputtered_kinetic_energy_J).sum())
+            totals['surface_energy_residual_J']+=surf.energy_residual_J
+            for j in range(len(count)):
+                impact_records.append((step*dt,wall,int(it[j]),int(iz[j]),count[j],float(kinetic[j]),float(angle[j]),
+                    float(surf.material_impact_energy_eV[j]),float(surf.material_impact_angle_rad[j])))
+        exhaust=events.boundary_code==3
+        totals['exhaust_kinetic_J']+=float(events.kinetic_energy_J[exhaust].sum())
+        totals['exhaust_ionization_J']+=float(events.ionization_energy_J[exhaust].sum())
+        anode=events.boundary_code==2
+        totals['anode_heavy_kinetic_J']+=float(events.kinetic_energy_J[anode].sum())
+        totals['anode_ionization_J']+=float(events.ionization_energy_J[anode].sum())
+        if step%cfg.thermal_update_every==0 or step==cfg.steps:
+            interval=(step-last_thermal_step)*dt
+            for wall in range(2):
+                heat_step=thermal[wall].step(interval,pending_heat[wall])
+                totals['wall_thermal_residual_J']+=heat_step.energy_residual_J
+                pending_heat[wall].fill(0)
+            last_thermal_step=step
+        # Coil power/temperature is an independent quasistatic drive here.
+        # Reciprocal full-Maxwell back-EMF remains in the separate em-run branch.
+        coil_step=midpoint_power_step(coil,coil_drive,dt,total_inductance_H=magnetic.inductance,
+            resistance_ref_ohm=magnetic.R,temperature_coefficient_per_K=.00393,reference_temperature_K=293.15,
+            heat_capacity_J_K=magnetic.C,ambient_temperature_K=293.15,thermal_conductance_W_K=.4)
+        coil=coil_step.state
+        totals['coil_source_J']+=coil_step.input_energy_J;totals['coil_heat_J']+=coil_step.joule_energy_J
+        if step%cfg.magnetic_refresh_every==0:
+            B=magnetic.refresh(_current_cells(f,cur.total_face_current_A),coil.current_A,coil.temperature_K,
+                               total_face_current_A=cur.total_face_current_A)
+            refresh_times.append(step*dt)
+        record(step)
+        if progress is not None and (step%max(1,cfg.steps//10)==0 or step==cfg.steps):
+            progress({'step':step,'steps':cfg.steps,'Te_max_eV':float(Te.max()),'particles':len(particles)})
+    history={key:np.asarray([row[key] for row in records]) for key in records[0]}
+    material_balance=(float(U.sum())-initial_electron_energy+
+        particles.kinetic_energy_J-initial_heavy_energy+
+        particles.ionization_energy_J-initial_ionization_energy+
+        totals['electron_anode_energy_out_J']+totals['electron_cathode_energy_out_J']+
+        totals['anode_heavy_kinetic_J']+totals['anode_ionization_J']+
+        totals['exhaust_kinetic_J']+totals['exhaust_ionization_J']+
+        totals['wall_heat_J']+totals['wall_erosion_energy_J']+totals['excitation_loss_J']-
+        totals['injected_kinetic_J']-totals['terminal_work_J'])
+    ion_work_defect=totals['particle_field_work_J']-totals['ion_face_work_J']
+    metadata={'version':'0.7.0','config':asdict(cfg),'coordinate_system':'native cylindrical r theta z',
+        'axisymmetric':False,'full_Maxwell':False,'hybrid_quasineutral_electron_fluid':True,
+        'moving_xenon_neutrals_and_ions':True,'reaction_source':rates.metadata.get('provenance',rates.metadata.get('source','see packaged table')),
+        'boundaries':{'theta':'periodic full circumference','axial_particles':'open absorbing anode and exhaust',
+                      'radial_particles':'absorbing material walls','electron_radial':'instantaneous classical floating sheath with constant SEE yield',
+                      'electron_axial_potential':'fixed anode/cathode scalar potential',
+                      'electron_current_reconstruction':cfg.electron_current_reconstruction,
+                      'electron_axial_energy':energy_boundaries.as_dict()},
+        'initial_atoms':initial_atoms,'final_atoms':particles.atoms,'injected_atoms':injected_atoms,'lost_atoms':lost_atoms,
+        'relative_atom_balance_residual':float(np.max(np.abs(history['atom_balance_residual'])))/initial_atoms,
+        'maxima':maxima,'totals':totals,'magnetic':magnetic.last_metadata,'magnetic_refresh_times_s':refresh_times,
+        'ion_particle_face_work_defect_J':totals['particle_field_work_J']-totals['ion_face_work_J'],
+        'initial_electron_energy_J':initial_electron_energy,
+        'initial_heavy_kinetic_energy_J':initial_heavy_energy,
+        'initial_ionization_energy_J':initial_ionization_energy,
+        'plasma_material_energy_residual_J':material_balance,
+        'plasma_material_residual_minus_ion_work_defect_J':material_balance-ion_work_defect,
+        'supply_partition_work_defect_J':totals['supply_load_J']-totals['terminal_work_J'],
+        'current_solver':current_controller.summary(),
+        'final_current_diagnostics':cur.metadata,
+        'predictive_validation':False,'steady_state_demonstrated':False,'lifetime_prediction':False,
+        'remaining_approximations':[
+            'Quasineutral inertialess Maxwellian electron fluid with empirical anomalous collision fraction; no electron distribution function.',
+            'NGP heavy-particle moments/fields and first-order partitioned fluid coupling; actual ion work versus face-work defect is reported, not corrected away.',
+            'Diagonal heat conduction and implicit upwind enthalpy; full Hall tensor is retained only in electrical transport.',
+            'Material fields are refreshed magnetostatically; hybrid induction and reciprocal coil back-EMF are not connected. The separate full-Maxwell em-run reference retains both.',
+            'Closed-graph plasma current uses exact conserved face currents and illustrative terminal collectors/return routing. Filament smoothing, source quadrature, actual lead paths and core feedthrough geometry require refinement/calibration; optional volume_only omits returns.',
+            'Generic winding/core/thermal/feed/supply/cathode properties are uncalibrated. Nonlinear core law is explicitly synthetic.',
+            'Instantaneous floating sheath/constant SEE closure; dynamic dielectric charging helper is separately verified but not coupled to this field solve.',
+            'All heavy particles are absorbed at the four physical surfaces. Neutral reflection, desorption and recycling of absorbed ions into neutral xenon are not connected.',
+            'Cathode capacity uses gross incoming electron current. Independently specified terminal electron inflow and conductive reservoirs remain an unresolved attachment/sheath approximation; fixed 2eV is the historical default. Signed advective/conductive energy exchanges and the gap from cathode thermal emission are reported.',
+            'Published h-BN sputter fit is not a calibrated lifetime law for the user device. Recession maps evolve but plasma/solid remeshing and sputter-product transport are not connected.',
+            'No resolved plume expansion across the axis; open axial exhaust ends the annular domain.',
+            'Optional CNN predicts only a starting potential correction. Its training envelope is synthetic and every selected proposal is corrected by the unchanged physical current solver; no learned transport, denoising or kinetic trajectory model is active.',
+            'Finite mesh, particle statistics, coupling intervals and CEX range policy require further convergence; this short startup is not an operating discharge validation.'],
+        'environment':{'python':platform.python_version(),'numpy':np.__version__,'platform':platform.platform()},
+        'source_sha256_at_start':source_hashes,
+        'wall_clock_seconds':time.perf_counter()-start,'completed':True}
+    return {'metadata':metadata,'history':history,'particles':particles,'potential_V':cur.potential_V,
+        'current_solver_trace':current_controller.records,
+        'electron_temperature_eV':Te,'electron_energy_J_cells':U,'magnetic_rtheta_z_T':B,
+        'neutral_density_m3':moment['n_neutral_m3'],'ion_density_m3':moment['n_ion_m3'],
+        'surface_states':surface_states,'wall_temperature_K':[t.temperature_K for t in thermal],
+        'impacts':np.asarray(impact_records,dtype=float).reshape(-1,9)}
+
+
+def write_device_results(result,output):
+    p=Path(output);p.mkdir(parents=True,exist_ok=True)
+    with (p/'history.csv').open('w',newline='') as stream:
+        writer=csv.writer(stream);writer.writerow(result['history']);writer.writerows(zip(*result['history'].values()))
+    (p/'metadata.json').write_text(json.dumps(result['metadata'],indent=2,allow_nan=False)+'\n')
+    (p/'current_solver_trace.json').write_text(json.dumps(result['current_solver_trace'],indent=2,allow_nan=False)+'\n')
+    particles=result['particles']
+    arrays={k:result[k] for k in ('potential_V','electron_temperature_eV','electron_energy_J_cells','magnetic_rtheta_z_T','neutral_density_m3','ion_density_m3','impacts')}
+    arrays.update(position_rtheta_z=particles.position_rtheta_z,velocity_rtheta_z_m_s=particles.velocity_rtheta_z_m_s,
+                  weights_atoms=particles.weights_atoms,charge_state=particles.charge_state)
+    for i,state in enumerate(result['surface_states']):
+        arrays[f'wall_{i}_recession_m']=state.recession_m;arrays[f'wall_{i}_temperature_K']=result['wall_temperature_K'][i]
+    np.savez_compressed(p/'result.npz',**arrays)
+    return p

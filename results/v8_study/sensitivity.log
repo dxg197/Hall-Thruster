@@ -1,0 +1,22 @@
+{"grid": [6, 16, 16], "method": "legacy", "anode_current_A": 2.5515770398865723, "cell_minus_paired_relative": -0.2994832526466519}
+{"grid": [6, 16, 16], "method": "boundary_constrained", "anode_current_A": 2.465574915354342, "cell_minus_paired_relative": -0.520519963126391}
+{"grid": [6, 16, 16], "method": "compatible_corner", "anode_current_A": 1.5183605070301058, "cell_minus_paired_relative": -0.08885948398067602}
+{"grid": [9, 24, 24], "method": "legacy", "anode_current_A": 2.0404481706318522, "cell_minus_paired_relative": -0.2649063114982308}
+{"grid": [9, 24, 24], "method": "boundary_constrained", "anode_current_A": 2.0528286620029452, "cell_minus_paired_relative": -0.39025521312915956}
+{"grid": [9, 24, 24], "method": "compatible_corner", "anode_current_A": 1.4952306354441167, "cell_minus_paired_relative": -0.09148333680797187}
+{"grid": [12, 32, 32], "method": "legacy", "anode_current_A": 1.849106036625466, "cell_minus_paired_relative": -0.21980329755939293}
+{"grid": [12, 32, 32], "method": "boundary_constrained", "anode_current_A": 1.8950921477142844, "cell_minus_paired_relative": -0.3159010512396355}
+{"grid": [12, 32, 32], "method": "compatible_corner", "anode_current_A": 1.478485368595534, "cell_minus_paired_relative": -0.07380168596579348}
+{"grid": [6, 16, 16], "options": {"stabilization": 0.25}, "anode_current_A": 1.4241575794177863, "cell_minus_paired_relative": -0.016880546927224627}
+{"grid": [6, 16, 16], "options": {"stabilization": 1.0}, "anode_current_A": 1.5183605070301058, "cell_minus_paired_relative": -0.08885948398067621}
+{"grid": [6, 16, 16], "options": {"stabilization": 4.0}, "anode_current_A": 1.6165981587243834, "cell_minus_paired_relative": -0.1563084197473976}
+{"grid": [6, 16, 16], "options": {"terminal_tangential": "zero"}, "anode_current_A": 1.5704477038618103, "cell_minus_paired_relative": -0.08035311986417606}
+{"grid": [9, 24, 24], "options": {"stabilization": 0.25}, "anode_current_A": 1.4292691353012974, "cell_minus_paired_relative": -0.05277926479389629}
+{"grid": [9, 24, 24], "options": {"stabilization": 1.0}, "anode_current_A": 1.4952306354441167, "cell_minus_paired_relative": -0.09148333680797187}
+{"grid": [9, 24, 24], "options": {"stabilization": 4.0}, "anode_current_A": 1.5904181666492494, "cell_minus_paired_relative": -0.14612074601565328}
+{"grid": [9, 24, 24], "options": {"terminal_tangential": "zero"}, "anode_current_A": 1.5264658379995253, "cell_minus_paired_relative": -0.08058197237463618}
+{"grid": [12, 32, 32], "options": {"stabilization": 0.25}, "anode_current_A": 1.430093883638063, "cell_minus_paired_relative": -0.0472098708802268}
+{"grid": [12, 32, 32], "options": {"stabilization": 1.0}, "anode_current_A": 1.478485368595534, "cell_minus_paired_relative": -0.07380168596579369}
+{"grid": [12, 32, 32], "options": {"stabilization": 4.0}, "anode_current_A": 1.5522770320985046, "cell_minus_paired_relative": -0.1142674543244996}
+{"grid": [12, 32, 32], "options": {"terminal_tangential": "zero"}, "anode_current_A": 1.5005253705451458, "cell_minus_paired_relative": -0.06360352980361021}
+{"output": "results/v8_study/compatible_sensitivity", "elapsed_s": 52.422202458023094, "sources_changed": []}

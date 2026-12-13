@@ -1,0 +1,46 @@
+{
+  "purpose": "Template for future device-specific inputs; not a runnable V0 configuration",
+  "device_name": null,
+  "device_geometry": "conventional_annular",
+  "propellant": "xenon",
+  "measured_or_characterized_device": false,
+  "geometry": {
+    "channel_and_pole_geometry_file": null,
+    "coordinate_units": "m",
+    "geometry_revision": null,
+    "source_and_uncertainty": null
+  },
+  "magnetics": {
+    "vector_field_maps": [],
+    "expected_columns": ["r_m", "z_m", "B_r_T", "B_z_T"],
+    "coil_turns_and_geometry": null,
+    "drive_mode_and_supply_limits": null,
+    "map_current_and_temperature_conditions": null,
+    "core_BH_data_and_temperature_range": null
+  },
+  "thermal": {
+    "wall_anode_coil_core_materials": null,
+    "conductivity_heat_capacity_emissivity_data": null,
+    "thermal_contact_and_mount_conditions": null,
+    "radiation_geometry_and_environment": null,
+    "warmup_cooldown_measurements": null
+  },
+  "plasma_and_feed": {
+    "anode_mass_flow_kg_s": null,
+    "cathode_mass_flow_kg_s": null,
+    "injection_temperature_K": null,
+    "plenum_and_injector_characterization": null,
+    "discharge_voltage_and_current_waveforms": null,
+    "cathode_geometry_and_coupling_voltage": null,
+    "collision_dataset_ids_and_reuse_terms": [],
+    "surface_yield_and_accommodation_data": null
+  },
+  "validation": {
+    "thrust_and_uncertainty": null,
+    "plasma_and_plume_diagnostics": [],
+    "facility_pressure_gas_correction_and_location": null,
+    "calibration_conditions": [],
+    "held_out_validation_conditions": []
+  },
+  "data_policy": "Missing measurements remain explicit. Synthetic values are kept separate and never described as characterized data."
+}

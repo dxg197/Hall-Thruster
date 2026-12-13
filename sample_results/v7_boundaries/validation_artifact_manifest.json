@@ -1,0 +1,565 @@
+{
+  "scope": "Independent v7 boundary-validation deliverables only. Additional implementation/physical reviews are recorded separately in the release manifest.",
+  "files": {
+    "docs/BOUNDARY_VALIDATION_V7.md": {
+      "sha256": "aa33bebdec7b2f0b68e0aaadb3591eebc08d185138b344cce5a5bbfeef425e99",
+      "size_bytes": 15419
+    },
+    "sample_results/v7_boundaries/README.md": {
+      "sha256": "0883191bf1f57b10acf30179674b4445ef6b90316c8bf57651b6d06e852a0f4f",
+      "size_bytes": 1739
+    },
+    "sample_results/v7_boundaries/standard/boundary_verification_v7.pdf": {
+      "sha256": "5aa232e7c40cd31b329eb66af9add6021c717d8131bc1e6b1a8f723d5b63f7a4",
+      "size_bytes": 28168
+    },
+    "sample_results/v7_boundaries/standard/boundary_verification_v7.png": {
+      "sha256": "f3a76e81ee0b4a5863e80d2c596bede3e9d14e389b15badf6b757a74efe4ab4f",
+      "size_bytes": 435917
+    },
+    "sample_results/v7_boundaries/standard/constitutive_consistency.json": {
+      "sha256": "1b83354003ac6f1ad5682c658e2ae4bdddaf0562823c5233e8f232d1da291759",
+      "size_bytes": 27056
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_12x16x16.json": {
+      "sha256": "ef161a1018d6ae1132d47b2fdb8cf47ba43b5c74ba9ccd364558d4564d43c564",
+      "size_bytes": 5646
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_12x16x16.npz": {
+      "sha256": "6272ebc5943cb990d1a90dfb3ce4fbc7176442a36c062fc2dc8320d6c667213c",
+      "size_bytes": 905288
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_12x16x32.json": {
+      "sha256": "b88b99b45cfe9d81c9fec9266f6912478fe8fb59c12c590697dff1de5275277c",
+      "size_bytes": 5652
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_12x16x32.npz": {
+      "sha256": "46035a899670ea24b19b192fc623c7d800ae0b810340799d0056fabed5941654",
+      "size_bytes": 1816894
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_12x32x32.json": {
+      "sha256": "6721a8abf741f6c1d74f1477d74dabc5f20e666a0eed2dfcc7ddb78bcb250c8a",
+      "size_bytes": 5642
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_12x32x32.npz": {
+      "sha256": "bc2221563bdf18aaf82758db7284de1f60d558fe97eb7db374c6ebad2b16abae",
+      "size_bytes": 3816710
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_3x8x8.json": {
+      "sha256": "8506b0e919383f271143e35fba6d15413d52008d6a6e015c67015471d26231ed",
+      "size_bytes": 5644
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_3x8x8.npz": {
+      "sha256": "61a549c9b84b4f391e50f0fecb0cf8f612be3171a9f028007f2643bf30e15d0b",
+      "size_bytes": 63872
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_6x16x16.json": {
+      "sha256": "4acb7bcbdc50813e522963326eb2a26f7fce2d4e5452038ea016e39b4ada7179",
+      "size_bytes": 5652
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_6x16x16.npz": {
+      "sha256": "cfb6e279c24113e9e706218d670731d9375c633e6e7f25eb0ddf8caf76b8a8eb",
+      "size_bytes": 462317
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_6x16x32.json": {
+      "sha256": "550e114cdb1ac785e3926c5acab237704bc3f95998c588f9c405f1740e23b9a3",
+      "size_bytes": 5644
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_6x16x32.npz": {
+      "sha256": "14866ef4d605141c61671c1ec1d85c4aa04fcdf6fde14a9ddfda2915c0d153a7",
+      "size_bytes": 925965
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_9x24x24.json": {
+      "sha256": "ffd6b55f97ec07f2de82fa1b6215e4cf1753c63831477dfd87c393baeb8272bc",
+      "size_bytes": 5642
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_boundary_constrained_9x24x24.npz": {
+      "sha256": "b7420288b60357377268fd99fe5716a6c72db764d6178b7f78ad0c375f55496c",
+      "size_bytes": 1567943
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_12x16x16.json": {
+      "sha256": "243467dade8b7e6bc84797585f0374c59d311b554a5aa66f2cb8c9d6e5df2d9f",
+      "size_bytes": 5606
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_12x16x16.npz": {
+      "sha256": "86f5ca90ec7a7245acd7b338b47be3dc865b93eb4be5ebd51a8f230d2ba4c3ff",
+      "size_bytes": 898218
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_12x16x32.json": {
+      "sha256": "57651741782960db5d8dbe870eee920c646b3ade5b2e53b7ed779fcb71eea44b",
+      "size_bytes": 5590
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_12x16x32.npz": {
+      "sha256": "85e3b12877400847718639315da7fdedca273075ad648355c97df75011d53078",
+      "size_bytes": 1805868
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_12x32x32.json": {
+      "sha256": "7faa4a2d3cf900e5fb4053ae05b2052162c6720453a96cd1a7126b36544dde3e",
+      "size_bytes": 5584
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_12x32x32.npz": {
+      "sha256": "46fe082a3bacd0b8b4bc4c8dc5477bae4238f845ca148b5576aa042e6ae42c01",
+      "size_bytes": 3793442
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_3x8x8.json": {
+      "sha256": "925ddf42be97eab8cf5e325519d2aaab985258fde1029863fae581c38cc2491e",
+      "size_bytes": 5572
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_3x8x8.npz": {
+      "sha256": "dbe8c8dc9d670c130ea857f4781fa3d012eeb06175d9b2cc1e916cfc7a7f3aad",
+      "size_bytes": 61315
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_6x16x16.json": {
+      "sha256": "a4d181cbf83127bb0bfe40f2f773a035c6b99a441f7f5b6ebaa56c1733d20153",
+      "size_bytes": 5570
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_6x16x16.npz": {
+      "sha256": "3c03c6f85038c005d4589d4a0c515f3f7480abe73125b14d7ae8557946a8b5ab",
+      "size_bytes": 456568
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_6x16x32.json": {
+      "sha256": "159211ecf9564054b26bc6be89d5bed132df5dba9a6c249ad8644f206970d674",
+      "size_bytes": 5599
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_6x16x32.npz": {
+      "sha256": "48ea1c8489835209e2cf6ef8218b8b66de9f638ceea77a3dccc6a7d9bda60f26",
+      "size_bytes": 916085
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_9x24x24.json": {
+      "sha256": "6233653876b2e1b331714894762f88d02a9e1be238adf23e91f1317f0e898c62",
+      "size_bytes": 5572
+    },
+    "sample_results/v7_boundaries/standard/device_frozen_device_legacy_9x24x24.npz": {
+      "sha256": "b1717f2cfeeb7a4679e61a63c098ded024ace0f808109188947bf72b98e33203",
+      "size_bytes": 1556182
+    },
+    "sample_results/v7_boundaries/standard/device_report.json": {
+      "sha256": "39f0e0434d2b6b2dfdcce3797ef5dee100b3cc17b83e7c99efc0e8e8bf7dfaf9",
+      "size_bytes": 97144
+    },
+    "sample_results/v7_boundaries/standard/environment.json": {
+      "sha256": "db147e47b9a8b73d142b2ec34648d1684f45af833f3eb69bff8115c8cb9a17ab",
+      "size_bytes": 530
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_boundary_constrained_12x32x32.json": {
+      "sha256": "00a01a4a2f68234d4ba6ae6957799317db70fcd67f945d0aa720a0cc10d01a1c",
+      "size_bytes": 6569
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_boundary_constrained_12x32x32.npz": {
+      "sha256": "800ac8f198cccc7be41867168b514f11cc8080d2f7a3462bd7e2294e3f82143a",
+      "size_bytes": 1640609
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_boundary_constrained_3x8x8.json": {
+      "sha256": "ffc3eda2988713e3b611b2479d2c8cb94949479b7634c3b4fe35b8bc6a29fe6c",
+      "size_bytes": 6545
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_boundary_constrained_3x8x8.npz": {
+      "sha256": "0de64d600d04682487ce4d1015a46c4ff5487bb8dd3379c9a48ec1c36c344fdd",
+      "size_bytes": 29129
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_boundary_constrained_6x16x16.json": {
+      "sha256": "6ed22fa4e2358a2e0e2924dbec2d268f40e6f93b302f589a57448aa802e57dd6",
+      "size_bytes": 6568
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_boundary_constrained_6x16x16.npz": {
+      "sha256": "8cf74bbd3500a369a4fabd54092d49fe539bb671b4183f4cd5d3b3b5f0fb18c8",
+      "size_bytes": 200256
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_boundary_constrained_9x24x24.json": {
+      "sha256": "db3ecea8befe823ce4b58a3f6d5ca4bb75252375fe920f8c6f902a6e664184a2",
+      "size_bytes": 6544
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_boundary_constrained_9x24x24.npz": {
+      "sha256": "b346b1ff7e19a90c95fcded411419b37150696edafab21d9f6e6b77f38daf63e",
+      "size_bytes": 686813
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_legacy_12x32x32.json": {
+      "sha256": "6b2598cca7df02f33326ac0eb91abb86be417e10b8f859b1f01952cc211f1fa2",
+      "size_bytes": 6486
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_legacy_12x32x32.npz": {
+      "sha256": "0cf6391365712c86dde643d6fbbf19a56160e1ce1c1da57ab73a7fe554703ab9",
+      "size_bytes": 1640266
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_legacy_3x8x8.json": {
+      "sha256": "cbad326b7a4770a0b8301f01a4bcb2b6b537da84d1cfe59028c58ecf4915db4f",
+      "size_bytes": 6477
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_legacy_3x8x8.npz": {
+      "sha256": "3d18f060a0fc676d50b4b48e176e184175263ff2b2a2e089b19239e8324f8847",
+      "size_bytes": 28615
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_legacy_6x16x16.json": {
+      "sha256": "be585dd5193016f000c4bce1ba565d51dd8cb0dadfbd9ffbb161bff5ced1aedc",
+      "size_bytes": 6469
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_legacy_6x16x16.npz": {
+      "sha256": "f849342205f03761c82adc49f89f913f1efe17b4e9423ca1b54786723c19e7fc",
+      "size_bytes": 198602
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_legacy_9x24x24.json": {
+      "sha256": "b940a291fdd460df143de60b53f5c046339245dd0951aea9069f00c85da88a05",
+      "size_bytes": 6477
+    },
+    "sample_results/v7_boundaries/standard/manufactured_radial_legacy_9x24x24.npz": {
+      "sha256": "c24c718ca44bf45b2f59909ebb7fb0f909474eafea9edde55b2469549c69e0e3",
+      "size_bytes": 682508
+    },
+    "sample_results/v7_boundaries/standard/manufactured_report.json": {
+      "sha256": "f900c55badff68ef3679d028fd4f540cd65748e87fc89f7e02fc4806977fa076",
+      "size_bytes": 381155
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_boundary_constrained_12x32x32.json": {
+      "sha256": "f98f4a3f1f2eddd770eee598c9decde3e713fdaf11aa2206417f99f59c7c7e78",
+      "size_bytes": 6572
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_boundary_constrained_12x32x32.npz": {
+      "sha256": "41151892c26e0bc51dfdb35d4662a3ed84a210b5e05f684b9ef34dbc2d84366f",
+      "size_bytes": 1916421
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_boundary_constrained_3x8x8.json": {
+      "sha256": "640a824b17238766c23b07f567b6a66d7d134cd1fe67b66b960061f7e2377dad",
+      "size_bytes": 6579
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_boundary_constrained_3x8x8.npz": {
+      "sha256": "62d8af300ab163a96d8369f09fd7cd0217e681dc100cfc00f2befb36d020e72b",
+      "size_bytes": 33806
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_boundary_constrained_6x16x16.json": {
+      "sha256": "ff981e4518246fb41e69e5d7d4e5e3109324b0fd1a09d2fa51879cf4f9561947",
+      "size_bytes": 6570
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_boundary_constrained_6x16x16.npz": {
+      "sha256": "f30af7a3ad58cddf1b7c082fb1c8d88eb01bd94a7f13a46817dfe569a42fbc8b",
+      "size_bytes": 236295
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_boundary_constrained_9x24x24.json": {
+      "sha256": "d9c16b6f1f6d87990f7879b7712fbc253c306315ea0addf515af474b554ea0f0",
+      "size_bytes": 6582
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_boundary_constrained_9x24x24.npz": {
+      "sha256": "6621d512c063db4672163d12f92347dd37cb93e0660a3e21a8d9c14a78d9d485",
+      "size_bytes": 804080
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_legacy_12x32x32.json": {
+      "sha256": "9331d8cd78a6adb62ffddcc15eb64156c9189204c228ffb78da2a1870e8b812a",
+      "size_bytes": 6485
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_legacy_12x32x32.npz": {
+      "sha256": "46acae75438db241e485b1982f2ddcd35840b31757df4a5c5af9519b2e1f98f8",
+      "size_bytes": 1902659
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_legacy_3x8x8.json": {
+      "sha256": "6bc46fedfe6d190dddd1ee3e9d474e79a17da22734e8b847c896f9144e7318a9",
+      "size_bytes": 6491
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_legacy_3x8x8.npz": {
+      "sha256": "d125a3c5e8650fab58df1e47330070f334fbf083a21b1f50c850cec8d41b653c",
+      "size_bytes": 32793
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_legacy_6x16x16.json": {
+      "sha256": "fd4bc0acb5836ad6ec5a8330b5579967502c66a2a15d2a22392bc0f3b39c09e6",
+      "size_bytes": 6503
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_legacy_6x16x16.npz": {
+      "sha256": "fe88728075d7b2d4a0bfe71fd2ccefc29f652baef4ec72997b5d5628d9fc5261",
+      "size_bytes": 232851
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_legacy_9x24x24.json": {
+      "sha256": "9fb0738a8fe0eee9e5b35585f0024f9d4b85b8ae04bb116a4658bec8994c3b33",
+      "size_bytes": 6508
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_beta50_legacy_9x24x24.npz": {
+      "sha256": "852cf61cc84648d3cd6e98165751f8560248e7cd14699152a0c56ba8c98166fb",
+      "size_bytes": 793559
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_boundary_constrained_12x32x32.json": {
+      "sha256": "3bf9a99e25adb48ea1ef9e9d00ef231c322a1c1932d2fd1a75bd53201913e23a",
+      "size_bytes": 6549
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_boundary_constrained_12x32x32.npz": {
+      "sha256": "5aa95fe3630db23aa108a62205e74bfc2355b5159437bc8ca844d6410796a299",
+      "size_bytes": 1896019
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_boundary_constrained_3x8x8.json": {
+      "sha256": "11699658dc15a5793d0aa55b76d61d5d34a14a7fe10747c7e0d0737c90a1cd66",
+      "size_bytes": 6536
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_boundary_constrained_3x8x8.npz": {
+      "sha256": "d57d1cffe804dc9bf3f296ebeecb760cddc928e59a5dc508cee424d1a6903a00",
+      "size_bytes": 33587
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_boundary_constrained_6x16x16.json": {
+      "sha256": "893501ddf266230fc3bbdc8ee38757839449ad4de009e5f363c38603a897bc69",
+      "size_bytes": 6550
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_boundary_constrained_6x16x16.npz": {
+      "sha256": "8cd9548455b736fd7a6869d95315733b2cd19c9ebddfa9954152c0a1b1897fea",
+      "size_bytes": 234499
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_boundary_constrained_9x24x24.json": {
+      "sha256": "4d51e2cfa7c21d7db534af1904513bb52c1a46da64193cabf9db30ff0e60412b",
+      "size_bytes": 6551
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_boundary_constrained_9x24x24.npz": {
+      "sha256": "c4b0d99e1460adf62ccc49dd01ea1ec4b5cca7c2704349ea52e7977ef302c796",
+      "size_bytes": 796423
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_boundary_constrained_12x32x32.json": {
+      "sha256": "386e08ab663df0b26fdaf224c0e314ef1c8fd36531d25b374ea69f87ab4e0579",
+      "size_bytes": 6592
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_boundary_constrained_12x32x32.npz": {
+      "sha256": "604fddc7866ed06d83f28f9c997746ef766eed890d9701b002e2d71cb4b0543c",
+      "size_bytes": 926233
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_boundary_constrained_3x8x8.json": {
+      "sha256": "2246691dd9e54905c5aa57eea0cace89d87dd0fa59225e9f91cb0e02a6e6d307",
+      "size_bytes": 6599
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_boundary_constrained_3x8x8.npz": {
+      "sha256": "f54733bfd351b73f4f917764db87b8adbb5ac1e8d821c0932af254e7fe44dde2",
+      "size_bytes": 20588
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_boundary_constrained_6x16x16.json": {
+      "sha256": "77f85f0718f22e78592e35cd37ea7c43ccfbf91d7f629ee583633b8b952d0533",
+      "size_bytes": 6596
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_boundary_constrained_6x16x16.npz": {
+      "sha256": "ce6439541abab88f6b4b9ce12ca70a8e6501f888664893d1a259030171b9f91a",
+      "size_bytes": 122961
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_boundary_constrained_9x24x24.json": {
+      "sha256": "7c9e1bbf31d2619b0cc0b21c9d66cbc8438475ac3bbad4bd31fa54a404503e83",
+      "size_bytes": 6599
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_boundary_constrained_9x24x24.npz": {
+      "sha256": "b5c71eecbaf30cca3a1a56c217a342add406f172538677f670087f606e933da9",
+      "size_bytes": 396930
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_legacy_12x32x32.json": {
+      "sha256": "c99e1886d3d93bae55c036d9e6f5837a0282437dc36fc092ce382c9b9573ee5e",
+      "size_bytes": 6496
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_legacy_12x32x32.npz": {
+      "sha256": "80c29e6578d77bd70fd4a4309f278991d613705ed02b5edae0ea7ece1346bf87",
+      "size_bytes": 902363
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_legacy_3x8x8.json": {
+      "sha256": "b69f9758ce3f64dd53d13c1e4a8423e21bbe282fcb403a9d6bae697378b7a9f4",
+      "size_bytes": 6504
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_legacy_3x8x8.npz": {
+      "sha256": "4fa97004d6f66cdd3a802b0d68d7b36b1465e37931efa03cf264ae2dadc664a9",
+      "size_bytes": 19504
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_legacy_6x16x16.json": {
+      "sha256": "6e6006af7b83559664f62fdce8f513a287cee952ba732b9bdce3b7c9e8352bf8",
+      "size_bytes": 6503
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_legacy_6x16x16.npz": {
+      "sha256": "f4419f0734b3025f2e4ba9680c3e0a0ed79adb25cdfc19106ee0bc750f4483fc",
+      "size_bytes": 118484
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_legacy_9x24x24.json": {
+      "sha256": "d233eb20398d1de4cf203e9b873dfbf7b95302729e789ea1aec39dfb923efc02",
+      "size_bytes": 6502
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_insulating_wall_legacy_9x24x24.npz": {
+      "sha256": "299afdd31169e2b0e0d265e95fb1a45c7f910cad1dd7d54c22edbee28b6ca91b",
+      "size_bytes": 388421
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_legacy_12x32x32.json": {
+      "sha256": "54e7efe5dada0fa9d014f8065fca4d2743e8315591d94373ec479501e5147cfc",
+      "size_bytes": 6456
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_legacy_12x32x32.npz": {
+      "sha256": "5863dee5848075b9d655890cde1a06e51a32e1204cabfb119c4d828ff196700f",
+      "size_bytes": 1879298
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_legacy_3x8x8.json": {
+      "sha256": "bdf175fa7450701c439ab604d7c88bd7388e364fd8f49c8eb8fd957e170fbacd",
+      "size_bytes": 6464
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_legacy_3x8x8.npz": {
+      "sha256": "896908de9b3cd27c694a748caed5dc8479f3d2c2ebf0715c47c922975532024b",
+      "size_bytes": 32422
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_legacy_6x16x16.json": {
+      "sha256": "b06067c905c766636626ac6e065cbc99c4423826402c7b160de39d7edea04f37",
+      "size_bytes": 6460
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_legacy_6x16x16.npz": {
+      "sha256": "4b8faabce68677f9e18a46ae5e4f2699a80b0eeef0ec6865200c9e699b32af34",
+      "size_bytes": 232319
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_legacy_9x24x24.json": {
+      "sha256": "a88c51b9735cba18b6cbc52fc78da02121ddd6011ba863ce54483fc06c82d910",
+      "size_bytes": 6472
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_legacy_9x24x24.npz": {
+      "sha256": "cc7ae98dd11065f47f12b4bc34d1f0678fe12737e48abd2080b87b2ca4f75a3b",
+      "size_bytes": 791802
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_boundary_constrained_12x32x32.json": {
+      "sha256": "b07957e9d3a43bc28b38f5e80dd009f1e6181b404028aa60a25e53329c64c3c3",
+      "size_bytes": 6601
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_boundary_constrained_12x32x32.npz": {
+      "sha256": "ba1683ebadd9450235ac237c4193c3883f3042650c5d6643835ff6b518557013",
+      "size_bytes": 3169171
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_boundary_constrained_3x8x8.json": {
+      "sha256": "bd74fca44e70c483196398cfdd7267db43ebd103a9a6d44f2cbddc2f7d30caef",
+      "size_bytes": 6591
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_boundary_constrained_3x8x8.npz": {
+      "sha256": "2e6e43dd6bdecc8d0b7d86d36371f850fc9b268fcd3fda827df293b8fac9b7ae",
+      "size_bytes": 54118
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_boundary_constrained_6x16x16.json": {
+      "sha256": "38e5b5e736f63c5814430fc62dc1f84579ada03a278fcfb86f4a611a7d626b2a",
+      "size_bytes": 6595
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_boundary_constrained_6x16x16.npz": {
+      "sha256": "6b09f7b61cdc38f6f6b47aca3caa0e53767dcb6def45b4396987d8ddba2275f3",
+      "size_bytes": 392905
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_boundary_constrained_9x24x24.json": {
+      "sha256": "58f3621780c88c67f678f583133dccdb5dd13874ecf90fdf207da415e09b1c1c",
+      "size_bytes": 6599
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_boundary_constrained_9x24x24.npz": {
+      "sha256": "9bf67c736f3c17ddafaba314adc859329c1ac46a54bfd10c7cd30d0d86718b56",
+      "size_bytes": 1322954
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_legacy_12x32x32.json": {
+      "sha256": "e713299c36b09da405a42057e02661cdfd7f739262607655c55b6f121e4bfe3e",
+      "size_bytes": 6535
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_legacy_12x32x32.npz": {
+      "sha256": "4a485d574483f25ad6bacd17aa798e36e50400d4ef91cd534696f9f8146ff773",
+      "size_bytes": 3123257
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_legacy_3x8x8.json": {
+      "sha256": "5fc012639cfb448fb6ec7d695a8ccd47a05fb3f6e3ac1d17950eb2f29b09646d",
+      "size_bytes": 6546
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_legacy_3x8x8.npz": {
+      "sha256": "2a530b3f14ec1ec6855e2c349b56ad6cd168c573e70af8e6467a76e6520410db",
+      "size_bytes": 51658
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_legacy_6x16x16.json": {
+      "sha256": "4328ccaf919c7d32b2089910d5edb3d6e19aecc70c583f00cd388cade87d3123",
+      "size_bytes": 6557
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_legacy_6x16x16.npz": {
+      "sha256": "7d5a9915f564369868915558ba918bd1aa0a43af6c59ef03566796c3917195b2",
+      "size_bytes": 383001
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_legacy_9x24x24.json": {
+      "sha256": "9225afc389db9a1171d9bc23d7d2eeb4f464a3c1012aa3f7ad434028cd7e1f77",
+      "size_bytes": 6544
+    },
+    "sample_results/v7_boundaries/standard/manufactured_tilted_variable_pressure_legacy_9x24x24.npz": {
+      "sha256": "ae8a6eb5161e29fe66d912b265ab28e09341061b72376c85263b638e8c919e4f",
+      "size_bytes": 1296799
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_boundary_constrained_12x32x32.json": {
+      "sha256": "48ea438f0f2ca06b10b82e18757b35aa48e4326835f2a1440f106c7f8e620e89",
+      "size_bytes": 6545
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_boundary_constrained_12x32x32.npz": {
+      "sha256": "32e9751866be1fdb5638e3f4a0078f26466631f6579453d45e634215c40e3aa1",
+      "size_bytes": 1351750
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_boundary_constrained_3x8x8.json": {
+      "sha256": "ebaa0758325ca6052ef2b3f82b6b7432c905dba4ea3f82be06df27320cc67159",
+      "size_bytes": 6542
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_boundary_constrained_3x8x8.npz": {
+      "sha256": "8a8934e3492bb4944c91f18ed7dc8f596ef197f179fad08adb34ef24110ed489",
+      "size_bytes": 24399
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_boundary_constrained_6x16x16.json": {
+      "sha256": "2b7e972483d248e81724b25fc986129b53a8ed123c5ff0e7ac6419985faff258",
+      "size_bytes": 6544
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_boundary_constrained_6x16x16.npz": {
+      "sha256": "d9ba7c9b746f182c7ebd977e9d600158ab13c948a26e7ec6a8e36dc78af173d5",
+      "size_bytes": 161807
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_boundary_constrained_9x24x24.json": {
+      "sha256": "88fdc6a48b5911c6ed3ded3b46c76e88295a8e89aec33b236d0c94dda32399a1",
+      "size_bytes": 6542
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_boundary_constrained_9x24x24.npz": {
+      "sha256": "faeacd8aa037f830889221c7e69e8479132e555937219db7110e6302bbc9d68e",
+      "size_bytes": 563193
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_legacy_12x32x32.json": {
+      "sha256": "c89eeeb71e90e72c373b4343478291ef5ea9124f68a4046f228b56c040dfe23e",
+      "size_bytes": 6478
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_legacy_12x32x32.npz": {
+      "sha256": "6d47b027ec54eb023fac7717c57114e9ce40f9603da05b3a530416d26bef0e7c",
+      "size_bytes": 1346327
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_legacy_3x8x8.json": {
+      "sha256": "454d2e8572493ecc914568732ea0dde63e3d07e6104160117fe90ccadd02e1b9",
+      "size_bytes": 6458
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_legacy_3x8x8.npz": {
+      "sha256": "fe98f0770c8dcac6392b22e0f8ae9eabb23aafbf0445951b1f77ebb71b5702a3",
+      "size_bytes": 23701
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_legacy_6x16x16.json": {
+      "sha256": "0e7a6336757f55ba051dcb5d546c6c107c38d80da24a1091eacd2652d5e7adc1",
+      "size_bytes": 6451
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_legacy_6x16x16.npz": {
+      "sha256": "fc126d15c1016e532812c561df417f89252e261d8d094b5aefbcc758dbf11920",
+      "size_bytes": 161185
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_legacy_9x24x24.json": {
+      "sha256": "776168483694a4eb391aa703d6ed7881a6528049992390e949d4ca4530b7ac85",
+      "size_bytes": 6449
+    },
+    "sample_results/v7_boundaries/standard/manufactured_unmagnetized_legacy_9x24x24.npz": {
+      "sha256": "c1346f699231c2fff9409c06a9628348d9d6065421e3b8988811dc8eec720372",
+      "size_bytes": 560059
+    },
+    "sample_results/v7_boundaries/standard/recovery_work_audit.json": {
+      "sha256": "d7ff6970d13320454d3aa74bad9d6c85dde80fa528167746f81f0359f9d769e4",
+      "size_bytes": 47814
+    },
+    "scripts/audit_constitutive_gradient_v7.py": {
+      "sha256": "024eaefa8a574ea897c80a218eca36ffa65a2fd2c5611be38850f861073e12fb",
+      "size_bytes": 4414
+    },
+    "scripts/audit_current_recovery_v7.py": {
+      "sha256": "fcd99dbd5705a1aec38a05e5b7b7cd900217900f108fc3e8d1b6818df39760dd",
+      "size_bytes": 4841
+    },
+    "scripts/plot_boundaries_v7.py": {
+      "sha256": "91bfbd253e9228bbf2d7ef00f6141275c0c0e55f8568499d2f34b71c3b8c0256",
+      "size_bytes": 3802
+    },
+    "scripts/study_boundaries_v7.py": {
+      "sha256": "bcbb4d9ad299abb9d76007299fa6e38245953083ec05693eb8f99d87e1a1be8e",
+      "size_bytes": 30118
+    },
+    "tests_device/test_boundary_validation_v7.py": {
+      "sha256": "fa4dfa78499d2091b0457f26a5cfeedd587e71611566dacd1c172e66e5da0f80",
+      "size_bytes": 4837
+    }
+  },
+  "standard_current_source_sha256": "d7a4d60b3e7100b17c98ecf2a8b3e94d5a0063566d1e0f73627c53d7cb802bed",
+  "unit_tests": "6 passed; tests_device.test_boundary_validation_v7",
+  "standard_case_counts": {
+    "full_PDE_manufactured": 48,
+    "frozen_device": 14,
+    "analytic_field_consistency": 32,
+    "production_work_recovery": 14
+  }
+}

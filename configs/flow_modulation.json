@@ -1,0 +1,5 @@
+{
+  "geometry": {"cells": 64},
+  "flow": {"mass_flow_kg_s": 0.000005, "modulation_fraction": 0.2, "modulation_frequency_Hz": 10000.0, "step_time_s": 0.0001, "step_fraction": 0.1},
+  "run": {"duration_s": 0.0003, "max_step_s": 0.00000005, "output_interval_s": 0.000001}
+}

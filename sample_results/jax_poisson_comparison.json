@@ -1,0 +1,93 @@
+{
+  "mesh": {
+    "nr": 8,
+    "ntheta": 32,
+    "nz": 12,
+    "r_inner_m": 0.04,
+    "r_outer_m": 0.05,
+    "length_m": 0.03
+  },
+  "cell_count": 3072,
+  "geometry": "native full-3D cylindrical r-theta-z",
+  "boundaries": {
+    "radial": "grounded conducting cylinders",
+    "theta": "full2pi periodic",
+    "z": "periodic"
+  },
+  "analytic_potential": "f(r)*(0.25+cos(2*theta)*cos(2*pi*z/L)), f(r)=10*(r-ri)*(ro-r)/(ro-ri)^2",
+  "source": "rho=-epsilon_0*continuous cylindrical Laplacian(phi_exact), evaluated independently at cell centers",
+  "scipy_reference": {
+    "relative_potential_error_vs_continuous_exact": 0.022053132539771942,
+    "relative_gauss_residual": 4.302014826951029e-15,
+    "azimuthal_electric_rms_V_m": 40.39815810295922
+  },
+  "results": [
+    {
+      "backend": "cpu",
+      "jax_version": "0.12.1",
+      "dtype": "float64",
+      "device_array_dtype": "float64",
+      "rtol": 1e-10,
+      "maxiter": 2000,
+      "jax_x64_enabled": true,
+      "operator": "native cylindrical integrated SPD finite volume; matrix-free",
+      "preconditioner": "inverse Jacobi diagonal",
+      "cg_info_used": false,
+      "residual_check": "independent NumPy float64 operator; CG rtol plus reported 32-epsilon roundoff allowance",
+      "scope": "potential solve only; no claim of full PIC GPU execution or differentiable particle/wall dynamics",
+      "relative_potential_error_vs_scipy": 2.8469677637712397e-15,
+      "relative_potential_error_vs_continuous_exact": 0.02205313253977186,
+      "relative_residual": 5.999206072038777e-14,
+      "accepted_relative_residual": 1.000142108547152e-10,
+      "relative_gauss_residual": 6.022903451225148e-14,
+      "absolute_gauss_residual_C_m3": 4.476992383882234e-19,
+      "net_charge_C": 3.755193939681253e-11,
+      "boundary_flux_minus_charge_C": 6.462348535570529e-27,
+      "azimuthal_electric_rms_V_m": 40.39815810295922,
+      "converged": true,
+      "first_call_seconds_including_compile_and_check": 0.44274307699924975,
+      "repeat_call_seconds_including_check": 0.002202002000558423,
+      "repeat_relative_potential_difference": 0.0
+    },
+    {
+      "backend": "cpu",
+      "jax_version": "0.12.1",
+      "dtype": "float32",
+      "device_array_dtype": "float32",
+      "rtol": 1e-05,
+      "maxiter": 2000,
+      "jax_x64_enabled": true,
+      "operator": "native cylindrical integrated SPD finite volume; matrix-free",
+      "preconditioner": "inverse Jacobi diagonal",
+      "cg_info_used": false,
+      "residual_check": "independent NumPy float64 operator; CG rtol plus reported 32-epsilon roundoff allowance",
+      "scope": "potential solve only; no claim of full PIC GPU execution or differentiable particle/wall dynamics",
+      "relative_potential_error_vs_scipy": 3.7180401611909875e-07,
+      "relative_potential_error_vs_continuous_exact": 0.022053073611978963,
+      "relative_residual": 6.585983816605771e-06,
+      "accepted_relative_residual": 1.7629396097618155e-05,
+      "relative_gauss_residual": 6.558533595490538e-06,
+      "absolute_gauss_residual_C_m3": 2.2084598602720214e-11,
+      "net_charge_C": 3.755193939681253e-11,
+      "boundary_flux_minus_charge_C": -3.1257868119636464e-17,
+      "azimuthal_electric_rms_V_m": 40.39815549133338,
+      "converged": true,
+      "first_call_seconds_including_compile_and_check": 0.2912927990000753,
+      "repeat_call_seconds_including_check": 0.0010729199993875227,
+      "repeat_relative_potential_difference": 0.0
+    }
+  ],
+  "environment": {
+    "python": "3.12.16",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "jax": "0.12.1",
+    "jaxlib": "0.12.1",
+    "devices": [
+      "cpu:0"
+    ]
+  },
+  "scope": "Matrix-free electrostatic potential backend comparison only; no whole-PIC GPU, Apple Metal, or wall-differentiability claim.",
+  "timing_note": "Small verification case; timing is recorded for reproducibility, not a GPU/M1 performance benchmark."
+}

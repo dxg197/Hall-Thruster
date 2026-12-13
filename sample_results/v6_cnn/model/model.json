@@ -1,0 +1,1002 @@
+{
+  "format": "hallcyl.cylindrical_residual_cnn",
+  "format_version": 1,
+  "config": {
+    "width": 16,
+    "blocks": 4,
+    "seed": 197,
+    "residual_scale": 0.25
+  },
+  "feature_names": [
+    "electron_density",
+    "electron_temperature",
+    "collision_frequency",
+    "magnetic_r",
+    "magnetic_theta",
+    "magnetic_z",
+    "ion_current_r",
+    "ion_current_theta",
+    "ion_current_z",
+    "baseline_potential_relative_cathode",
+    "jacobi_residual_voltage",
+    "radial_channel_fraction",
+    "axial_channel_fraction",
+    "radius",
+    "radial_cell_width",
+    "angular_arc_cell_width",
+    "axial_cell_width",
+    "inner_wall_adjacent",
+    "outer_wall_adjacent",
+    "anode_adjacent",
+    "cathode_adjacent",
+    "discharge_voltage"
+  ],
+  "feature_units": [
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1",
+    "1"
+  ],
+  "spatial_shape": [
+    4,
+    12,
+    8
+  ],
+  "geometry_contract": {
+    "schema_version": "hall_cylindrical_current_features_v6_1",
+    "coordinates": "native cylindrical r theta z",
+    "axis_order": [
+      "r",
+      "theta",
+      "z",
+      "feature"
+    ],
+    "shape": [
+      4,
+      12,
+      8
+    ],
+    "r_inner_m": 0.03,
+    "r_outer_m": 0.05,
+    "length_m": 0.03,
+    "theta_period_rad": 6.283185307179586,
+    "feature_names": [
+      "electron_density",
+      "electron_temperature",
+      "collision_frequency",
+      "magnetic_r",
+      "magnetic_theta",
+      "magnetic_z",
+      "ion_current_r",
+      "ion_current_theta",
+      "ion_current_z",
+      "baseline_potential_relative_cathode",
+      "jacobi_residual_voltage",
+      "radial_channel_fraction",
+      "axial_channel_fraction",
+      "radius",
+      "radial_cell_width",
+      "angular_arc_cell_width",
+      "axial_cell_width",
+      "inner_wall_adjacent",
+      "outer_wall_adjacent",
+      "anode_adjacent",
+      "cathode_adjacent",
+      "discharge_voltage"
+    ],
+    "feature_units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ],
+    "physical_units_before_scaling": [
+      "m^-3",
+      "eV",
+      "s^-1",
+      "T",
+      "T",
+      "T",
+      "A m^-2",
+      "A m^-2",
+      "A m^-2",
+      "V",
+      "V",
+      "1",
+      "1",
+      "m",
+      "m",
+      "m",
+      "m",
+      "1",
+      "1",
+      "1",
+      "1",
+      "V"
+    ],
+    "physical_reference_scales": [
+      1e+17,
+      10.0,
+      100000000.0,
+      0.01,
+      0.01,
+      0.01,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      100.0,
+      1.0,
+      1.0,
+      0.04,
+      0.005,
+      0.01,
+      0.005,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      100.0
+    ],
+    "potential_target_units": "V",
+    "target": "correction to supplied baseline potential; not a directly accepted field",
+    "boundary_policy": "theta periodic; physical radial/axial faces are supplied by the current operator",
+    "absolute_angle_feature": false
+  },
+  "operator_contract": {
+    "operator_version": "cylindrical_hall_current_v5_discretization_v1",
+    "source_sha256": {
+      "open_transport.py": "2f434d1d752d41d17edfde368735493c8786a9c40bcd9013b8e06c60a9207f1f",
+      "mesh.py": "ee91d2d45aa161d6d9797ad7d3e2e5a3a05d9d6848a342e7f977e085d72dbeb9",
+      "constants.py": "cfb32af769a86d526c8c09b955c7c36c1541c2fbeffcf39dfafc4f54e6a52362",
+      "cnn_features.py": "ed465c53ecb84a2397b3fe8080750638ceb640d660ccbed3d8e783736f0f2402"
+    },
+    "equation": "actual assembled divergence(Ji+Je)=0 with full Hall conductivity"
+  },
+  "target_scale": 100.0,
+  "parameter_count": 12801,
+  "dtype": "float32",
+  "array_shapes": {
+    "block_000_radial_bias": [
+      16
+    ],
+    "block_000_radial_kernel": [
+      3,
+      1,
+      1,
+      16,
+      16
+    ],
+    "block_000_theta_z_bias": [
+      16
+    ],
+    "block_000_theta_z_kernel": [
+      1,
+      3,
+      3,
+      16,
+      16
+    ],
+    "block_001_radial_bias": [
+      16
+    ],
+    "block_001_radial_kernel": [
+      3,
+      1,
+      1,
+      16,
+      16
+    ],
+    "block_001_theta_z_bias": [
+      16
+    ],
+    "block_001_theta_z_kernel": [
+      1,
+      3,
+      3,
+      16,
+      16
+    ],
+    "block_002_radial_bias": [
+      16
+    ],
+    "block_002_radial_kernel": [
+      3,
+      1,
+      1,
+      16,
+      16
+    ],
+    "block_002_theta_z_bias": [
+      16
+    ],
+    "block_002_theta_z_kernel": [
+      1,
+      3,
+      3,
+      16,
+      16
+    ],
+    "block_003_radial_bias": [
+      16
+    ],
+    "block_003_radial_kernel": [
+      3,
+      1,
+      1,
+      16,
+      16
+    ],
+    "block_003_theta_z_bias": [
+      16
+    ],
+    "block_003_theta_z_kernel": [
+      1,
+      3,
+      3,
+      16,
+      16
+    ],
+    "head_bias": [
+      1
+    ],
+    "head_kernel": [
+      1,
+      1,
+      1,
+      16,
+      1
+    ],
+    "stem_bias": [
+      16
+    ],
+    "stem_kernel": [
+      1,
+      1,
+      1,
+      22,
+      16
+    ],
+    "input_mean": [
+      22
+    ],
+    "input_scale": [
+      22
+    ]
+  },
+  "weights_file": "weights.npz",
+  "weights_sha256": "42ba0c46ce7d41473e142399bbe73781e6df74596b991a3e585877dec1f20ab1",
+  "metadata": {
+    "training_domain": {
+      "kind": "training-only physical-summary box",
+      "padding_fraction": 0.1,
+      "training_system_count": 120,
+      "limits": {
+        "discharge_voltage_V": {
+          "training_min": 61.79211551446366,
+          "training_max": 154.27841358547414,
+          "lower": 52.54348570720833,
+          "upper": 163.52704339272947
+        },
+        "electron_density_m3_min": {
+          "training_min": 6.0817856549410936e+16,
+          "training_max": 1.403682167726368e+17,
+          "lower": 5.286282052694798e+16,
+          "upper": 1.4832325279509978e+17
+        },
+        "electron_density_m3_max": {
+          "training_min": 1.0318145131826896e+17,
+          "training_max": 1.944604627690064e+17,
+          "lower": 9.405355017300075e+16,
+          "upper": 2.035883639142746e+17
+        },
+        "electron_density_m3_mean": {
+          "training_min": 8.924681489495715e+16,
+          "training_max": 1.6677455301977875e+17,
+          "lower": 8.149404108230822e+16,
+          "upper": 1.745273268324277e+17
+        },
+        "electron_temperature_eV_min": {
+          "training_min": 3.507387982064819,
+          "training_max": 9.6914996976663,
+          "lower": 2.888976810494979,
+          "upper": 10.30991086923614
+        },
+        "electron_temperature_eV_max": {
+          "training_min": 4.44181331314763,
+          "training_max": 12.27675296260478,
+          "lower": 3.6583193481896386,
+          "upper": 13.06024692756277
+        },
+        "electron_temperature_eV_mean": {
+          "training_min": 3.9746006476062243,
+          "training_max": 10.984126330135538,
+          "lower": 3.273648079342309,
+          "upper": 11.685078898399455
+        },
+        "collision_frequency_s_1_min": {
+          "training_min": 24087409.49866414,
+          "training_max": 183988492.7545935,
+          "lower": 8097301.172887217,
+          "upper": 199978601.08037043
+        },
+        "collision_frequency_s_1_max": {
+          "training_min": 24087409.49866414,
+          "training_max": 183988492.7545935,
+          "lower": 8097301.172887217,
+          "upper": 199978601.08037043
+        },
+        "collision_frequency_s_1_mean": {
+          "training_min": 24087409.498664137,
+          "training_max": 183988492.7545935,
+          "lower": 8097301.1728872135,
+          "upper": 199978601.08037043
+        },
+        "magnetic_magnitude_T_min": {
+          "training_min": 0.004621195003312738,
+          "training_max": 0.011913308899356925,
+          "lower": 0.0038919836127083193,
+          "upper": 0.012642520289961344
+        },
+        "magnetic_magnitude_T_max": {
+          "training_min": 0.006620188081625923,
+          "training_max": 0.017257176611275897,
+          "lower": 0.005556489227660925,
+          "upper": 0.018320875465240895
+        },
+        "magnetic_magnitude_T_mean": {
+          "training_min": 0.005431140069601466,
+          "training_max": 0.014081700281010363,
+          "lower": 0.004566084047460576,
+          "upper": 0.014946756303151254
+        },
+        "magnetic_r_T_min": {
+          "training_min": 0.004447419361266364,
+          "training_max": 0.011704876069257299,
+          "lower": 0.0037216736894672706,
+          "upper": 0.012430621741056393
+        },
+        "magnetic_r_T_max": {
+          "training_min": 0.006500074451081609,
+          "training_max": 0.017107126562760668,
+          "lower": 0.0054393692389137025,
+          "upper": 0.01816783177492857
+        },
+        "magnetic_r_T_mean": {
+          "training_min": 0.005281310491503806,
+          "training_max": 0.013899540332243037,
+          "lower": 0.004419487506429883,
+          "upper": 0.01476136331731696
+        },
+        "magnetic_theta_T_min": {
+          "training_min": -0.000989663727226982,
+          "training_max": 0.0007064433398069928,
+          "lower": -0.0011592744349303795,
+          "upper": 0.0008760540475103903
+        },
+        "magnetic_theta_T_max": {
+          "training_min": -0.0006771383396816193,
+          "training_max": 0.0010324941120256048,
+          "lower": -0.0008481015858523417,
+          "upper": 0.0012034573581963272
+        },
+        "magnetic_theta_T_mean": {
+          "training_min": -0.0008041017783719227,
+          "training_max": 0.0008389014660208037,
+          "lower": -0.0009684021038111954,
+          "upper": 0.0010032017914600763
+        },
+        "magnetic_z_T_min": {
+          "training_min": -0.0023767720005059955,
+          "training_max": 0.0030662820830720202,
+          "lower": -0.002921077409863797,
+          "upper": 0.003610587492429822
+        },
+        "magnetic_z_T_max": {
+          "training_min": -0.0023767720005059955,
+          "training_max": 0.0030662820830720202,
+          "lower": -0.002921077409863797,
+          "upper": 0.003610587492429822
+        },
+        "magnetic_z_T_mean": {
+          "training_min": -0.002376772000505995,
+          "training_max": 0.0030662820830720202,
+          "lower": -0.0029210774098637968,
+          "upper": 0.003610587492429822
+        },
+        "ion_cell_current_max_A_m2": {
+          "training_min": 10.124872378366284,
+          "training_max": 34.3720467992267,
+          "lower": 7.7001549362458706,
+          "upper": 36.79676424134711
+        },
+        "ion_face_current_rms_A": {
+          "training_min": 0.0005732414947444218,
+          "training_max": 0.0019471183310642093,
+          "lower": 0.00043585381011244305,
+          "upper": 0.002084506015696188
+        },
+        "radial_total_current_max_A": {
+          "training_min": 0.0,
+          "training_max": 0.0,
+          "lower": -1e-12,
+          "upper": 1e-12
+        },
+        "imposed_inductive_field_max_V_m": {
+          "training_min": 0.0,
+          "training_max": 0.0,
+          "lower": -1e-12,
+          "upper": 1e-12
+        }
+      },
+      "accuracy_guaranteed": false,
+      "limitations": [
+        "Does not identify new spatial patterns, source families, kinetic regimes or model discrepancy.",
+        "Passing this gate only permits a numerical warm-start proposal followed by physical correction."
+      ]
+    },
+    "data_scope": "synthetic prescribed-state electron-current sequences; no particle or transient-physics evolution",
+    "feature_builder": "hallcyl.cnn_features.build_cnn_features",
+    "prediction_units": "V",
+    "prediction_role": "potential correction to a supplied physical baseline",
+    "dataset_sha256": "0cb68fc02fd8fce5ef4ce2300c9844e5589dd7a7860406989077c0aae029d0ae",
+    "train_group_ids": [
+      21,
+      4,
+      26,
+      22,
+      14,
+      24,
+      37,
+      12,
+      2,
+      19,
+      23,
+      29,
+      32,
+      36,
+      30,
+      3,
+      6,
+      10,
+      35,
+      20,
+      31,
+      28,
+      1,
+      25
+    ],
+    "validation_group_ids": [
+      9,
+      15,
+      13,
+      17,
+      18,
+      38,
+      34,
+      8
+    ],
+    "test_group_ids": [
+      33,
+      27,
+      11,
+      39,
+      0,
+      7,
+      16,
+      5
+    ],
+    "test_targets_used_for_selection": false
+  },
+  "training_report": {
+    "architecture": "factorized full-3D cylindrical residual CNN; angular circular padding only",
+    "config": {
+      "width": 16,
+      "blocks": 4,
+      "seed": 197,
+      "residual_scale": 0.25
+    },
+    "parameter_count": 12801,
+    "spatial_shape": [
+      4,
+      12,
+      8
+    ],
+    "feature_names": [
+      "electron_density",
+      "electron_temperature",
+      "collision_frequency",
+      "magnetic_r",
+      "magnetic_theta",
+      "magnetic_z",
+      "ion_current_r",
+      "ion_current_theta",
+      "ion_current_z",
+      "baseline_potential_relative_cathode",
+      "jacobi_residual_voltage",
+      "radial_channel_fraction",
+      "axial_channel_fraction",
+      "radius",
+      "radial_cell_width",
+      "angular_arc_cell_width",
+      "axial_cell_width",
+      "inner_wall_adjacent",
+      "outer_wall_adjacent",
+      "anode_adjacent",
+      "cathode_adjacent",
+      "discharge_voltage"
+    ],
+    "feature_units": [
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1",
+      "1"
+    ],
+    "dtype": "float32",
+    "target_scale": 100.0,
+    "training_samples": 120,
+    "validation_samples": 40,
+    "group_split_checked": true,
+    "training_group_count": 24,
+    "validation_group_count": 8,
+    "normalization": "training-only volume-weighted channel mean/std",
+    "normalization_min_std": 1e-06,
+    "loss": "sample-average cylindrical-volume-weighted mean squared error divided by target_scale squared",
+    "initial_training_loss_normalized": 0.0035166279412806034,
+    "initial_validation_loss_normalized": 0.001509951427578926,
+    "best_epoch": 19,
+    "epochs_completed": 59,
+    "optimizer_updates": 885,
+    "restored_training_loss_normalized": 0.0018973102560266852,
+    "restored_validation_loss_normalized": 0.0009515758720226586,
+    "best_validation_loss_normalized": 0.0009515758720226586,
+    "early_stopped": true,
+    "training_seed": 4197,
+    "initialization_seed": 197,
+    "batch_size": 8,
+    "learning_rate": 0.001,
+    "patience": 40,
+    "gradient_clip_norm": 5.0,
+    "maximum_unclipped_gradient_norm": 0.23928381502628326,
+    "optimizer": "Adam beta1=0.9 beta2=0.999 epsilon=1e-8; global gradient-norm clipping",
+    "timing_seconds": {
+      "total_fit": 15.912081044000047,
+      "normalization_and_validation": 0.010352254000054018,
+      "initial_evaluation_compilation_and_execution": 0.6003815889999942,
+      "first_update_compilation_and_execution": 0.5373948069999415
+    },
+    "environment": {
+      "jax_version": "0.12.1",
+      "jax_backend": "cpu",
+      "devices": [
+        "cpu:0"
+      ]
+    },
+    "source_sha256": "c97d00bb131755d20db9f016c2560a46bec0db96aa64442eded851667ec77ea6",
+    "history": [
+      {
+        "epoch": 0,
+        "training_loss_normalized": 0.0035166279412806034,
+        "validation_loss_normalized": 0.001509951427578926,
+        "elapsed_seconds": 1.5406414420000374
+      },
+      {
+        "epoch": 1,
+        "training_loss_normalized": 0.0033252835273742676,
+        "validation_loss_normalized": 0.0014645912451669574,
+        "elapsed_seconds": 2.3402737590000697
+      },
+      {
+        "epoch": 2,
+        "training_loss_normalized": 0.0032218177802860737,
+        "validation_loss_normalized": 0.001421048422344029,
+        "elapsed_seconds": 2.584385752000003
+      },
+      {
+        "epoch": 3,
+        "training_loss_normalized": 0.003141530556604266,
+        "validation_loss_normalized": 0.0014871598687022924,
+        "elapsed_seconds": 2.846664674000067
+      },
+      {
+        "epoch": 4,
+        "training_loss_normalized": 0.0031004620250314474,
+        "validation_loss_normalized": 0.0015148792881518602,
+        "elapsed_seconds": 3.0822834840000723
+      },
+      {
+        "epoch": 5,
+        "training_loss_normalized": 0.0030283923260867596,
+        "validation_loss_normalized": 0.0014808824053034186,
+        "elapsed_seconds": 3.321319122000091
+      },
+      {
+        "epoch": 6,
+        "training_loss_normalized": 0.002943526953458786,
+        "validation_loss_normalized": 0.0015136965084820986,
+        "elapsed_seconds": 3.5455223490000662
+      },
+      {
+        "epoch": 7,
+        "training_loss_normalized": 0.002873747143894434,
+        "validation_loss_normalized": 0.001374298008158803,
+        "elapsed_seconds": 3.769304367000018
+      },
+      {
+        "epoch": 8,
+        "training_loss_normalized": 0.0027993700932711363,
+        "validation_loss_normalized": 0.0013529693242162466,
+        "elapsed_seconds": 3.986200394000093
+      },
+      {
+        "epoch": 9,
+        "training_loss_normalized": 0.002729713683947921,
+        "validation_loss_normalized": 0.0013545956462621689,
+        "elapsed_seconds": 4.218737846000067
+      },
+      {
+        "epoch": 10,
+        "training_loss_normalized": 0.0026615161914378405,
+        "validation_loss_normalized": 0.001253114198334515,
+        "elapsed_seconds": 4.438110185000028
+      },
+      {
+        "epoch": 11,
+        "training_loss_normalized": 0.0025417418219149113,
+        "validation_loss_normalized": 0.0011391511652618647,
+        "elapsed_seconds": 4.677890551000019
+      },
+      {
+        "epoch": 12,
+        "training_loss_normalized": 0.0024309875443577766,
+        "validation_loss_normalized": 0.0011792416917160153,
+        "elapsed_seconds": 4.902847946000065
+      },
+      {
+        "epoch": 13,
+        "training_loss_normalized": 0.00239526922814548,
+        "validation_loss_normalized": 0.0011516063241288066,
+        "elapsed_seconds": 5.118718344000058
+      },
+      {
+        "epoch": 14,
+        "training_loss_normalized": 0.0022128592245280743,
+        "validation_loss_normalized": 0.0010215628426522017,
+        "elapsed_seconds": 5.39355485100009
+      },
+      {
+        "epoch": 15,
+        "training_loss_normalized": 0.0021080838050693274,
+        "validation_loss_normalized": 0.0010460678022354841,
+        "elapsed_seconds": 5.608014180000055
+      },
+      {
+        "epoch": 16,
+        "training_loss_normalized": 0.0019437337759882212,
+        "validation_loss_normalized": 0.001034915796481073,
+        "elapsed_seconds": 5.820899735000012
+      },
+      {
+        "epoch": 17,
+        "training_loss_normalized": 0.0017789879348129034,
+        "validation_loss_normalized": 0.001207198016345501,
+        "elapsed_seconds": 6.041066886000067
+      },
+      {
+        "epoch": 18,
+        "training_loss_normalized": 0.0021010031923651695,
+        "validation_loss_normalized": 0.0012562945485115051,
+        "elapsed_seconds": 6.3148718480000525
+      },
+      {
+        "epoch": 19,
+        "training_loss_normalized": 0.0018973102560266852,
+        "validation_loss_normalized": 0.0009515758720226586,
+        "elapsed_seconds": 6.539414183000076
+      },
+      {
+        "epoch": 20,
+        "training_loss_normalized": 0.001603707205504179,
+        "validation_loss_normalized": 0.0011988070327788591,
+        "elapsed_seconds": 6.7733787560000565
+      },
+      {
+        "epoch": 21,
+        "training_loss_normalized": 0.0014353800797834992,
+        "validation_loss_normalized": 0.0014156128745526075,
+        "elapsed_seconds": 6.996489996000037
+      },
+      {
+        "epoch": 22,
+        "training_loss_normalized": 0.001389768673107028,
+        "validation_loss_normalized": 0.0016892015701159835,
+        "elapsed_seconds": 7.212561815000072
+      },
+      {
+        "epoch": 23,
+        "training_loss_normalized": 0.0012214129092171788,
+        "validation_loss_normalized": 0.0017255643615499139,
+        "elapsed_seconds": 7.442748889000086
+      },
+      {
+        "epoch": 24,
+        "training_loss_normalized": 0.0016582895768806338,
+        "validation_loss_normalized": 0.0027748956345021725,
+        "elapsed_seconds": 7.658753303000026
+      },
+      {
+        "epoch": 25,
+        "training_loss_normalized": 0.001814922783523798,
+        "validation_loss_normalized": 0.0014541450655087829,
+        "elapsed_seconds": 7.879748645000063
+      },
+      {
+        "epoch": 26,
+        "training_loss_normalized": 0.0014497304800897837,
+        "validation_loss_normalized": 0.001500249607488513,
+        "elapsed_seconds": 8.106401434000077
+      },
+      {
+        "epoch": 27,
+        "training_loss_normalized": 0.0012130874674767256,
+        "validation_loss_normalized": 0.0018552446272224188,
+        "elapsed_seconds": 8.323925625000015
+      },
+      {
+        "epoch": 28,
+        "training_loss_normalized": 0.0011176723055541515,
+        "validation_loss_normalized": 0.0014664417831227183,
+        "elapsed_seconds": 8.53886349000004
+      },
+      {
+        "epoch": 29,
+        "training_loss_normalized": 0.0010374924167990685,
+        "validation_loss_normalized": 0.0018639120971783996,
+        "elapsed_seconds": 8.754710982000006
+      },
+      {
+        "epoch": 30,
+        "training_loss_normalized": 0.0009035746334120631,
+        "validation_loss_normalized": 0.0017281953478232026,
+        "elapsed_seconds": 8.978747142000088
+      },
+      {
+        "epoch": 31,
+        "training_loss_normalized": 0.0008080080733634531,
+        "validation_loss_normalized": 0.0018982574110850692,
+        "elapsed_seconds": 9.197448791000056
+      },
+      {
+        "epoch": 32,
+        "training_loss_normalized": 0.0007871427806094289,
+        "validation_loss_normalized": 0.0018417813116684556,
+        "elapsed_seconds": 9.467511827000067
+      },
+      {
+        "epoch": 33,
+        "training_loss_normalized": 0.0007270618225447834,
+        "validation_loss_normalized": 0.001848523155786097,
+        "elapsed_seconds": 9.705753149000088
+      },
+      {
+        "epoch": 34,
+        "training_loss_normalized": 0.0007434098515659571,
+        "validation_loss_normalized": 0.002076571574434638,
+        "elapsed_seconds": 9.954751678000093
+      },
+      {
+        "epoch": 35,
+        "training_loss_normalized": 0.0006546025979332626,
+        "validation_loss_normalized": 0.0017195048276335,
+        "elapsed_seconds": 10.211134012000002
+      },
+      {
+        "epoch": 36,
+        "training_loss_normalized": 0.0006654920871369541,
+        "validation_loss_normalized": 0.0016901211347430944,
+        "elapsed_seconds": 10.462776047000034
+      },
+      {
+        "epoch": 37,
+        "training_loss_normalized": 0.0006083013140596449,
+        "validation_loss_normalized": 0.0019015844445675611,
+        "elapsed_seconds": 10.749646213999995
+      },
+      {
+        "epoch": 38,
+        "training_loss_normalized": 0.0005811146693304181,
+        "validation_loss_normalized": 0.0016961668152362108,
+        "elapsed_seconds": 10.988765356000044
+      },
+      {
+        "epoch": 39,
+        "training_loss_normalized": 0.0005718181491829455,
+        "validation_loss_normalized": 0.001855621812865138,
+        "elapsed_seconds": 11.227545845999998
+      },
+      {
+        "epoch": 40,
+        "training_loss_normalized": 0.0006321838009171188,
+        "validation_loss_normalized": 0.0017175242537632585,
+        "elapsed_seconds": 11.45980698599999
+      },
+      {
+        "epoch": 41,
+        "training_loss_normalized": 0.0006669654394499958,
+        "validation_loss_normalized": 0.001950135687366128,
+        "elapsed_seconds": 11.685678498000016
+      },
+      {
+        "epoch": 42,
+        "training_loss_normalized": 0.0005179797881282866,
+        "validation_loss_normalized": 0.0019738604314625263,
+        "elapsed_seconds": 11.913348369000005
+      },
+      {
+        "epoch": 43,
+        "training_loss_normalized": 0.0005200061132200062,
+        "validation_loss_normalized": 0.001586130470968783,
+        "elapsed_seconds": 12.138368764999996
+      },
+      {
+        "epoch": 44,
+        "training_loss_normalized": 0.0005313571891747415,
+        "validation_loss_normalized": 0.001944733434356749,
+        "elapsed_seconds": 12.360595324000087
+      },
+      {
+        "epoch": 45,
+        "training_loss_normalized": 0.0004627043381333351,
+        "validation_loss_normalized": 0.001753494143486023,
+        "elapsed_seconds": 12.592517862000022
+      },
+      {
+        "epoch": 46,
+        "training_loss_normalized": 0.00044699915451928973,
+        "validation_loss_normalized": 0.002025573281571269,
+        "elapsed_seconds": 12.836348917999999
+      },
+      {
+        "epoch": 47,
+        "training_loss_normalized": 0.00042907724855467677,
+        "validation_loss_normalized": 0.0017971911001950502,
+        "elapsed_seconds": 13.101009952000027
+      },
+      {
+        "epoch": 48,
+        "training_loss_normalized": 0.0004494896566029638,
+        "validation_loss_normalized": 0.0018483666935935616,
+        "elapsed_seconds": 13.349332209000067
+      },
+      {
+        "epoch": 49,
+        "training_loss_normalized": 0.0003979085595346987,
+        "validation_loss_normalized": 0.0019095668103545904,
+        "elapsed_seconds": 13.590201207000064
+      },
+      {
+        "epoch": 50,
+        "training_loss_normalized": 0.00039778961217962205,
+        "validation_loss_normalized": 0.0018143666675314307,
+        "elapsed_seconds": 13.811710779000009
+      },
+      {
+        "epoch": 51,
+        "training_loss_normalized": 0.000478659407235682,
+        "validation_loss_normalized": 0.0019430769607424736,
+        "elapsed_seconds": 14.03192797700001
+      },
+      {
+        "epoch": 52,
+        "training_loss_normalized": 0.0004671300121117383,
+        "validation_loss_normalized": 0.001978817395865917,
+        "elapsed_seconds": 14.266050543000006
+      },
+      {
+        "epoch": 53,
+        "training_loss_normalized": 0.00045230117393657565,
+        "validation_loss_normalized": 0.002091545145958662,
+        "elapsed_seconds": 14.483152308000058
+      },
+      {
+        "epoch": 54,
+        "training_loss_normalized": 0.00045012831105850637,
+        "validation_loss_normalized": 0.0018474329262971878,
+        "elapsed_seconds": 14.708054865000008
+      },
+      {
+        "epoch": 55,
+        "training_loss_normalized": 0.00043756954255513847,
+        "validation_loss_normalized": 0.0017630787333473563,
+        "elapsed_seconds": 14.937363617000074
+      },
+      {
+        "epoch": 56,
+        "training_loss_normalized": 0.0005653704865835607,
+        "validation_loss_normalized": 0.0017744626384228468,
+        "elapsed_seconds": 15.18171962000008
+      },
+      {
+        "epoch": 57,
+        "training_loss_normalized": 0.0005402020760811865,
+        "validation_loss_normalized": 0.00160744390450418,
+        "elapsed_seconds": 15.402502034999998
+      },
+      {
+        "epoch": 58,
+        "training_loss_normalized": 0.0004916356410831213,
+        "validation_loss_normalized": 0.0018324172124266624,
+        "elapsed_seconds": 15.628010299000039
+      },
+      {
+        "epoch": 59,
+        "training_loss_normalized": 0.00036288134288042784,
+        "validation_loss_normalized": 0.001843119040131569,
+        "elapsed_seconds": 15.875670295000077
+      }
+    ],
+    "test_data_used": false,
+    "scope": "Learned correction proposal only. Accuracy and speed require an independent physical-solver benchmark."
+  },
+  "padding": {
+    "theta": "periodic",
+    "r": "zero latent padding",
+    "z": "zero latent padding"
+  },
+  "physical_constraints_enforced_by_cnn": false,
+  "inference_domain_gate": "application responsibility; supplied contracts are checked, not an uncertainty certificate"
+}

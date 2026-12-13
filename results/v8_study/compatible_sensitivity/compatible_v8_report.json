@@ -1,0 +1,412 @@
+{
+ "scope": "Frozen device state (v5 cache); numerical diagnostics, not hardware predictions.",
+ "environment": {
+  "python": "3.13.2",
+  "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+ },
+ "source_hashes_at_start": {
+  "src/hallcyl/open_transport.py": "f982f14a7821874fc5883d85776bacdf8a48d00d3139a870839b6a8798499935",
+  "src/hallcyl/compatible_current.py": "13944e43ea188b3e35cd5f45fe1375aed1a517ec6b9e94b86a3a242d62f0b89c",
+  "scripts/study_boundaries_v7.py": "8a7a8d20d6de13aa4012e1576be26fd7923935d571ed2d1de95657d85528d4db",
+  "scripts/study_compatible_v8.py": "1bd4090df0e3f46ff4a503d2452f47e834dba19b61c5c961298e8d270819e3bb"
+ },
+ "decomposition": [
+  {
+   "grid": [
+    6,
+    16,
+    16
+   ],
+   "method": "legacy",
+   "anode_current_A": 2.5515770398865723,
+   "paired_electron_work_W": 247.10428583943667,
+   "cell_constitutive_work_W": 173.10069057331418,
+   "cell_symmetric_work_W": 172.64258530776624,
+   "cell_hall_pressure_work_W": 0.45810526554790343,
+   "cell_minus_paired_relative": -0.2994832526466519,
+   "face_symmetric_normal_normal_W": 9006.629759473506,
+   "face_symmetric_off_diagonal_W": -8759.557745355742,
+   "face_hall_W": 0.03227172167063941
+  },
+  {
+   "grid": [
+    6,
+    16,
+    16
+   ],
+   "method": "boundary_constrained",
+   "anode_current_A": 2.465574915354342,
+   "paired_electron_work_W": 238.50407338626087,
+   "cell_constitutive_work_W": 114.35794190175031,
+   "cell_symmetric_work_W": 113.87389858638629,
+   "cell_hall_pressure_work_W": 0.48404331536401113,
+   "cell_minus_paired_relative": -0.520519963126391,
+   "face_symmetric_normal_normal_W": 8928.095963497752,
+   "face_symmetric_off_diagonal_W": -8689.669053056605,
+   "face_hall_W": 0.07716294511313393
+  },
+  {
+   "grid": [
+    6,
+    16,
+    16
+   ],
+   "method": "compatible_corner",
+   "anode_current_A": 1.5183605070301058,
+   "paired_electron_work_W": 143.78263255384195,
+   "cell_constitutive_work_W": 131.0061820197244,
+   "cell_symmetric_work_W": 130.15753912722255,
+   "cell_hall_pressure_work_W": 0.8486428925019107,
+   "cell_minus_paired_relative": -0.08885948398067602,
+   "compatible_work_audit": {
+    "compatible_corner_work_W": 5.5940731881923185,
+    "compatible_compact_face_work_W": 117.61982020727166,
+    "stabilization_work_W": 20.128434755691664,
+    "compatible_constitutive_work_W": 143.34232815115564,
+    "radial_wall_corner_work_W": -0.44030440268669047,
+    "terminal_corner_tangential_work_W": -1.1297182947958902e-15,
+    "boundary_corner_work_W": -0.4403044026867265,
+    "paired_active_face_electron_work_W": 143.78263255384198,
+    "compatible_identity_residual_W": 3.8952174818973617e-13,
+    "corner_hall_EE_work_W": 1.161207540696117e-15,
+    "corner_min_EsymE_W_m3": 2.593825199912918
+   }
+  },
+  {
+   "grid": [
+    9,
+    24,
+    24
+   ],
+   "method": "legacy",
+   "anode_current_A": 2.0404481706318522,
+   "paired_electron_work_W": 195.99139891400014,
+   "cell_constitutive_work_W": 144.072040342314,
+   "cell_symmetric_work_W": 143.39088393845273,
+   "cell_hall_pressure_work_W": 0.6811564038612735,
+   "cell_minus_paired_relative": -0.2649063114982308,
+   "face_symmetric_normal_normal_W": 9683.599540382165,
+   "face_symmetric_off_diagonal_W": -9488.002637004482,
+   "face_hall_W": 0.39449553631750867
+  },
+  {
+   "grid": [
+    9,
+    24,
+    24
+   ],
+   "method": "boundary_constrained",
+   "anode_current_A": 2.0528286620029452,
+   "paired_electron_work_W": 197.22944805118783,
+   "cell_constitutive_work_W": 120.25962776662502,
+   "cell_symmetric_work_W": 119.57788061197542,
+   "cell_hall_pressure_work_W": 0.6817471546495979,
+   "cell_minus_paired_relative": -0.39025521312915956,
+   "face_symmetric_normal_normal_W": 9629.689909876608,
+   "face_symmetric_off_diagonal_W": -9432.889060563804,
+   "face_hall_W": 0.42859873838435014
+  },
+  {
+   "grid": [
+    9,
+    24,
+    24
+   ],
+   "method": "compatible_corner",
+   "anode_current_A": 1.4952306354441167,
+   "paired_electron_work_W": 141.4696453911581,
+   "cell_constitutive_work_W": 128.52753017373445,
+   "cell_symmetric_work_W": 127.59891508594227,
+   "cell_hall_pressure_work_W": 0.9286150877921412,
+   "cell_minus_paired_relative": -0.09148333680797187,
+   "compatible_work_audit": {
+    "compatible_corner_work_W": 4.601594375747329,
+    "compatible_compact_face_work_W": 123.31018199395726,
+    "stabilization_work_W": 13.234606252216443,
+    "compatible_constitutive_work_W": 141.14638262192102,
+    "radial_wall_corner_work_W": -0.32326276923695624,
+    "terminal_corner_tangential_work_W": -2.712921973597422e-15,
+    "boundary_corner_work_W": -0.3232627692369832,
+    "paired_active_face_electron_work_W": 141.4696453911581,
+    "compatible_identity_residual_W": -1.0652589921278377e-13,
+    "corner_hall_EE_work_W": 6.21469329923652e-16,
+    "corner_min_EsymE_W_m3": 0.21114036771829087
+   }
+  },
+  {
+   "grid": [
+    12,
+    32,
+    32
+   ],
+   "method": "legacy",
+   "anode_current_A": 1.849106036625466,
+   "paired_electron_work_W": 176.85718551337874,
+   "cell_constitutive_work_W": 137.9833929404648,
+   "cell_symmetric_work_W": 137.1743894225969,
+   "cell_hall_pressure_work_W": 0.8090035178679088,
+   "cell_minus_paired_relative": -0.21980329755939293,
+   "face_symmetric_normal_normal_W": 10290.69624535547,
+   "face_symmetric_off_diagonal_W": -10114.452128773437,
+   "face_hall_W": 0.6130689313456807
+  },
+  {
+   "grid": [
+    12,
+    32,
+    32
+   ],
+   "method": "boundary_constrained",
+   "anode_current_A": 1.8950921477142844,
+   "paired_electron_work_W": 181.45579662228909,
+   "cell_constitutive_work_W": 124.13371971578246,
+   "cell_symmetric_work_W": 123.3431823936894,
+   "cell_hall_pressure_work_W": 0.7905373220930623,
+   "cell_minus_paired_relative": -0.3159010512396355,
+   "face_symmetric_normal_normal_W": 10152.153927485462,
+   "face_symmetric_off_diagonal_W": -9971.323996641697,
+   "face_hall_W": 0.6258657785252555
+  },
+  {
+   "grid": [
+    12,
+    32,
+    32
+   ],
+   "method": "compatible_corner",
+   "anode_current_A": 1.478485368595534,
+   "paired_electron_work_W": 139.79511869710387,
+   "cell_constitutive_work_W": 129.4780032474694,
+   "cell_symmetric_work_W": 128.52318852991488,
+   "cell_hall_pressure_work_W": 0.954814717554475,
+   "cell_minus_paired_relative": -0.07380168596579348,
+   "compatible_work_audit": {
+    "compatible_corner_work_W": 4.253369225359898,
+    "compatible_compact_face_work_W": 125.814677030332,
+    "stabilization_work_W": 9.469125599582359,
+    "compatible_constitutive_work_W": 139.53717185527427,
+    "radial_wall_corner_work_W": -0.25794684182931793,
+    "terminal_corner_tangential_work_W": 7.070750748780826e-16,
+    "boundary_corner_work_W": -0.25794684182931155,
+    "paired_active_face_electron_work_W": 139.7951186971039,
+    "compatible_identity_residual_W": -3.2424063434177697e-13,
+    "corner_hall_EE_work_W": -3.8809622261119983e-16,
+    "corner_min_EsymE_W_m3": 0.006572162657313478
+   }
+  }
+ ],
+ "sensitivity": [
+  {
+   "grid": [
+    6,
+    16,
+    16
+   ],
+   "options": {
+    "stabilization": 0.25
+   },
+   "anode_current_A": 1.4241575794177863,
+   "paired_electron_work_W": 134.36233979276523,
+   "cell_constitutive_work_W": 132.09423001064175,
+   "cell_minus_paired_relative": -0.016880546927224627,
+   "stabilization_work_W": 12.101205094770961,
+   "boundary_corner_work_W": -0.5250968643935615,
+   "identity_residual_W": -1.4133139103478243e-13
+  },
+  {
+   "grid": [
+    6,
+    16,
+    16
+   ],
+   "options": {
+    "stabilization": 1.0
+   },
+   "anode_current_A": 1.5183605070301058,
+   "paired_electron_work_W": 143.78263255384195,
+   "cell_constitutive_work_W": 131.00618201972438,
+   "cell_minus_paired_relative": -0.08885948398067621,
+   "stabilization_work_W": 20.128434755691664,
+   "boundary_corner_work_W": -0.4403044026867265,
+   "identity_residual_W": 3.8952174818973617e-13
+  },
+  {
+   "grid": [
+    6,
+    16,
+    16
+   ],
+   "options": {
+    "stabilization": 4.0
+   },
+   "anode_current_A": 1.6165981587243834,
+   "paired_electron_work_W": 153.60639772348978,
+   "cell_constitutive_work_W": 129.59642443224084,
+   "cell_minus_paired_relative": -0.1563084197473976,
+   "stabilization_work_W": 28.4490288638088,
+   "boundary_corner_work_W": -0.3719773978207289,
+   "identity_residual_W": 1.3077317007059719e-12
+  },
+  {
+   "grid": [
+    6,
+    16,
+    16
+   ],
+   "options": {
+    "terminal_tangential": "zero"
+   },
+   "anode_current_A": 1.5704477038618103,
+   "paired_electron_work_W": 148.99135223723823,
+   "cell_constitutive_work_W": 137.01943225219375,
+   "cell_minus_paired_relative": -0.08035311986417606,
+   "stabilization_work_W": 28.60730297494326,
+   "boundary_corner_work_W": 18.02192545542289,
+   "identity_residual_W": 2.8421709430404007e-13
+  },
+  {
+   "grid": [
+    9,
+    24,
+    24
+   ],
+   "options": {
+    "stabilization": 0.25
+   },
+   "anode_current_A": 1.4292691353012974,
+   "paired_electron_work_W": 134.87349537934,
+   "cell_constitutive_work_W": 127.75497145303547,
+   "cell_minus_paired_relative": -0.05277926479389629,
+   "stabilization_work_W": 7.879374166790649,
+   "boundary_corner_work_W": -0.3730715710237929,
+   "identity_residual_W": 1.2062573162552326e-13
+  },
+  {
+   "grid": [
+    9,
+    24,
+    24
+   ],
+   "options": {
+    "stabilization": 1.0
+   },
+   "anode_current_A": 1.4952306354441167,
+   "paired_electron_work_W": 141.4696453911581,
+   "cell_constitutive_work_W": 128.52753017373445,
+   "cell_minus_paired_relative": -0.09148333680797187,
+   "stabilization_work_W": 13.234606252216443,
+   "boundary_corner_work_W": -0.3232627692369832,
+   "identity_residual_W": -1.0652589921278377e-13
+  },
+  {
+   "grid": [
+    9,
+    24,
+    24
+   ],
+   "options": {
+    "stabilization": 4.0
+   },
+   "anode_current_A": 1.5904181666492494,
+   "paired_electron_work_W": 150.9883985107355,
+   "cell_constitutive_work_W": 128.92586108063807,
+   "cell_minus_paired_relative": -0.14612074601565328,
+   "stabilization_work_W": 21.321193626165865,
+   "boundary_corner_work_W": -0.2796182804700745,
+   "identity_residual_W": 2.372824159380116e-12
+  },
+  {
+   "grid": [
+    9,
+    24,
+    24
+   ],
+   "options": {
+    "terminal_tangential": "zero"
+   },
+   "anode_current_A": 1.5264658379995253,
+   "paired_electron_work_W": 144.59316564877668,
+   "cell_constitutive_work_W": 132.94156316890576,
+   "cell_minus_paired_relative": -0.08058197237463618,
+   "stabilization_work_W": 17.484992410977444,
+   "boundary_corner_work_W": 11.237063920578663,
+   "identity_residual_W": 2.842170943040401e-14
+  },
+  {
+   "grid": [
+    12,
+    32,
+    32
+   ],
+   "options": {
+    "stabilization": 0.25
+   },
+   "anode_current_A": 1.430093883638063,
+   "paired_electron_work_W": 134.95597020872935,
+   "cell_constitutive_work_W": 128.5847162806595,
+   "cell_minus_paired_relative": -0.0472098708802268,
+   "stabilization_work_W": 5.687944716145315,
+   "boundary_corner_work_W": -0.2924098037273693,
+   "identity_residual_W": -3.0991875732411245e-13
+  },
+  {
+   "grid": [
+    12,
+    32,
+    32
+   ],
+   "options": {
+    "stabilization": 1.0
+   },
+   "anode_current_A": 1.478485368595534,
+   "paired_electron_work_W": 139.79511869710387,
+   "cell_constitutive_work_W": 129.47800324746936,
+   "cell_minus_paired_relative": -0.07380168596579369,
+   "stabilization_work_W": 9.469125599582359,
+   "boundary_corner_work_W": -0.25794684182931155,
+   "identity_residual_W": -3.2424063434177697e-13
+  },
+  {
+   "grid": [
+    12,
+    32,
+    32
+   ],
+   "options": {
+    "stabilization": 4.0
+   },
+   "anode_current_A": 1.5522770320985046,
+   "paired_electron_work_W": 147.17428501145264,
+   "cell_constitutive_work_W": 130.3570541211656,
+   "cell_minus_paired_relative": -0.1142674543244996,
+   "stabilization_work_W": 15.514107556663866,
+   "boundary_corner_work_W": -0.2268085704083554,
+   "identity_residual_W": -1.0602629885170245e-14
+  },
+  {
+   "grid": [
+    12,
+    32,
+    32
+   ],
+   "options": {
+    "terminal_tangential": "zero"
+   },
+   "anode_current_A": 1.5005253705451458,
+   "paired_electron_work_W": 141.99911889502383,
+   "cell_constitutive_work_W": 132.9674737042978,
+   "cell_minus_paired_relative": -0.06360352980361021,
+   "stabilization_work_W": 12.15850608608027,
+   "boundary_corner_work_W": 8.18586141998982,
+   "identity_residual_W": -9.947598300641403e-14
+  }
+ ],
+ "source_hashes_at_end": {
+  "src/hallcyl/open_transport.py": "f982f14a7821874fc5883d85776bacdf8a48d00d3139a870839b6a8798499935",
+  "src/hallcyl/compatible_current.py": "13944e43ea188b3e35cd5f45fe1375aed1a517ec6b9e94b86a3a242d62f0b89c",
+  "scripts/study_boundaries_v7.py": "8a7a8d20d6de13aa4012e1576be26fd7923935d571ed2d1de95657d85528d4db",
+  "scripts/study_compatible_v8.py": "1bd4090df0e3f46ff4a503d2452f47e834dba19b61c5c961298e8d270819e3bb"
+ },
+ "sources_changed": [],
+ "elapsed_s": 52.422202458023094
+}
