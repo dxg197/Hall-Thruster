@@ -26,7 +26,7 @@ from .thermal_mesh import CylindricalWallMesh,ThermalMaterial,WallThermalModel
 from .hardware import (PlenumModel,PlenumState,DischargeSupply,SupplyState,
     CathodeModel,CathodeState)
 from .surfaces import SurfaceModel,SurfaceState,Smith2015HBNYield
-from .boundary_energy import floating_wall_coefficients
+from .boundary_energy import floating_wall_coefficients,bohm_ion_current
 from .electron_boundaries import ElectronEnergyBoundaries,ElectronTerminalBoundary
 from .current_graph import ConservativeCurrentGraph
 from .cnn_solver import CurrentSolveController,CurrentSolveOptions
@@ -65,6 +65,11 @@ class DeviceConfig:
     minimum_collision_frequency_s_1:float=1e5
     secondary_yield:float=.2
     secondary_temperature_eV:float=2.
+    # Floating-wall sheath drop: 'time_averaged' uses an exponentially averaged,
+    # Bohm-normalized wall ion flux (initialized at the Bohm value); 'per_step'
+    # is the v0.7 per-step macro-ion shot current (dt and weight dependent).
+    wall_sheath_current:str='time_averaged'
+    wall_sheath_averaging_time_s:float=1e-7
     coil_initial_current_A:float=2.
     coil_turns:int=200
     coil_radius_m:float=.04
@@ -129,6 +134,10 @@ class DeviceConfig:
             if not np.isfinite(getattr(self,name)) or getattr(self,name)<=0:raise ValueError(f'Invalid {name}')
         if not 0<=self.angular_modulation<1 or not 0<=self.secondary_yield<.95:
             raise ValueError('Invalid injection modulation or classical-sheath yield')
+        if self.wall_sheath_current not in ('time_averaged','per_step'):
+            raise ValueError("wall_sheath_current must be 'time_averaged' or 'per_step'")
+        if not np.isfinite(self.wall_sheath_averaging_time_s) or self.wall_sheath_averaging_time_s<=0:
+            raise ValueError('Invalid wall_sheath_averaging_time_s')
         if self.require_calibrated:
             raise ValueError('Generic device geometry, core, thermal, supply and surface inputs are uncalibrated; load characterized device data before prediction mode')
         if self.core_enabled and not 1<self.core_relative_permeability<=1000:raise ValueError('Invalid synthetic core permeability')
@@ -537,8 +546,13 @@ def run_device(config,*,progress=None):
             'supply_coupling_iterations':0,'supply_coupling_voltage_error_V':0.,
             'partial_ionization_events':0,'ionization_event_probability':0.,
             'wall_energy_iterations':0,'wall_energy_temperature_error_eV':0.,
+            'wall_sheath_log_ratio_min':float('inf'),'wall_sheath_log_ratio_max':0.,
+            'wall_sheath_flux_factor_max':0.,
             'max_temperature_eV':float(Te.max())}
-    records=[];impact_records=[];refresh_times=[];last_thermal_step=0
+    # Time-averaged wall ion flux in units of the local Bohm current, per wall cell.
+    wall_flux_factor=[np.ones((m.ntheta,m.nz)) for _ in range(2)]
+    wall_flux_weight=1-np.exp(-dt/cfg.wall_sheath_averaging_time_s)
+    records=[];impact_records=[];refresh_times=[];last_thermal_step=0;last_cex_step=0
     def record(step):
         state={ 'step':step,'time_s':step*dt,'computational_particles':len(particles),
             'neutral_atoms':float(np.sum(moment['neutral_atoms_cells'])),'ion_atoms':float(np.sum(moment['ion_atoms_cells'])),
@@ -587,8 +601,11 @@ def run_device(config,*,progress=None):
         moment=particles.moments(m)
         ne=np.maximum(moment['n_ion_m3'],cfg.electron_density_conditioning_floor_m3)
         maxima['density_floor_cells']=max(maxima['density_floor_cells'],int(np.sum(moment['n_ion_m3']<cfg.electron_density_conditioning_floor_m3)))
-        if step%cfg.cex_every==0:
-            particles,cex=charge_exchange(particles,m,cfg.cex_every*dt,rng,outside=cfg.cex_range_policy)
+        # CEX is subcycled over the steps since the previous CEX update; the
+        # final step closes a trailing partial interval (v0.7 skipped it).
+        if step%cfg.cex_every==0 or step==cfg.steps:
+            particles,cex=charge_exchange(particles,m,(step-last_cex_step)*dt,rng,outside=cfg.cex_range_policy)
+            last_cex_step=step
             maxima['cex_range_extension_queries']+=cex['range_extension_queries']
         # Reaction threshold energy becomes explicit ion internal energy.
         target_weight=cfg.initial_ion_density_m3*m.volumes_m3/cfg.ion_particles_per_cell
@@ -638,20 +655,29 @@ def run_device(config,*,progress=None):
         # Iterate the logarithmic sheath drop at accepted electron temperature.
         # The bulk conductivity/heat-conductivity state is still lagged in this
         # partitioned first-order driver; only the wall closure iterates here.
-        # KNOWN LIMITATION (2026-12-13 review): this is the per-step macro-ion shot current (charge/dt), so the
-        # logarithmic sheath drop depends on dt and particle weight, and refining dt can exceed the classical
-        # sheath capacity and abort.  A time-averaged current needs a matching redesign of the per-step ion
-        # sheath-work/electron-loss pairing in boundary_energy/surfaces; not changed here.
+        # The exchanged energy pairs with this step's actual wall ions (charge/dt),
+        # so sheath work reaches the material only where ions arrived. In the
+        # default 'time_averaged' mode the logarithmic drop is set by the
+        # exponentially averaged ion flux, normalized by the local Bohm current
+        # so density/temperature changes act immediately and only macro-ion shot
+        # noise is averaged (time constant wall_sheath_averaging_time_s). The
+        # v0.7 'per_step' mode used the shot current for the drop as well, which
+        # made it dt dependent and aborted under dt refinement.
         ir=ion_face['r']
         predicted=Te.copy()
         for wall_iteration in range(1,21):
-            coefficient=np.zeros(f.nfaces);constant=np.zeros(f.nfaces);wall_closures=[]
+            coefficient=np.zeros(f.nfaces);constant=np.zeros(f.nfaces);wall_closures=[];trial_factor=[]
             for wall in range(2):
                 index=0 if wall==0 else -1
                 ion_I=np.maximum(-ir[index] if wall==0 else ir[index],0.)
+                drive=None
+                if cfg.wall_sheath_current=='time_averaged':
+                    bohm=bohm_ion_current(ne[index],predicted[index],surface_models[wall].area_m2,XENON_MASS_KG-ME)
+                    factor=(1-wall_flux_weight)*wall_flux_factor[wall]+wall_flux_weight*ion_I/bohm
+                    trial_factor.append(factor);drive=factor*bohm
                 boundary=floating_wall_coefficients(ion_I,ne[index],predicted[index],
                     surface_models[wall].area_m2,secondary_yield=cfg.secondary_yield,
-                    secondary_temperature_eV=cfg.secondary_temperature_eV)
+                    secondary_temperature_eV=cfg.secondary_temperature_eV,sheath_current_A=drive)
                 wall_closures.append(boundary)
                 radial_c=np.zeros(f.shapes['r']);radial_b=np.zeros_like(radial_c)
                 radial_c[index]=boundary.coefficient_W_eV;radial_b[index]=boundary.constant_W
@@ -664,6 +690,15 @@ def run_device(config,*,progress=None):
             predicted=energy.temperature_eV
         else:raise RuntimeError('Floating-wall energy iteration did not converge; reduce timestep')
         maxima['wall_energy_iterations']=max(maxima['wall_energy_iterations'],wall_iteration)
+        if trial_factor:wall_flux_factor=trial_factor
+        for wall in range(2):
+            closure_active=wall_closures[wall].active
+            if np.any(closure_active):
+                logs=wall_closures[wall].log_current_ratio[closure_active]
+                maxima['wall_sheath_log_ratio_min']=min(maxima['wall_sheath_log_ratio_min'],float(logs.min()))
+                maxima['wall_sheath_log_ratio_max']=max(maxima['wall_sheath_log_ratio_max'],float(logs.max()))
+            if trial_factor:
+                maxima['wall_sheath_flux_factor_max']=max(maxima['wall_sheath_flux_factor_max'],float(wall_flux_factor[wall].max()))
         maxima['wall_energy_temperature_error_eV']=max(maxima['wall_energy_temperature_error_eV'],wall_error)
         U=energy.energy_J_cells;Te=energy.temperature_eV
         if Te.max()>100:raise RuntimeError('Electron temperature exceeds packaged reaction-data range; supply additional data or resolve the operating point')
@@ -774,6 +809,7 @@ def run_device(config,*,progress=None):
         totals['wall_heat_J']+totals['wall_erosion_energy_J']+totals['excitation_loss_J']-
         totals['injected_kinetic_J']-totals['terminal_work_J'])
     ion_work_defect=totals['particle_field_work_J']-totals['ion_face_work_J']
+    if not np.isfinite(maxima['wall_sheath_log_ratio_min']):maxima['wall_sheath_log_ratio_min']=None
     metadata={'version':'0.7.0','config':asdict(cfg),'coordinate_system':'native cylindrical r theta z',
         'axisymmetric':False,'full_Maxwell':False,'hybrid_quasineutral_electron_fluid':True,
         'moving_xenon_neutrals_and_ions':True,'reaction_source':rates.metadata.get('provenance',rates.metadata.get('source','see packaged table')),

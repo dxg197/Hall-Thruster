@@ -25,7 +25,8 @@ class AssembledCurrentTests(unittest.TestCase):
     def test_direct_matches_saved_v5_field_and_face_currents_to_roundoff(self):
         path=Path(__file__).resolve().parents[1]/'sample_results/v5_numerics/initial_current_spatial/plasma_3x8x8.npz'
         with np.load(path) as saved:
-            m=CylindricalMesh(3,8,8,.03,.05,.03);solver=HybridElectronCurrent(m)
+            # The archived v0.5 field used the v0.7 rigid theta rotation, kept as an explicit option.
+            m=CylindricalMesh(3,8,8,.03,.05,.03);solver=HybridElectronCurrent(m,theta_basis='rotated_v7')
             ji=np.zeros(m.shape+(3,));ji[...,2]=QE*saved['ni_m3']*1000.
             system=solver.assemble(saved['ni_m3'],saved['Te_eV'],saved['nu_s_1'],
                 saved['magnetic_rtheta_z_T'],ji,100.)

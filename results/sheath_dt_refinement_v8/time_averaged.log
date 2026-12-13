@@ -1,0 +1,4 @@
+time_averaged dt 1e-09 OK impacts 4 wall_heat_J 5.2439e-08 e_radial_out_J 4.1753e-08 logratio [4.809423725693012, 5.151] kmax 2.1 Te_max 9.667 thrust_mN 9.2095 wall_exch_resid 1.1580528575742387e-23 surf_resid -1.6543612251060553e-24 16s
+time_averaged dt 5e-10 OK impacts 4 wall_heat_J 5.2096e-08 e_radial_out_J 4.1409e-08 logratio [4.805572546873343, 5.145] kmax 2.11 Te_max 9.714 thrust_mN 9.4555 wall_exch_resid 7.444625512977249e-24 surf_resid -2.481541837659083e-24 20s
+time_averaged dt 2.5e-10 OK impacts 4 wall_heat_J 5.1743e-08 e_radial_out_J 4.1056e-08 logratio [4.801759812785515, 5.151] kmax 2.11 Te_max 9.738 thrust_mN 9.3843 wall_exch_resid 7.444625512977249e-24 surf_resid -2.481541837659083e-24 32s
+time_averaged dt 1.25e-10 OK impacts 4 wall_heat_J 5.1643e-08 e_radial_out_J 4.0955e-08 logratio [4.799565900268906, 5.135] kmax 2.12 Te_max 9.788 thrust_mN 9.3506 wall_exch_resid 1.6543612251060553e-24 surf_resid 1.6543612251060553e-24 50s

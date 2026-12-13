@@ -59,8 +59,20 @@ class FloatingWallCoefficients:
             incoming,outgoing,material,float(np.sum(fluid-material)))
 
 
+BOHM_EDGE_DENSITY_FACTOR = float(np.exp(-.5))
+
+
+def bohm_ion_current(electron_density_m3, electron_temperature_eV, area_m2, ion_mass_kg):
+    """Cold-ion Bohm current e*n*exp(-1/2)*sqrt(e*Te/m_i)*A at a sheath edge."""
+    ne,te,area=np.broadcast_arrays(*[np.asarray(x,float) for x in (electron_density_m3,electron_temperature_eV,area_m2)])
+    if np.any(~np.isfinite(ne)) or np.any(ne<=0) or np.any(~np.isfinite(te)) or np.any(te<=0) or np.any(area<=0) or not ion_mass_kg>0:
+        raise ValueError('Invalid Bohm-current density, temperature, area or ion mass')
+    return QE*ne*BOHM_EDGE_DENSITY_FACTOR*np.sqrt(QE*te/ion_mass_kg)*area
+
+
 def floating_wall_coefficients(ion_current_A,electron_density_m3,electron_temperature_eV,
-                               area_m2,*,secondary_yield=0.,secondary_temperature_eV=2.):
+                               area_m2,*,secondary_yield=0.,secondary_temperature_eV=2.,
+                               sheath_current_A=None):
     """Coefficients for outward wall heat P = a*Te_new+b, with frozen log ratio.
 
     Positive ion current enters the material. The current balance is
@@ -73,6 +85,13 @@ def floating_wall_coefficients(ion_current_A,electron_density_m3,electron_temper
                               -2*gamma*T_secondary/(1-gamma)].
     This includes precisely the ion sheath work that SurfaceModel must add
     only when it is unresolved in the particle trajectory.
+
+    ``sheath_current_A`` (default: ``ion_current_A``) is the current that sets
+    the drop DeltaV = Te*ln((1-gamma)*I_sat/I_sheath). Passing a time-averaged
+    physical estimate removes macro-particle shot noise from DeltaV while the
+    exchanged energy still pairs with the ions that actually reached the wall
+    (``ion_current_A``), so the material ledger receives sheath work only in
+    cells with incident ions. It must be positive wherever ion current is.
     """
     inputs=np.broadcast_arrays(*[np.asarray(x,float) for x in (ion_current_A,
         electron_density_m3,electron_temperature_eV,area_m2,secondary_yield,secondary_temperature_eV)])
@@ -81,9 +100,15 @@ def floating_wall_coefficients(ion_current_A,electron_density_m3,electron_temper
         raise ValueError('Invalid floating-wall current, density, temperature or area')
     if np.any(gamma<0) or np.any(gamma>=1):
         raise ValueError('Classical floating closure needs 0<=gamma<1; SCL/inverse model required otherwise')
+    if sheath_current_A is None:
+        drive=ii
+    else:
+        drive=np.broadcast_to(np.asarray(sheath_current_A,float),ii.shape).copy()
+        if np.any(~np.isfinite(drive)) or np.any(drive<0) or np.any((ii>0)&(drive<=0)):
+            raise ValueError('Sheath-drive current must be finite, nonnegative and positive where ions arrive')
     saturation=QE*ne*area*np.sqrt(QE*te/(2*np.pi*ME))
     active=ii>0
-    ratio=np.divide((1-gamma)*saturation,ii,out=np.ones_like(ii),where=active)
+    ratio=np.divide((1-gamma)*saturation,drive,out=np.ones_like(ii),where=active)
     if np.any(active&(ratio<=1)):
         raise ValueError('Ion-current estimate exceeds classical retarding-sheath capacity; inspect sampling or use a dynamic/sheath-resolved boundary')
     logratio=np.log(ratio)

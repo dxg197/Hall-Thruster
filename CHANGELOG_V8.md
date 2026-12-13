@@ -183,17 +183,59 @@ ML/GUI/CLI/scripts. Every fix below was reproduced first and has a regression te
     separated.
   - Terminal-current ratios in the closure study are floored at 1e-10.
 
-**Known limitations found but not changed**
-- **Wall-sheath closure:** it uses the per-step macro-ion shot current, so the sheath drop depends on dt
-  and particle weight, and refining dt to 2.5e-10 s aborts.
-  - A time-averaged current needs a redesign of the per-step ion-sheath-work/electron-loss pairing. A
-    quick averaging attempt broke that ledger and was reverted.
-- **Default `legacy` θ-face rotation:** averaging rotated neighbours shrinks B_r and B_θ by cos(Δθ/2),
-  which is 8% at nθ = 8. Left unchanged so the v7 default stays bit-identical; use `compatible_corner`.
-- **Material magnetics:** `source_face_B_T` must be face averages. Pointwise 1/r samples are amplified by
-  μr in iron.
-- **Particle Bz gather:** it uses the mapped Whitney-face form, which is exactly divergence-free but does
-  not reproduce a uniform Bz off the cell centre.
+**Known limitations found but not changed:** see the next section; the sheath, θ-face and Bz items
+were fixed afterwards. Still open: `source_face_B_T` in material magnetics must be face averages
+(pointwise 1/r samples are amplified by μr in iron).
+
+## Wall-sheath redesign and remaining review fixes (2026-12-13)
+
+**Wall sheath (default device dynamics change).**
+- The floating-wall sheath drop ΔV = Te·ln((1−γ)I_sat/I) used the per-step macro-ion shot current.
+  On the standard case single hits looked like ~100× the Bohm flux, giving ΔV ≈ 0.8–1.4 Te. ΔV fell
+  as dt was refined and the run aborted at dt = 2.5e-10 s.
+- New default `wall_sheath_current='time_averaged'`: ΔV uses an exponentially averaged wall ion flux
+  per wall cell, measured in units of the local Bohm current e·n·e^(−1/2)·√(eTe/m_i)·A. It starts
+  at 1, so at start-up ΔV is the classical floating drop (5.55 Te for Xe at γ = 0.2). Time constant
+  `wall_sheath_averaging_time_s` = 100 ns (fixed in physical time, so it does not change with dt).
+- The energy pairing is unchanged and exact: the fluid debit, the ion sheath work and the material
+  heat all use the ions that actually reached the wall this step, so sheath work lands only in cells
+  with incident ions. `floating_wall_coefficients(..., sheath_current_A=...)` separates the drop
+  driver from the exchanged current; the default (`None`) is bit-identical to v0.7.
+- `wall_sheath_current='per_step'` reproduces v0.7. New maxima: `wall_sheath_log_ratio_min/max`,
+  `wall_sheath_flux_factor_max`. The GUI device form exposes both settings.
+
+| dt (s) | wall heat, time-averaged (J) | ΔV/Te | v0.7 per-step |
+|---|---|---|---|
+| 1e-9 | 5.244e-8 | 4.81–5.15 | ΔV/Te 0.79–1.44 |
+| 5e-10 | 5.210e-8 | 4.81–5.15 | ΔV/Te 0.11–0.74 |
+| 2.5e-10 | 5.174e-8 | 4.80–5.15 | aborts (sheath capacity) |
+| 1.25e-10 | 5.164e-8 | 4.80–5.14 | aborts |
+
+(boundary_current_v7 config, 16 ns, magnetic refresh off; only 4 wall ion macro-impacts, so this checks
+dt consistency, not particle-count convergence.) Standard 16-step run: thrust 9.2072 mN (9.2074 per-step),
+device reactions 9.1721 mN, wall heat 5.23e-8 J vs 3.14e-8 J per-step (+67%), Te_max 9.650 eV.
+
+**θ-face interpolation in `legacy` and `boundary_constrained` (default operator changes).**
+- Rigid rotation of neighbouring cell vectors shrank B_r, B_θ (and other vectors) on θ-faces by
+  cos(Δθ/2). Both schemes now interpolate native cylindrical components, as `compatible_corner` does.
+- The azimuthal Hall face current for an axisymmetric radial B over the exact value was 1.981 / 1.410 /
+  1.082 at nθ = 3 / 4 / 8; it is now 1.0000 at every nθ (both schemes).
+- Operator versions: `cylindrical_hall_current_v5_discretization_v2_componentwise_theta` and
+  `cylindrical_hall_current_v7_boundary_constrained_v2_componentwise_theta`. Earlier study results
+  used v1.
+- `HybridElectronCurrent(..., theta_basis='rotated_v7')` reproduces the v1 operators (and their version
+  strings) for archived results; the saved v0.5 field regression test uses it.
+
+**Smaller fixes.**
+- `gather_magnetic_field`: B_z is divided by the annular face measure r_c·dr·dθ, so a uniform B_z is
+  exact off the cell centre (was ±dr/2r, e.g. 0.248 for 0.3 T). Cell-centre gathers are unchanged; only
+  the em-run branch uses it. B_θ remains the cell-average form.
+- B-H tables must have dB/dH ≥ μ0 on every segment (node checks alone accepted 0.088 μ0).
+- Supply voltage solve: brentq is limited by its 4ε relative tolerance, not xtol = 1e-12 V.
+- CEX runs on a trailing partial interval with that interval's dt (runs with steps not divisible by
+  `cex_every` skipped the last CEX update).
+- Not changed: the np.gradient pressure diagnostic. Its end cells use the same one-sided difference as
+  a linearly extrapolated face pressure, so it already telescopes.
 
 ## Unchanged by design
 - The defaults stay `legacy` with a direct solve.
@@ -205,5 +247,7 @@ ML/GUI/CLI/scripts. Every fix below was reproduced first and has a regression te
 
 ## Verification after the change
 - 292 tests passed, 0 skipped. See `results/m1_verification_v8`.
+- After the wall-sheath redesign and remaining fixes: 301 tests passed, 0 skipped. See
+  `results/m1_verification_v8b`; sheath dt-refinement logs are in `results/sheath_dt_refinement_v8`.
 - 93/93 study solves were accepted, and source hashes were unchanged during the studies.
 - The coupled 16-step `compatible_corner` device run passed. See `results/v8_coupled`.

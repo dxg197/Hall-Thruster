@@ -388,7 +388,14 @@ deposit_trajectory_current = build_trajectory_coupling
 
 
 def gather_magnetic_field(dec: CylindricalDEC, magnetic_face_Wb, positions_rtheta_z):
-    """Lowest-order mapped Whitney-face physical B at native particle positions."""
+    """Lowest-order mapped Whitney-face physical B at native particle positions.
+
+    B_r and B_theta divide face flux by the exact face measure at the particle
+    radius (r dtheta dz and dr dz), so B_r = c/r is exact.  B_z divides by the
+    cell's annular z-face area r_c dr dtheta, the measure the flux was formed
+    with; dividing by the particle radius (v0.7) gave a +-dr/(2r) sawtooth for a
+    uniform B_z off the cell centre.  Cell-centre gathers are unchanged.
+    """
     magnetic = _vector(magnetic_face_Wb, dec.n_faces, "magnetic_face_Wb")
     positions = _positions(dec, positions_rtheta_z)
     coordinate = _computational_positions(dec, positions)
@@ -407,5 +414,5 @@ def gather_magnetic_field(dec: CylindricalDEC, magnetic_face_Wb, positions_rthet
             result[:, axis] += magnetic[face]*(fraction[:, axis] if offset else 1-fraction[:, axis])
     result[:, 0] /= positions[:, 0]*mesh.dtheta_rad*mesh.dz_m
     result[:, 1] /= mesh.dr_m*mesh.dz_m
-    result[:, 2] /= positions[:, 0]*mesh.dr_m*mesh.dtheta_rad
+    result[:, 2] /= mesh.r_centers_m[base[:, 0]]*mesh.dr_m*mesh.dtheta_rad
     return result

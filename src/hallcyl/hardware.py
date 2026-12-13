@@ -223,7 +223,7 @@ class DischargeSupply:
         if low>1e-12*max(self.max_current_A,abs(load_current_A),1.):
             raise SupplyLimitError("Demanded load would empty the output capacitor below zero voltage; reduce timestep or couple load response")
         clamped=high<0
-        new=self.max_voltage_V if clamped else brentq(residual,0.,self.max_voltage_V,xtol=1e-12,rtol=4*np.finfo(float).eps)
+        new=self.max_voltage_V if clamped else brentq(residual,0.,self.max_voltage_V,xtol=1e-300,rtol=4*np.finfo(float).eps)
         mid=.5*(old+new);src,control,current_limit,power_limit=source(mid)
         dump=max(0.,src-load_current_A-self.bleeder_conductance_S*mid-c*(new-old)/dt) if clamped else 0.
         supplied=dt*mid*src;load=dt*mid*load_current_A

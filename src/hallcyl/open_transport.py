@@ -15,10 +15,22 @@ from .constants import QE, ME
 from .mesh import CylindricalMesh
 
 
+THETA_BASES = ('componentwise','rotated_v7')
+
+
 class OpenCylindricalFaces:
-    """Oriented +r/+theta/+z face topology and scalar derivative operators."""
-    def __init__(self, mesh):
+    """Oriented +r/+theta/+z face topology and scalar derivative operators.
+
+    ``theta_basis`` selects how cell vectors are carried to faces:
+    'componentwise' (default since 2026-12-13) interpolates native cylindrical
+    components; 'rotated_v7' reproduces the v0.5-v0.7 rigid rotation, kept only
+    to reproduce archived results.
+    """
+    def __init__(self, mesh, *, theta_basis='componentwise'):
+        if theta_basis not in THETA_BASES:
+            raise ValueError('theta_basis must be one of '+', '.join(THETA_BASES))
         self.mesh = mesh
+        self.theta_basis = theta_basis
         self.ncells = int(np.prod(mesh.shape))
         ids = np.arange(self.ncells).reshape(mesh.shape)
         left=[]; right=[]; axis=[]; area=[]; distance=[]; angles=[]; positions=[]
@@ -87,10 +99,17 @@ class OpenCylindricalFaces:
                 for side,valid in [(self.left,lvalid),(self.right,rvalid)]:
                     f=face[valid];c=side[valid]
                     delta=self.theta[f]-ctheta[c]
-                    if a==b==2: v=np.ones(len(f))
-                    elif a==b and a<2: v=np.cos(delta)
-                    elif a==0 and b==1: v=np.sin(delta)
-                    elif a==1 and b==0: v=-np.sin(delta)
+                    # Native cylindrical components are interpolated as smooth
+                    # functions of theta (exact for axisymmetric fields).  The v7
+                    # rigid rotation by delta shrank B_r, B_theta on theta faces by
+                    # cos(dtheta/2) (8% at ntheta=8).  delta is the unused offset.
+                    if self.theta_basis=='rotated_v7':
+                        if a==b==2: v=np.ones(len(f))
+                        elif a==b: v=np.cos(delta)
+                        elif a==0 and b==1: v=np.sin(delta)
+                        elif a==1 and b==0: v=-np.sin(delta)
+                        else: continue
+                    elif a==b: v=np.ones(len(f))
                     else: continue
                     v=v*np.where(self.interior[f],.5,1.)
                     rr.extend(f);cc.extend(c);vv.extend(v)
@@ -201,11 +220,15 @@ class BoundaryConstrainedReconstruction:
         entries=self.interpolate.tocoo();delta=f.theta[entries.row]-ctheta[entries.col]
         for a in range(3):
             for b in range(3):
-                if a==b==2:v=np.ones(len(delta))
-                elif a==b and a<2:v=np.cos(delta)
-                elif a==0 and b==1:v=np.sin(delta)
-                elif a==1 and b==0:v=-np.sin(delta)
-                else:v=np.zeros(len(delta))
+                # Component-wise interpolation, as in the legacy builder above.
+                if f.theta_basis=='rotated_v7':
+                    if a==b==2:v=np.ones(len(delta))
+                    elif a==b:v=np.cos(delta)
+                    elif a==0 and b==1:v=np.sin(delta)
+                    elif a==1 and b==0:v=-np.sin(delta)
+                    else:v=np.zeros(len(delta))
+                else:
+                    v=np.ones(len(delta)) if a==b else np.zeros(len(delta))
                 self.P[a][b]=sparse.coo_matrix((v*entries.data,(entries.row,entries.col)),
                     shape=entries.shape).tocsr()
         # Free scalar derivatives (ln n and Te have no imposed boundary values)
@@ -341,10 +364,12 @@ class ElectronCurrentResult:
     metadata: dict
 
 
-ELECTRON_CURRENT_OPERATOR_VERSION = 'cylindrical_hall_current_v5_discretization_v1'
-BOUNDARY_CURRENT_OPERATOR_VERSION = 'cylindrical_hall_current_v7_boundary_constrained_v1'
+ELECTRON_CURRENT_OPERATOR_VERSION = 'cylindrical_hall_current_v5_discretization_v2_componentwise_theta'
+BOUNDARY_CURRENT_OPERATOR_VERSION = 'cylindrical_hall_current_v7_boundary_constrained_v2_componentwise_theta'
 CURRENT_RECONSTRUCTIONS = ('legacy','boundary_constrained','compatible_corner')
 AZIMUTHAL_HALL_LIMIT = 2.5
+LEGACY_OPERATOR_VERSIONS_V7 = {'legacy':'cylindrical_hall_current_v5_discretization_v1',
+                               'boundary_constrained':'cylindrical_hall_current_v7_boundary_constrained_v1'}
 
 
 @dataclass
@@ -417,10 +442,12 @@ class ElectronCurrentSystem:
 
 
 class HybridElectronCurrent:
-    def __init__(self, mesh, *, reconstruction='legacy', compatible_options=None):
+    def __init__(self, mesh, *, reconstruction='legacy', compatible_options=None, theta_basis='componentwise'):
         if reconstruction not in CURRENT_RECONSTRUCTIONS:
             raise ValueError('reconstruction must be one of '+', '.join(CURRENT_RECONSTRUCTIONS))
-        self.mesh=mesh;self.faces=OpenCylindricalFaces(mesh);self.reconstruction=reconstruction
+        if theta_basis!='componentwise' and reconstruction=='compatible_corner':
+            raise ValueError("compatible_corner always uses componentwise theta interpolation")
+        self.mesh=mesh;self.faces=OpenCylindricalFaces(mesh,theta_basis=theta_basis);self.reconstruction=reconstruction
         self.boundary_reconstruction=(BoundaryConstrainedReconstruction(self.faces)
             if reconstruction=='boundary_constrained' else None)
         self.corner_reconstruction=None
@@ -514,7 +541,8 @@ class HybridElectronCurrent:
             pressure+=np.stack([op@T_grad for op in f.reconstruct],axis=1)
             inductive=np.zeros((f.nfaces,3)) if imposed is None else f.vector_faces(imposed)
             normal=f.D;normal_offset=bg
-            version=ELECTRON_CURRENT_OPERATOR_VERSION
+            version=(LEGACY_OPERATOR_VERSIONS_V7['legacy'] if f.theta_basis=='rotated_v7'
+                     else ELECTRON_CURRENT_OPERATOR_VERSION)
         else:
             sf=electron_conductivity(reconstruction.scalar_faces(n,positive=True),
                 reconstruction.scalar_faces(nu,positive=True),reconstruction.vector_faces(B))
@@ -525,7 +553,8 @@ class HybridElectronCurrent:
             inductive=np.zeros((f.nfaces,3)) if imposed is None else reconstruction.vector_faces(imposed)
             gradients,gradient_bc,normal,normal_offset=reconstruction.constrained_potential(
                 coeff,pressure,inductive,ji,radial,anode_V,cathode_V)
-            version=BOUNDARY_CURRENT_OPERATOR_VERSION
+            version=(LEGACY_OPERATOR_VERSIONS_V7['boundary_constrained'] if f.theta_basis=='rotated_v7'
+                     else BOUNDARY_CURRENT_OPERATOR_VERSION)
         S=sum((sparse.diags(coeff[:,a])@gradients[a] for a in range(3)),
               sparse.csr_matrix((f.nfaces,f.ncells)))
         constant=np.einsum('ij,ij->i',coeff,pressure+inductive-gradient_bc)

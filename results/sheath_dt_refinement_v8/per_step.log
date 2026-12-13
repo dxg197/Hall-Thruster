@@ -1,0 +1,4 @@
+per_step dt 1e-09 OK impacts 4 wall_heat_J 3.1456e-08 e_radial_out_J 2.0758e-08 logratio [0.7940047613551432, 1.438] kmax 0 Te_max 9.673 thrust_mN 9.2096 wall_exch_resid 4.1359030627651384e-25 surf_resid 0.0 16s
+per_step dt 5e-10 OK impacts 4 wall_heat_J 2.7517e-08 e_radial_out_J 1.6820e-08 logratio [0.10543787390467517, 0.744] kmax 0 Te_max 9.722 thrust_mN 9.4556 wall_exch_resid 1.0339757656912846e-24 surf_resid -8.271806125530277e-25 20s
+per_step dt 2.5e-10 FAILED: ValueError Ion-current estimate exceeds classical retarding-sheath capacity; inspect sampling or use a dynamic/sheath-resolved boundary
+per_step dt 1.25e-10 FAILED: ValueError Ion-current estimate exceeds classical retarding-sheath capacity; inspect sampling or use a dynamic/sheath-resolved boundary

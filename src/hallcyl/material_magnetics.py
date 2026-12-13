@@ -120,6 +120,10 @@ class TabulatedBHMaterial:
             raise ValueError("Reversible B table must start at zero and increase strictly")
         if np.any(self.B_T < MU0*self.H_A_m[None,:]*(1-1e-10)):
             raise ValueError("This ferromagnetic table model requires B>=mu0*H")
+        # Each segment must also have differential permeability >= mu0
+        # (B>=mu0*H at the nodes alone admitted dB/dH = 0.088 mu0).
+        if np.any(np.diff(self.B_T, axis=1) < MU0*np.diff(self.H_A_m)[None,:]*(1-1e-10)):
+            raise ValueError("This ferromagnetic table model requires dB/dH>=mu0 on every segment")
         if not isinstance(source,str) or not source.strip():
             raise ValueError("Material data require source/provenance")
         if not isinstance(calibrated,(bool,np.bool_)):
