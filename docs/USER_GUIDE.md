@@ -153,6 +153,7 @@ Useful history quantities:
 | `magnetic_B_rms_T` | Typical magnetic field strength, in tesla (0.01–0.03 T is typical). |
 | `wall_temperature_max_K`, `wall_recession_max_m` | Wall heating and erosion. |
 | `thrust_step_N`, `thrust_running_mean_N` | Thrust per step and its running average. |
+| `specific_impulse_running_s` | Specific impulse over time: impulse delivered since the start ÷ (propellant injected so far × g₀). It is 0 at step 0 and includes the start-up transient, so it differs from the second-half value in the results tiles. |
 | `force_*_z_N` | The axial force budget terms. |
 | `*_residual*` | Bookkeeping checks; they should be near zero. |
 

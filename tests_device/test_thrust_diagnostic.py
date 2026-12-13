@@ -25,6 +25,9 @@ class ThrustDiagnosticTests(unittest.TestCase):
         self.assertAlmostEqual(d['anode_mass_flow_kg_s'], 5e-6, places=15)
         self.assertAlmostEqual(d['specific_impulse_s'], expected/(5e-6*9.80665), places=9)
         self.assertAlmostEqual(d['thrust_to_power_mN_per_kW'], 1e6*expected/400., places=9)
+        # Running Isp (cumulative impulse / cumulative injected weight) equals the steady value at every step.
+        self.assertEqual(d['specific_impulse_running_s'][0], 0.)
+        np.testing.assert_allclose(d['specific_impulse_running_s'][1:], expected/(5e-6*9.80665), rtol=1e-9)
 
     def test_steady_state_has_no_inventory_term(self):
         h, dt = self.history(store=0.)

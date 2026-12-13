@@ -503,7 +503,13 @@ def thrust_diagnostics(history,cfg,dt):
                     'Electron balance: F_E(e) + F_p + JexB + drags = residual; the anomalous drag is a closure '
                     'momentum sink with no modeled reaction. Magnetic reaction = -(J x B) acts on the winding, core '
                     'and modeled return path.')})
-    return {'thrust_step_N':step,'thrust_running_mean_N':running,'force_balance':forces,
+    # Running specific impulse: impulse delivered since the start over the injected propellant weight, both
+    # cumulative, so it is defined at every record (0 before any gas is injected). It includes the start-up
+    # transient; the second-half value below is the headline number.
+    impulse=np.concatenate([[0.],np.cumsum(step[1:])*dt])
+    injected_mass=XENON_MASS_KG*(np.asarray(history['injected_atoms'],float)-float(history['injected_atoms'][0]))
+    isp_running=np.divide(impulse,injected_mass*G0_M_S2,out=np.zeros_like(impulse),where=injected_mass>0)
+    return {'thrust_step_N':step,'thrust_running_mean_N':running,'specific_impulse_running_s':isp_running,'force_balance':forces,
         'averaging_window_s':[float(t[half]),float(t[-1])],
         'second_half_mean_thrust_N':float(total),
         'components_N':{'exhaust_ions':float(ion),'exhaust_neutrals':float(neutral),
@@ -871,7 +877,7 @@ def run_device(config,*,progress=None):
             progress({'step':step,'steps':cfg.steps,'Te_max_eV':float(Te.max()),'particles':len(particles)})
     history={key:np.asarray([row[key] for row in records]) for key in records[0]}
     thrust=thrust_diagnostics(history,cfg,dt)
-    for key in ('thrust_step_N','thrust_running_mean_N'):history[key]=thrust.pop(key)
+    for key in ('thrust_step_N','thrust_running_mean_N','specific_impulse_running_s'):history[key]=thrust.pop(key)
     window=thrust['averaging_window_s']
     plume=plume_diagnostics(*(np.concatenate([e[i] for e in plume_events]) if plume_events else np.zeros((0,) if i==0 else (0,3))
                               for i in range(3)),window[1]-window[0],
