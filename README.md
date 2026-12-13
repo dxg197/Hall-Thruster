@@ -15,6 +15,7 @@ It is a **development framework, not a calibrated or converged thruster predicto
 acceptance gate, unfavourable metric and unresolved approximation is kept visible.
 
 This repository contains release v0.7.0 plus a v0.8 development increment, summarized below.
+New users: start with the [user guide](docs/USER_GUIDE.md), which covers what the simulator calculates, every GUI setting and how to read the results.
 Read [the v7 handoff](docs/FINAL_BOUNDARY_HANDOFF_V7.md) and the [v7 README](docs/README_V7.md)
 for the scientific state, and [docs/COMPATIBLE_CURRENT_V8.md](docs/COMPATIBLE_CURRENT_V8.md) for
 the new work.
