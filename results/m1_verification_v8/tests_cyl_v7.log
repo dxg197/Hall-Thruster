@@ -80,6 +80,6 @@ test_wire_exclusion_and_unconverged_quadrature_are_explicit (test_windings.Windi
 test_wire_geometry_sets_resistance_and_thermal_mass (test_windings.WindingTests.test_wire_geometry_sets_resistance_and_thermal_mass) ... ok
 
 ----------------------------------------------------------------------
-Ran 80 tests in 2.995s
+Ran 80 tests in 2.948s
 
 OK

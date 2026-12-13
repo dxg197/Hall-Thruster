@@ -123,6 +123,9 @@ test_hall_tensor_sign_and_no_skew_work (test_open_transport.ElectronTransportTes
 test_imposed_induction_has_explicit_work_source (test_open_transport.ElectronTransportTests.test_imposed_induction_has_explicit_work_source) ... ok
 test_theta_varying_manufactured_refines (test_open_transport.ElectronTransportTests.test_theta_varying_manufactured_refines) ... ok
 test_uniform_ohmic_channel_exact_current_and_work (test_open_transport.ElectronTransportTests.test_uniform_ohmic_channel_exact_current_and_work) ... ok
+test_reaction_forces_reproduce_momentum_thrust (test_plume_and_forces.ForceBalanceTests.test_reaction_forces_reproduce_momentum_thrust) ... ok
+test_conical_beam_angles_current_and_efficiency (test_plume_and_forces.PlumeTests.test_conical_beam_angles_current_and_efficiency) ... ok
+test_empty_window (test_plume_and_forces.PlumeTests.test_empty_window) ... ok
 test_capacitor_load_energy_exact (test_thermal_hardware_wear.HardwareTests.test_capacitor_load_energy_exact) ... ok
 test_cathode_emission_capacity_and_energy (test_thermal_hardware_wear.HardwareTests.test_cathode_emission_capacity_and_energy) ... ok
 test_choked_flow_regime_is_explicit (test_thermal_hardware_wear.HardwareTests.test_choked_flow_regime_is_explicit) ... ok
@@ -146,6 +149,8 @@ test_histogram_and_fluence_aging (test_thermal_hardware_wear.SurfaceTests.test_h
 test_published_reference_yield_is_not_synthetic_or_calibrated (test_thermal_hardware_wear.SurfaceTests.test_published_reference_yield_is_not_synthetic_or_calibrated) ... ok
 test_unresolved_sheath_changes_impact_and_is_counted_once (test_thermal_hardware_wear.SurfaceTests.test_unresolved_sheath_changes_impact_and_is_counted_once) ... ok
 test_yield_interpolation_range_and_calibration (test_thermal_hardware_wear.SurfaceTests.test_yield_interpolation_range_and_calibration) ... ok
+test_circulant_response_matches_direct_quadrature (test_theta_symmetric_field.ThetaSymmetricFieldTests.test_circulant_response_matches_direct_quadrature) ... ok
+test_coupled_run_unchanged_to_roundoff (test_theta_symmetric_field.ThetaSymmetricFieldTests.test_coupled_run_unchanged_to_roundoff) ... ok
 test_control_volume_balance_recovers_constant_force (test_thrust_diagnostic.ThrustDiagnosticTests.test_control_volume_balance_recovers_constant_force) ... ok
 test_steady_state_has_no_inventory_term (test_thrust_diagnostic.ThrustDiagnosticTests.test_steady_state_has_no_inventory_term) ... ok
 test_all_four_open_boundaries_and_no_wrapping (test_xenon.XenonTests.test_all_four_open_boundaries_and_no_wrapping) ... ok
@@ -169,6 +174,6 @@ test_weighted_moments_and_empty (test_xenon.XenonTests.test_weighted_moments_and
 test_zero_density_has_no_ionization (test_xenon.XenonTests.test_zero_density_has_no_ionization) ... ok
 
 ----------------------------------------------------------------------
-Ran 167 tests in 6.699s
+Ran 172 tests in 60.856s
 
 OK

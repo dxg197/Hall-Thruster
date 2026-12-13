@@ -22,7 +22,7 @@
       "tests": 17,
       "skipped": 0,
       "returncode": 0,
-      "seconds": 0.41605704196263105,
+      "seconds": 0.4652630410855636,
       "log": "results/m1_verification_v8/tests_v7.log",
       "summary": "OK"
     },
@@ -40,7 +40,7 @@
       "tests": 4,
       "skipped": 0,
       "returncode": 0,
-      "seconds": 0.12566633406095207,
+      "seconds": 0.14176024997141212,
       "log": "results/m1_verification_v8/extras_v7.log",
       "summary": "OK"
     },
@@ -58,7 +58,7 @@
       "tests": 80,
       "skipped": 0,
       "returncode": 0,
-      "seconds": 3.4394577089697123,
+      "seconds": 3.400102416984737,
       "log": "results/m1_verification_v8/tests_cyl_v7.log",
       "summary": "OK"
     },
@@ -73,15 +73,15 @@
         "tests_device",
         "-v"
       ],
-      "tests": 167,
+      "tests": 172,
       "skipped": 0,
       "returncode": 0,
-      "seconds": 7.239668249967508,
+      "seconds": 61.41132370906416,
       "log": "results/m1_verification_v8/tests_device_v7.log",
       "summary": "OK"
     }
   ],
-  "tests_total": 268,
+  "tests_total": 273,
   "skipped_total": 0,
   "all_passed": true,
   "source_sha256": {
@@ -94,8 +94,8 @@
     "src/hallcyl/compatible_current.py": "13944e43ea188b3e35cd5f45fe1375aed1a517ec6b9e94b86a3a242d62f0b89c",
     "src/hallcyl/constants.py": "cfb32af769a86d526c8c09b955c7c36c1541c2fbeffcf39dfafc4f54e6a52362",
     "src/hallcyl/coupling.py": "61d62cc62d4cd9965a97e8b8d50028d19fd13f3ad07a7c0812eedb77242ab07c",
-    "src/hallcyl/current_graph.py": "69642bcc787b277e0a02f1961997c5dda4fecb48bd7038ab0b100ba5671a434e",
-    "src/hallcyl/device.py": "c2fa67a95500cda7c5d015db2390a896203454788c370142e4b30ac994a8ae15",
+    "src/hallcyl/current_graph.py": "cf08f9c919add516b6419105be52d9f34d8543000c33589d22a5da14908a856b",
+    "src/hallcyl/device.py": "a8b9e297ecf590bb629ffbc2093d5251a749b727fe7559f1f9b509777ffd1017",
     "src/hallcyl/electromagnetics.py": "f25e7ed38172bf58c46369402ba0ce8446778c8a4ab9ff5cfe983af5c8e09d4f",
     "src/hallcyl/electron_boundaries.py": "946efda6b55a59ea9b0c3d6caecdfe3172581bb22e5cced516505518e80bf3e7",
     "src/hallcyl/em_simulation.py": "1af1a68b852df7abdaeabb74e997e83699b340a8c9b12185d6e4df1d99e153a8",
@@ -103,7 +103,7 @@
     "src/hallcyl/fields.py": "3c4c8ae7f7a2c0cf4fbec7d3280faf0295fc73dfc029ce526b9135c1eb46e6aa",
     "src/hallcyl/geometry_restart.py": "c2186d9fea1f80ea116eb4236d67e5b12a04c8276853ceeea956d63676160cfe",
     "src/hallcyl/gui/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "src/hallcyl/gui/server.py": "5229f053842fae1e034916543ec6852d06f2c539daf54adbf8dd001b7e7d3e8a",
+    "src/hallcyl/gui/server.py": "985dedb08f113c3ed8c417e8f362a3b18bff260393deb8cfb724e148c565a418",
     "src/hallcyl/hardware.py": "0bf6612becf262663f99cf5b2ae2bd710c19e9566eb35d9adf8f72e4342746de",
     "src/hallcyl/jax_solver.py": "5ff854f4f642176796fa43edac730a7b686aae65b0f235219ca3d7ff86585647",
     "src/hallcyl/material_magnetics.py": "d35af3311812aa7b39b0c959250472deb2bf98f152a38da1cabc441eda3334b7",
@@ -111,6 +111,7 @@
     "src/hallcyl/ml_assist.py": "0e96c3e5d1ae6127aa3106464ffd394175d68efec80b1f3f6b80b7611c05fc45",
     "src/hallcyl/open_transport.py": "e0274aa4e5adf857b43b2e0cf1228f2993ab2a5e074788fccc0cf27fa6a2f196",
     "src/hallcyl/particles.py": "4b56fa98b275a27cf2e6fe27c6cce9a784579a8f40f112bf0dbb496a10967c49",
+    "src/hallcyl/plume.py": "5550983aa3034ac83db0b160ce2d2bdf68f02306e289da71ce32d4d27ad1bd29",
     "src/hallcyl/power.py": "fddb7f4e8ede1eaf5b51b644235c7cb99e68b675acfdee0c45b40d4456d8fb7b",
     "src/hallcyl/power_demo.py": "b0b8ea2e6bf495801c7b81ad2075e91e4104decd346667556c5cea92ff08f770",
     "src/hallcyl/simulation.py": "a8793eb62bf0f4e0f9cb88521b1eb938e9708ec850f8b1d788564ad3cdbf18a8",

@@ -30,6 +30,7 @@ from .boundary_energy import floating_wall_coefficients
 from .electron_boundaries import ElectronEnergyBoundaries,ElectronTerminalBoundary
 from .current_graph import ConservativeCurrentGraph
 from .cnn_solver import CurrentSolveController,CurrentSolveOptions
+from .plume import plume_diagnostics
 
 
 @dataclass
@@ -80,6 +81,8 @@ class DeviceConfig:
     magnetic_refresh_every:int=20
     magnetic_nr:int=16
     magnetic_nz:int=20
+    magnetic_response_cache_mb:int=1024
+    magnetic_theta_symmetric_response:bool=True
     core_enabled:bool=True
     plasma_self_magnetic_field:bool=True
     plasma_current_source:str='closed_graph'
@@ -198,7 +201,9 @@ class DeviceMagnetics:
         self.current_graph=ConservativeCurrentGraph(HybridElectronCurrent(cfg.mesh).faces,
             z_offset_m=self.offset,return_radius_m=cfg.return_radius_m,
             regularization_radius_m=cfg.current_path_regularization_m,
-            quadrature_max_step_m=cfg.current_path_quadrature_m)
+            quadrature_max_step_m=cfg.current_path_quadrature_m,
+            maximum_cache_bytes=int(cfg.magnetic_response_cache_mb)*1024**2,
+            theta_symmetric_response=cfg.magnetic_theta_symmetric_response)
         mean_coil=CircularWinding(cfg.coil_radius_m,cfg.coil_axial_position_m,
                                  cfg.coil_turns,wire_radius_m=cfg.coil_wire_radius_m)
         if cfg.coil_geometry=='pack':
@@ -321,6 +326,39 @@ def _make_surfaces(cfg):
 
 
 
+
+def axial_force_diagnostics(mesh,current,closure):
+    """Volume-integrated axial (z) forces in the plasma at one closure state.
+
+    z is a Cartesian direction, so native z components can be summed over cells.
+    Electron momentum balance of the inertialess fluid:
+        0 = -e n E - grad p_e + J_e x B + (m_e nu / e) J_e
+    The drag splits into electron-neutral, anomalous and floor parts. The
+    anomalous part is a prescribed closure: it removes electron momentum without
+    transferring it to any modeled particle or wall, so it appears as a missing
+    reaction in the device force budget. -(J x B) is the reaction on the
+    magnetic circuit (winding, core and the modeled return path).
+    """
+    if not closure:return {}
+    V=mesh.volumes_m3;n=closure['n'];B=closure['field'];T=closure['temperature']
+    je=current.electron_current_rtheta_z_A_m2;ji=closure['ion_current'];E=current.electric_rtheta_z_V_m
+    def cross_z(a,b):return a[...,0]*b[...,1]-a[...,1]*b[...,0]
+    pressure=QE*n*T
+    dpdz=np.gradient(pressure,mesh.dz_m,axis=2)
+    drag=ME/QE*je[...,2]
+    nu=closure['nu'];nu_en=np.minimum(closure['nu_en'],nu);nu_an=np.minimum(closure['nu_anomalous'],nu-nu_en)
+    out={'force_JxB_total_z_N':float(np.sum(V*cross_z(je+ji,B))),
+         'force_JexB_z_N':float(np.sum(V*cross_z(je,B))),
+         'force_electric_on_ions_z_N':float(np.sum(V*QE*closure['ion_density']*E[...,2])),
+         'force_electric_on_electrons_z_N':float(np.sum(V*(-QE)*n*E[...,2])),
+         'force_electron_pressure_z_N':float(np.sum(V*(-dpdz))),
+         'force_drag_electron_neutral_z_N':float(np.sum(V*drag*nu_en)),
+         'force_drag_anomalous_z_N':float(np.sum(V*drag*nu_an)),
+         'force_drag_floor_z_N':float(np.sum(V*drag*(nu-nu_en-nu_an)))}
+    out['electron_momentum_balance_residual_z_N']=(out['force_electric_on_electrons_z_N']+out['force_electron_pressure_z_N']
+        +out['force_JexB_z_N']+out['force_drag_electron_neutral_z_N']+out['force_drag_anomalous_z_N']+out['force_drag_floor_z_N'])
+    return out
+
 G0_M_S2=9.80665
 
 
@@ -355,7 +393,32 @@ def thrust_diagnostics(history,cfg,dt):
     # Measured injected (anode) mass flow over the same window, including valve/plenum lag.
     mdot=XENON_MASS_KG*float(history['injected_atoms'][-1]-history['injected_atoms'][half])/span
     power=float(np.mean(history['terminal_power_W'][window]))
-    return {'thrust_step_N':step,'thrust_running_mean_N':running,
+    forces=None
+    if 'force_JxB_total_z_N' in history:
+        keys=[k for k in history if k.startswith('force_') or k=='electron_momentum_balance_residual_z_N']
+        forces={k:float(np.mean(history[k][window])) for k in keys}
+        anode_rate=(history['anode_heavy_axial_momentum_Ns'][-1]-history['anode_heavy_axial_momentum_Ns'][half])/span
+        wall_rate=(history['wall_heavy_axial_momentum_Ns'][-1]-history['wall_heavy_axial_momentum_Ns'][half])/span
+        heavy=total-pressure
+        predicted=forces['force_electric_on_ions_z_N']-anode_rate-wall_rate
+        forces.update({
+            'heavy_momentum_thrust_N':float(heavy),
+            'electric_force_on_ions_minus_surface_absorption_N':float(predicted),
+            'heavy_ledger_residual_N':float(heavy-predicted),
+            'anode_absorbed_axial_momentum_rate_N':float(anode_rate),
+            'wall_absorbed_axial_momentum_rate_N':float(wall_rate),
+            'magnetic_reaction_on_device_z_N':float(-forces['force_JxB_total_z_N']),
+            'anode_electron_pressure_force_N':float(np.mean(history['anode_electron_pressure_force_N'][window])),
+            'device_force_from_reactions_N':float(forces['force_JxB_total_z_N']
+                +np.mean(history['anode_electron_pressure_force_N'][window])-anode_rate-wall_rate),
+            'note':('Device force from reactions = JxB (on the magnetic circuit) + anode electron pressure - momentum '
+                    'absorbed at anode/walls; compare with the momentum-balance thrust. '
+                    'Heavy ledger: dP/dt + out - in = F_E(ions) - momentum absorbed at anode and walls '
+                    '(CEX is internal; electron-neutral drag is not transferred to neutral particles). '
+                    'Electron balance: F_E(e) + F_p + JexB + drags = residual; the anomalous drag is a closure '
+                    'momentum sink with no modeled reaction. Magnetic reaction = -(J x B) acts on the winding, core '
+                    'and modeled return path.')})
+    return {'thrust_step_N':step,'thrust_running_mean_N':running,'force_balance':forces,
         'averaging_window_s':[float(t[half]),float(t[-1])],
         'second_half_mean_thrust_N':float(total),
         'components_N':{'exhaust_ions':float(ion),'exhaust_neutrals':float(neutral),
@@ -391,12 +454,17 @@ def run_device(config,*,progress=None):
         max_voltage_V=cfg.coil_max_voltage_V,max_current_A=cfg.coil_max_current_A,
         power_limit_W=cfg.coil_max_power_W,current_controller_gain_ohm=10.)
     B=magnetic.refresh(np.zeros(m.shape+(3,)),coil.current_A,293.15)
+    last_closure={}
+    plume_events=[]
     def closure(moment,temperature,field,voltage,ion_face=None):
         n=np.maximum(moment['n_ion_m3'],cfg.electron_density_conditioning_floor_m3)
         r=rates.evaluate(temperature)
-        nu=moment['n_neutral_m3']*r['electron_neutral_m3_s']
-        nu+=cfg.anomalous_collision_fraction*QE*np.linalg.norm(field,axis=-1)/ME
-        nu=np.maximum(nu,cfg.minimum_collision_frequency_s_1)
+        nu_en=moment['n_neutral_m3']*r['electron_neutral_m3_s']
+        nu_anomalous=cfg.anomalous_collision_fraction*QE*np.linalg.norm(field,axis=-1)/ME
+        nu=np.maximum(nu_en+nu_anomalous,cfg.minimum_collision_frequency_s_1)
+        last_closure.update(n=n,field=field,temperature=temperature,nu=nu,nu_en=nu_en,
+                            nu_anomalous=nu_anomalous,ion_current=moment['ion_current_A_m2'],
+                            ion_density=moment['n_ion_m3'])
         system=current_solver.assemble(n,temperature,nu,field,moment['ion_current_A_m2'],voltage,
                                        ion_face_current_A=ion_face)
         return current_controller.solve(system)
@@ -424,7 +492,7 @@ def run_device(config,*,progress=None):
         'wall_exchange_residual_J','cathode_energy_residual_J')}
     # Axial heavy-particle momentum ledger (N s) for the thrust diagnostic.
     momentum={name:0. for name in ('exhaust_ion_axial_momentum_Ns','exhaust_neutral_axial_momentum_Ns',
-        'injected_axial_momentum_Ns','anode_heavy_axial_momentum_Ns')}
+        'injected_axial_momentum_Ns','anode_heavy_axial_momentum_Ns','wall_heavy_axial_momentum_Ns')}
     exit_area_m2=m.centers_rtheta_z[:,:,-1,0]*m.dr_m*m.dtheta_rad
     for terminal in ('anode','cathode'):
         for component in ('advective_outward','conductive_outward','advective_incoming','advective_outgoing'):
@@ -455,6 +523,8 @@ def run_device(config,*,progress=None):
             **momentum,
             'channel_heavy_axial_momentum_Ns':XENON_MASS_KG*float(np.sum(particles.weights_atoms*particles.velocity_rtheta_z_m_s[:,2])),
             'exit_electron_pressure_force_N':float(np.sum(QE*ne[:,:,-1]*Te[:,:,-1]*exit_area_m2)),
+            'anode_electron_pressure_force_N':float(np.sum(QE*ne[:,:,0]*Te[:,:,0]*exit_area_m2)),
+            **axial_force_diagnostics(m,cur,last_closure),
             'plenum_pressure_Pa':feed.pressure(feed_state),'cathode_temperature_K':cathode_state.temperature_K,
             'current_relative_residual':cur.relative_current_residual,
             **totals}
@@ -608,6 +678,10 @@ def run_device(config,*,progress=None):
         momentum['exhaust_ion_axial_momentum_Ns']+=float(np.sum(pz[exhaust&(events.charge_state==1)]))
         momentum['exhaust_neutral_axial_momentum_Ns']+=float(np.sum(pz[exhaust&(events.charge_state==0)]))
         momentum['anode_heavy_axial_momentum_Ns']+=float(np.sum(pz[events.boundary_code==2]))
+        momentum['wall_heavy_axial_momentum_Ns']+=float(np.sum(pz[events.boundary_code<2]))
+        if step>max(1,cfg.steps//2) or cfg.steps<2:
+            take=exhaust&(events.charge_state==1)
+            plume_events.append((events.weights_atoms[take],events.position_rtheta_z[take],events.velocity_rtheta_z_m_s[take]))
         totals['exhaust_kinetic_J']+=float(events.kinetic_energy_J[exhaust].sum())
         totals['exhaust_ionization_J']+=float(events.ionization_energy_J[exhaust].sum())
         anode=events.boundary_code==2
@@ -637,6 +711,11 @@ def run_device(config,*,progress=None):
     history={key:np.asarray([row[key] for row in records]) for key in records[0]}
     thrust=thrust_diagnostics(history,cfg,dt)
     for key in ('thrust_step_N','thrust_running_mean_N'):history[key]=thrust.pop(key)
+    window=thrust['averaging_window_s']
+    plume=plume_diagnostics(*(np.concatenate([e[i] for e in plume_events]) if plume_events else np.zeros((0,) if i==0 else (0,3))
+                              for i in range(3)),window[1]-window[0],
+                            anode_mass_flow_kg_s=thrust['anode_mass_flow_kg_s'],
+                            exit_potential_V=float(np.mean(cur.potential_V[:,:,-1])))
     material_balance=(float(U.sum())-initial_electron_energy+
         particles.kinetic_energy_J-initial_heavy_energy+
         particles.ionization_energy_J-initial_ionization_energy+
@@ -658,7 +737,7 @@ def run_device(config,*,progress=None):
         'relative_atom_balance_residual':float(np.max(np.abs(history['atom_balance_residual'])))/initial_atoms,
         'maxima':maxima,'totals':totals,'magnetic':magnetic.last_metadata,'magnetic_refresh_times_s':refresh_times,
         'ion_particle_face_work_defect_J':totals['particle_field_work_J']-totals['ion_face_work_J'],
-        'thrust':thrust,
+        'thrust':thrust,'plume':plume,
         'initial_electron_energy_J':initial_electron_energy,
         'initial_heavy_kinetic_energy_J':initial_heavy_energy,
         'initial_ionization_energy_J':initial_ionization_energy,
@@ -679,7 +758,7 @@ def run_device(config,*,progress=None):
             'All heavy particles are absorbed at the four physical surfaces. Neutral reflection, desorption and recycling of absorbed ions into neutral xenon are not connected.',
             'Cathode capacity uses gross incoming electron current. Independently specified terminal electron inflow and conductive reservoirs remain an unresolved attachment/sheath approximation; fixed 2eV is the historical default. Signed advective/conductive energy exchanges and the gap from cathode thermal emission are reported.',
             'Published h-BN sputter fit is not a calibrated lifetime law for the user device. Recession maps evolve but plasma/solid remeshing and sputter-product transport are not connected.',
-            'No resolved plume expansion across the axis; open axial exhaust ends the annular domain.',
+            'No resolved plume expansion across the axis; open axial exhaust ends the annular domain. The plume metadata is a ballistic far-field projection of exhausted ions (no plume field, CEX or cathode plume).',
             'Optional CNN predicts only a starting potential correction. Its training envelope is synthetic and every selected proposal is corrected by the unchanged physical current solver; no learned transport, denoising or kinetic trajectory model is active.',
             'Finite mesh, particle statistics, coupling intervals and CEX range policy require further convergence; this short startup is not an operating discharge validation.'],
         'environment':{'python':platform.python_version(),'numpy':np.__version__,'platform':platform.platform()},

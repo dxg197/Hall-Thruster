@@ -29,7 +29,8 @@ class ConservativeCurrentGraph:
     def __init__(self, faces, *, z_offset_m=0., return_radius_m=.08,
                  collector_clearance_m=.006, regularization_radius_m=.002,
                  quadrature_max_step_m=.00125, minimum_subdivisions=2,
-                 closure_rtol=1e-8, maximum_cache_bytes=192*1024**2):
+                 closure_rtol=1e-8, maximum_cache_bytes=192*1024**2,
+                 theta_symmetric_response=True):
         values=[z_offset_m,return_radius_m,collector_clearance_m,
                 regularization_radius_m,quadrature_max_step_m,closure_rtol]
         if not np.all(np.isfinite(values)):
@@ -108,6 +109,105 @@ class ConservativeCurrentGraph:
         self.source_path=np.asarray(source_path,dtype=int)
         self.path_offsets=np.asarray(offsets,dtype=int)
         self.source_radii=np.full(count,regularization_radius_m)
+        self.theta_symmetric_response=bool(theta_symmetric_response)
+        self._orbits=self._find_theta_orbits() if self.theta_symmetric_response else None
+
+    def _find_theta_orbits(self):
+        """Group interior-face paths into exact theta-rotation orbits.
+
+        Interior face path (axis, i, j, k) is the rotation of (axis, i, 0, k) by
+        j*dtheta. Biot-Savart responses in native components depend only on
+        the angle difference, so for a target grid with the same theta spacing
+        the response is circulant in theta and can be built for one target
+        column and applied by FFT. The quadrature is identical; only the
+        evaluation order changes. Terminal collector arcs and the external
+        return route to theta=0 and are kept as ordinary paths. Returns None
+        (ordinary evaluation) if any orbit fails the exact geometric check.
+        """
+        f=self.faces;n=self.mesh.ntheta;dtheta=2*np.pi/n
+        groups={}
+        for p,face in enumerate(self.face_indices):
+            if not f.interior[face]:continue
+            a=int(f.axis[face]);name=('r','theta','z')[a]
+            i,j,k=np.unravel_index(face-f.slices[name].start,f.shapes[name])
+            groups.setdefault((a,i,k),{})[int(j)]=p
+        if not groups:return None
+        orbits=[]
+        for key in sorted(groups):
+            members=groups[key]
+            if sorted(members)!=list(range(n)):return None
+            orbits.append([members[j] for j in range(n)])
+        orbits=np.asarray(orbits,dtype=int)
+        counts=np.diff(np.r_[self.path_offsets,len(self.source_path)])
+        for row in orbits:
+            first=row[0];o0=self.path_offsets[first];c0=counts[first]
+            base=self.source_positions[o0:o0+c0];dl0=self.line_elements_m[o0:o0+c0]
+            for j,path in enumerate(row):
+                o=self.path_offsets[path]
+                if counts[path]!=c0:return None
+                pos=self.source_positions[o:o+c0];dl=self.line_elements_m[o:o+c0]
+                shift=np.angle(np.exp(1j*(pos[:,1]-base[:,1]-j*dtheta)))
+                if (np.max(np.abs(pos[:,[0,2]]-base[:,[0,2]]))>1e-12 or np.max(np.abs(shift))>1e-9
+                        or np.max(np.abs(dl-dl0))>1e-15):
+                    return None
+        other=np.setdiff1d(np.arange(len(self.paths)),orbits.ravel())
+        return {'orbits':orbits,'other':other}
+
+    def _response_for_paths(self,flat,paths,normal_component=None):
+        """Response of flat targets [n,3] to the listed paths (same quadrature as _build_response)."""
+        counts=np.diff(np.r_[self.path_offsets,len(self.source_path)])
+        index=np.concatenate([np.arange(self.path_offsets[p],self.path_offsets[p]+counts[p]) for p in paths])
+        offsets=np.r_[0,np.cumsum(counts[paths])[:-1]]
+        source=self.source_positions[index];dl=self.line_elements_m[index]
+        count=6 if normal_component is None else 1
+        response=np.empty((len(flat),count,len(paths)))
+        for first in range(0,len(flat),48):
+            last=min(first+48,len(flat)); rr,tt,zz=flat[first:last].T
+            angle=source[None,:,1]-tt[:,None];co=np.cos(angle);si=np.sin(angle)
+            radial=rr[:,None]-source[None,:,0]*co
+            angular=-source[None,:,0]*si;axial=zz[:,None]-source[None,:,2]
+            distance2=radial*radial+angular*angular+axial*axial+self.regularization_radius_m**2
+            fa=MU0/(4*np.pi)/np.sqrt(distance2);fb=fa/distance2
+            jr=dl[None,:,0]*co-dl[None,:,1]*si
+            jt=dl[None,:,0]*si+dl[None,:,1]*co
+            jz=np.broadcast_to(dl[None,:,2],jr.shape)
+            cross=(jt*axial-jz*angular,jz*radial-jr*axial,jr*angular-jt*radial)
+            if normal_component is None:
+                for component,term in enumerate(cross):
+                    response[first:last,component,:]=np.add.reduceat(fb*term,offsets,axis=1)
+                for component,term in enumerate((jr,jt,jz)):
+                    response[first:last,component+3,:]=np.add.reduceat(fa*term,offsets,axis=1)
+            else:
+                response[first:last,0,:]=np.add.reduceat(fb*cross[normal_component],offsets,axis=1)
+        return response
+
+    def _theta_target_layout(self,target):
+        """Return True if target is [A, ntheta, B, 3] on a uniform theta grid with this mesh's spacing."""
+        n=self.mesh.ntheta
+        if target.ndim!=4 or target.shape[1]!=n:return False
+        step=np.angle(np.exp(1j*(target[:,1:,:,1]-target[:,:-1,:,1]-2*np.pi/n)))
+        same=np.max(np.abs(target[:,1:,:,[0,2]]-target[:,:1,:,[0,2]])) if n>1 else 0.
+        return bool(np.max(np.abs(step),initial=0.)<1e-12 and same<1e-15)
+
+    def _build_symmetric(self,target,normal_component):
+        orbits=self._orbits['orbits'];other=self._orbits['other'];n=self.mesh.ntheta
+        column=target[:,0].reshape(-1,3)
+        r0=self._response_for_paths(column,orbits.ravel(),normal_component)
+        r0=r0.reshape(len(column),r0.shape[1],orbits.shape[0],n)
+        spectrum=np.conj(np.fft.rfft(r0,axis=-1))
+        flat=target.reshape(-1,3)
+        rest=self._response_for_paths(flat,other,normal_component) if len(other) else None
+        return {'spectrum':spectrum,'other':rest,'shape':target.shape}
+
+    def _apply_symmetric(self,response,branch):
+        orbits=self._orbits['orbits'];other=self._orbits['other'];n=self.mesh.ntheta
+        A,_,B,_=response['shape'];spectrum=response['spectrum']
+        current=np.fft.rfft(branch[orbits],axis=-1)
+        values=np.fft.irfft(np.einsum('tcok,ok->tck',spectrum,current),n=n,axis=-1)
+        values=values.reshape(A,B,spectrum.shape[1],n).transpose(0,3,1,2)
+        if response['other'] is not None:
+            values=values+(response['other']@branch[other]).reshape(A,n,B,-1)
+        return values
 
     def clear_cache(self):
         self._cache.clear(); self._cache_bytes=0
@@ -200,6 +300,17 @@ class ConservativeCurrentGraph:
             b,a=_regularized_native_current_integral(self.source_positions,moments,self.source_radii,target)
             return np.concatenate([b,a],axis=-1) if normal_component is None else b[...,normal_component,None]
         key=(target.shape,normal_component,hashlib.sha256(target.tobytes()).digest())
+        if self._orbits is not None and self._theta_target_layout(target):
+            key=('theta_circulant',)+key
+            response=self._cache.get(key)
+            if response is None:
+                response=self._build_symmetric(target,normal_component)
+                size=response['spectrum'].nbytes+(0 if response['other'] is None else response['other'].nbytes)
+                if size>self.maximum_cache_bytes:
+                    return self._apply_symmetric(response,branch)
+                if self._cache_bytes+size>self.maximum_cache_bytes:self.clear_cache()
+                self._cache[key]=response;self._cache_bytes+=size
+            return self._apply_symmetric(response,branch)
         response=self._cache.get(key)
         if response is None:
             needed=int(np.prod(target.shape[:-1]))*(6 if normal_component is None else 1)*len(self.paths)*8

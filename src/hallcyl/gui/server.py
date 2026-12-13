@@ -21,6 +21,7 @@ import csv
 from dataclasses import asdict, fields
 import io
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -192,6 +193,11 @@ def start_device_job(payload):
 
 def job_status(job):
     state = _jobs.get(job)
+    if state is None and re.fullmatch(r'\d{8}-\d{6}-[0-9a-f]{6}', job or '') and (RUNS / job / 'output' / 'metadata.json').is_file():
+        # Finished run from an earlier server session (strict id pattern; no path traversal).
+        meta_time = (RUNS / job / 'output' / 'metadata.json').stat().st_mtime
+        state = {'id': job, 'folder': str(RUNS / job), 'status': 'finished', 'progress': [], 'started': meta_time,
+                 'elapsed_s': 0.0, 'stderr': '', 'config': json.loads((RUNS / job / 'input_config.json').read_text())}
     if state is None:
         raise KeyError('Unknown job')
     out = {k: state[k] for k in ('id', 'status', 'progress', 'config') if k in state}
@@ -207,7 +213,7 @@ def job_status(job):
         meta = json.loads((folder / 'metadata.json').read_text())
         out['metadata'] = {k: meta[k] for k in ('coordinate_system', 'relative_atom_balance_residual',
                            'ion_particle_face_work_defect_J', 'wall_clock_seconds', 'current_solver',
-                           'predictive_validation', 'thrust') if k in meta}
+                           'predictive_validation', 'thrust', 'plume') if k in meta}
         out['final_current_diagnostics'] = meta.get('final_current_diagnostics', {})
         with np.load(folder / 'result.npz') as data:
             phi = data['potential_V']; te = data['electron_temperature_eV']; ni = data['ion_density_m3']

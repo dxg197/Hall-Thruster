@@ -27,9 +27,12 @@ the new work.
 | Numerics | New opt-in `compatible_corner` reconstruction. A corner (mimetic) gradient is shared by the anisotropic flux, the force and the local work. The perpendicular flux is compact, and an O(h²) hourglass stability term is added. There is an exact work identity, zero Hall work, and a positive-definite symmetric operator part. | `tests_device/test_compatible_current.py` (8 tests) |
 | Device sensitivity | Frozen device current changes 1.13% over the finest grid pair, versus 10.35% (legacy) and 8.32% (boundary). The cell − paired work mismatch is −7.4%, versus −22.0% and −31.6%. | `results/v8_study` |
 | Caveats | Less accurate than `boundary_constrained` on magnetized manufactured potentials. The device current still depends on the stability coefficient (−3%/+5% for γ = 0.25/4 at 12×32×32). **Defaults unchanged.** | same |
-| Tests | The Linux-bitwise parity test is now portable (1e-12 relative). The study job-count test covers all methods. | 268 tests, 0 skips, Apple M1 |
+| Tests | The Linux-bitwise parity test is now portable (1e-12 relative). The study job-count test covers all methods. | 273 tests, 0 skips, Apple M1 |
 | Thrust | Control-volume momentum-balance thrust, specific impulse and thrust/power for every device run (history, metadata, GUI). Start-up runs are transients; this is a diagnostic, not a validated thrust. | `tests_device/test_thrust_diagnostic.py` |
 | Solver speed | Opt-in `--current-preconditioner ilu_reuse`: an explicitly recorded reuse of the ILU factor across closure calls, with a fresh-factor retry on failure. Isolated 24×64×48 solve takes 0.25 s vs 10.1 s (fresh ILU) and 104 s (direct). | `results/v8_ilu_reuse`, `tests_device/test_ilu_reuse.py` |
+| Reaction forces | Axial force budget: J×B reaction on the magnetic circuit, electric forces, pressure and drag terms. The summed device reactions reproduce the momentum thrust (0.47% on the standard case). | `tests_device/test_plume_and_forces.py` |
+| Plume | Ballistic far-field projection of exhausted ions: beam current, mass utilization, divergence angles and efficiency, far-field current density. No plume field or charge exchange. | `src/hallcyl/plume.py` |
+| Magnetics speed | Exact θ-circulant (FFT) Biot–Savart response for the plasma self-field. Same quadrature, 1e-12 agreement; 6×16×12 refresh takes 0.015 s instead of ~35 s. | `tests_device/test_theta_symmetric_field.py` |
 | GUI | Local browser GUI with three tabs: current lab, coupled device runs, and convergence-study browser. | `python -m hallcyl gui --open` |
 
 ![v8 evidence](results/v8_study/compatible_v8_evidence.png)
@@ -66,7 +69,7 @@ device run. Short configs (16 × 1 ns) are integration checks, not steady-state 
 - **Convergence study.** Browses `*_report.json` files from `scripts/study_boundaries_v7.py`,
   plotting any metric against grid for each method, with the full record table.
 
-Rejected solves are shown as errors, never as results. URL shortcuts: `#solve`, `#device`, `#study`.
+Rejected solves are shown as errors, never as results. URL shortcuts: `#solve`, `#device`, `#study`, `#job=<id>` (reopen a finished run).
 
 ## Layout
 

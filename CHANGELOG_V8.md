@@ -52,10 +52,46 @@
     with the direct run to 1.1e-9 V. One stale factor failed and was refreshed and retried as designed.
   - At this grid the current solve is <1% of the run. Isolated solves at 24×64×48 take 104 s direct, 10.1 s
     with a fresh ILU and 0.25 s with a reused factor.
-- **Profiling finding:** 85% of a 6×16×12 coupled run is the plasma self-field refresh.
-  - The Biot–Savart response cache (192 MB limit) needs ~0.8 GB for cells plus ~0.4 GB for faces, so every
-    refresh recomputes the integrals or thrashes the cache.
-  - This is the next performance target.
+- **Exact θ-symmetric Biot–Savart response** (`ConservativeCurrentGraph`; `magnetic_theta_symmetric_response`,
+  default on):
+  - **Problem:** profiling showed 85% of a 6×16×12 coupled run in the plasma self-field refresh. Its response
+    cache (192 MB limit) needed ~0.8 GB for cells plus ~0.4 GB for faces, so every refresh recomputed the
+    integrals or thrashed the cache.
+  - **Method:** interior-face current paths are exact θ-rotations of one another. Native-component responses
+    depend only on the angle difference, so they are circulant. The response is built for one target θ
+    column and applied by FFT. Collector arcs and the external return stay as ordinary paths.
+  - **Accuracy:** the same quadrature as before. It matches the uncached integral to 1e-12 (test). Coupled
+    runs are unchanged to roundoff (test, with the old evaluation as a switch).
+  - **Speed:** a 6×16×12 refresh takes 0.015 s instead of ~35 s, and the 8-step coupled run 36 s instead of
+    123 s.
+  - **Cache size:** the cache limit is now `magnetic_response_cache_mb` (default 1024).
+- **Axial force balance and reaction forces** (`metadata.json['thrust']['force_balance']`, history `force_*`
+  columns, GUI table):
+  - **Plasma forces:**
+    - J×B;
+    - the electric force on ions and on electrons;
+    - the electron pressure gradient;
+    - electron–neutral, anomalous and floor drag;
+    - the electron momentum residual.
+  - **Heavy-particle ledger:** checked against F_E(ions) minus the momentum absorbed at walls and anode.
+  - **Reactions on the device:** the magnetic circuit (−∫J×B), electron pressure on the anode and wall
+    absorption. Their sum is compared with the momentum-balance thrust.
+  - **Standard 16 ns case:**
+    - momentum thrust 8.156 mN vs summed reactions 8.118 mN (0.47%);
+    - heavy ledger residual 1.5 µN;
+    - electron balance residual 0.26% of J×B;
+    - reaction on the magnetic circuit −7.93 mN;
+    - anomalous drag (a momentum sink with no modeled reaction) 7 µN.
+- **Ballistic plume diagnostics** (`src/hallcyl/plume.py`, `metadata.json['plume']`, GUI):
+  - **Method:** each exhausted ion is projected along a straight line to a far-field arc.
+  - **Outputs:**
+    - beam current and mass utilization;
+    - 50/90/95% divergence half-angles and divergence efficiency;
+    - far-field current density against angle;
+    - a sensitivity to the remaining exit potential.
+  - **Not included:** the plume field, charge exchange and the cathode plume.
+- **Tests:** `tests_device/test_theta_symmetric_field.py` and `tests_device/test_plume_and_forces.py`.
+- **GUI:** a Forces, reactions and plume panel, plus `#job=<id>` to reopen a finished run (strict id pattern).
 
 ## Changed
 ## Changed
@@ -80,6 +116,6 @@
 - The particle/face-work defect and the cathode attachment gap are still reported.
 
 ## Verification after the change
-- 268 tests passed, 0 skipped. See `results/m1_verification_v8`.
+- 273 tests passed, 0 skipped. See `results/m1_verification_v8`.
 - 93/93 study solves were accepted, and source hashes were unchanged during the studies.
 - The coupled 16-step `compatible_corner` device run passed. See `results/v8_coupled`.
