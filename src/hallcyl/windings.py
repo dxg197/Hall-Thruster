@@ -171,11 +171,15 @@ class CircularWinding:
             if not np.any(bad):
                 return fine_b, fine_a
             coarse_b, coarse_a = fine_b, fine_a
-        # Unconverged points lie within ~n_phi*a/R wire radii of the path (thin wires). The closed form
-        # (complete elliptic integrals, with K from 1-m to keep precision as m -> 1) is exact there.
-        if np.any(radius[bad] <= 1e-6*self.radius_m):
-            raise RuntimeError("Circular-winding quadrature did not converge; increase max_n_phi or move away from the wire.")
-        fine_b[bad], fine_a[bad] = self._elliptic(radius[bad], dz[bad])
+        # Unconverged points near the path (thin wires: the trapezoid rule needs n_phi*a/R >~ 28) use the
+        # closed form (complete elliptic integrals, K from 1-m), which is exact as m -> 1. Far from the wire
+        # non-convergence only means rtol is below the roundoff floor; the closed form cancels there (m -> 0),
+        # so the finest quadrature is kept.
+        a = self.radius_m
+        m1 = ((a-radius)**2+dz**2)/((a+radius)**2+dz**2)
+        near = bad & (m1 < .01)
+        if np.any(near):
+            fine_b[near], fine_a[near] = self._elliptic(radius[near], dz[near])
         return fine_b, fine_a
 
     def _elliptic(self, radius, dz):
@@ -218,7 +222,8 @@ class CircularWinding:
         coefficient = MU0*self.turns*a*a/2
         b_axis = coefficient/scale**1.5
         b_axis_second = 3*coefficient*(4*zz*zz-a*a)/scale**3.5
-        b[near_axis, 0] = 1.5*coefficient*zz*rr/scale**2.5
+        b_axis_third = 3*coefficient*zz*(15*a*a-20*zz*zz)/scale**4.5
+        b[near_axis, 0] = 1.5*coefficient*zz*rr/scale**2.5+rr**3*b_axis_third/16
         b[near_axis, 2] = b_axis-rr*rr*b_axis_second/4
         a_vector[near_axis, 1] = rr*b_axis/2-rr**3*b_axis_second/16
         return b, a_vector

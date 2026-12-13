@@ -600,8 +600,10 @@ class HybridElectronCurrent:
         matrix_norm=float(np.sqrt(np.sum(np.abs(system.matrix.data)**2))) if system.matrix.nnz else 0.
         threshold=max(float(atol),float(rtol)*(matrix_norm*float(np.linalg.norm(phi))+rhs_l2))
         max_current=float(np.max(np.abs(defect)))
-        # Physical floor (conductance x electrode voltage) so equipotential/zero-current states are judged on roundoff
-        # relative to the current scale, not on 1e-30.
+        # Roundoff floor (max conductance x max |electrode potential|): currents are differences of potentials of
+        # this size, so an equipotential state at V=(100,100) has roundoff currents ~eps*scale even though the
+        # physical current is zero. The floor is a roundoff allowance, not a physical current scale; the unfloored
+        # terminal imbalance is reported alongside (terminal_imbalance_A, relative_terminal_imbalance_unfloored).
         op=system.flux_operator
         scale=(float(np.max(np.abs(op.data))) if op.nnz else 0.)*max(abs(system.anode_V),abs(system.cathode_V),1.)
         # 1e-6: above roundoff of equipotential states (~1e-15*scale) yet below physical currents, so
@@ -623,6 +625,9 @@ class HybridElectronCurrent:
                 'relative_current_residual':relative_current,
                 'relative_current_acceptance':1e-8,
                 'relative_terminal_imbalance':terminal,
+                'terminal_imbalance_A':abs(float(np.sum(defect))),
+                'relative_terminal_imbalance_unfloored':abs(float(np.sum(defect)))/max(abs(ia),abs(ic),1e-300),
+                'roundoff_current_floor_A':1e-4*scale,
                 'accepted':bool(abs_l2<=threshold and relative_current<=1e-8 and terminal<=1e-8)}
 
     def recover_result(self, system, potential_V, *, linear_metadata=None,
@@ -809,10 +814,29 @@ class HybridElectronCurrent:
                     def iteration(_):
                         count[0]+=1;record['iterations']+=1
                     tick=perf_counter()
+                    # Restart cycles in chunks (a fresh gmres call from the current iterate is the next restart
+                    # cycle), testing the true acceptance gate between chunks: the gate can pass long before the
+                    # preconditioned l2 tolerance, which used to burn the whole budget and fall back to direct.
+                    phi=x0 if start is None else start;cycles=0;info=1;best=np.inf;stalled=0;last_l2=np.inf
                     try:
-                        phi,info=gmres(counted,b,x0=x0 if start is None else start,rtol=rtol if tol is None else tol,atol=atol,
-                            maxiter=maxiter,restart=restart,M=M,
-                            callback=iteration,callback_type='pr_norm')
+                        while cycles<maxiter:
+                            chunk=min(5,maxiter-cycles)
+                            phi,info=gmres(counted,b,x0=phi,rtol=rtol if tol is None else tol,atol=atol,
+                                maxiter=chunk,restart=restart,M=M,callback=iteration,callback_type='pr_norm')
+                            cycles+=chunk;info=int(info)
+                            if info<0 or info==0:break
+                            check=self.assess_candidate(system,phi,rtol=rtol,atol=atol)
+                            # Accept early only once the requested l2 tolerance has stopped being approached (true
+                            # residual fell <10x over the chunk): a reachable rtol is still honoured.
+                            l2=check['true_relative_residual_l2'];slow=l2>.1*last_l2;last_l2=l2
+                            if check['accepted'] and slow:
+                                info=0;record['gmres_accepted_before_tolerance']=True;break
+                            # Stop once the gate's current residual stops improving (two chunks without halving).
+                            progress=max(check['relative_current_residual'],check['relative_terminal_imbalance'])
+                            stalled=0 if progress<.5*best else stalled+1;best=min(best,progress)
+                            if stalled>=2:
+                                record['gmres_stagnated']=True;break
+                        if info>0:info=cycles
                     finally:record['solve_seconds']+=perf_counter()-tick
                     return phi,int(info),count[0]
                 M=None;reuse=None
@@ -1015,7 +1039,14 @@ def advance_electron_energy(faces, energy_J_cells, ne_m3, old_temperature_eV,
     matrix=(sparse.diags(capacity)+dt_s*f.incidence@flux_op).tocsc()
     T=spsolve(matrix,rhs)
     if not np.all(np.isfinite(T)) or np.min(T)<-1e-9:
-        raise RuntimeError('Electron energy would be negative; reduce timestep or revise unresolved sources')
+        bad=int(np.nanargmin(np.where(np.isfinite(T),T,-np.inf)))
+        ir,it,iz=np.unravel_index(bad,(f.mesh.nr,f.mesh.ntheta,f.mesh.nz)) if hasattr(f,'mesh') else (bad,0,0)
+        # Explicit sources (Joule power, reaction losses) are not limited by the implicit transport; at the
+        # density-conditioning floor the cell capacity is tiny, so one step of loss can exceed the stored energy.
+        raise RuntimeError(f'Electron energy would be negative in cell (r,theta,z)=({ir},{it},{iz}): '
+            f'T={T[bad]:.3g} eV, stored {U[bad]:.3g} J, Joule source {source[bad]:.3g} J, reaction loss {loss[bad]:.3g} J, '
+            f'capacity {capacity[bad]:.3g} J/eV. Common cause: a cell at the electron density floor with explicit '
+            'losses larger than its energy; reduce dt_s or raise the conditioning floor (a semi-implicit loss is not implemented).')
     # A negative value, even at roundoff, is not silently clipped.
     if np.min(T)<0:raise RuntimeError('Electron energy positivity lost at roundoff; refine solve')
     Un=capacity*T

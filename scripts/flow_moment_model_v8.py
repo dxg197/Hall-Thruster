@@ -10,6 +10,18 @@ import time
 import numpy as np
 
 K = 32
+SOURCE_HEADS = ('exact_rate', 'softplus_v8')
+SOURCE_HEAD = 'softplus_v8'      # set per output directory by configure_head()
+
+
+def configure_head(out):
+    """Read the ionization head from <out>/source_head.txt; directories without it are the v8 study."""
+    global SOURCE_HEAD
+    path = Path(out)/'source_head.txt'
+    SOURCE_HEAD = path.read_text().strip() if path.exists() else 'softplus_v8'
+    if SOURCE_HEAD not in SOURCE_HEADS:
+        raise ValueError(f'unknown source head {SOURCE_HEAD!r}')
+    return SOURCE_HEAD
 STRIDE = 8
 STEPS = 512
 ARMS = ('cnn', 'dtrn', 'dtrn_uniform', 'dtrn_noattn')
@@ -205,7 +217,13 @@ def predict_arrays(p, batch, arm, shape, sc, jnp):
     xn = (batch['x']-sc.x_mean)/sc.x_std
     dr, dt_, dz, ds = forward(p, jnp.asarray(xn, jnp.float32), jnp.asarray(batch['bhat'], jnp.float32), arm, shape)
     Fr = batch['prev_r']+sc.f['r']*dr; Ft = batch['prev_theta']+sc.f['theta']*dt_; Fz = batch['prev_z']+sc.f['z']*dz
-    S = sc.s*jnp.logaddexp(0., (batch['prev_s']/sc.s+ds)*4.)/4.          # smooth, nonnegative ionization
+    if SOURCE_HEAD == 'softplus_v8':
+        # v8 as trained: not `rate` at ds = 0 (softplus(x) != x; +29.7% S at init), kept to reproduce v8.
+        S = sc.s*jnp.logaddexp(0., (batch['prev_s']/sc.s+ds)*4.)/4.
+    else:
+        # exact_rate: S = prev_s at ds = 0 wherever prev_s >= 2.5e-4 s (the floor keeps creation learnable).
+        u = jnp.maximum(4.*batch['prev_s']/sc.s, 1e-3)
+        S = sc.s*jnp.logaddexp(0., u+jnp.log(-jnp.expm1(-u))+4.*ds)/4.
     dN = -divergence(Fr, Ft, Fz, jnp)+S
     return Fr, Ft, Fz, S, dN
 
@@ -278,6 +296,7 @@ def train_parallel(out):
 
 
 def train(out, arms=ARMS, write_report=True):
+    configure_head(out)
     import pickle
     data, plan, mesh = load_dataset(out); shape = mesh.shape
     tr = merge(data['train']); va = merge(data['validation']); sc = Scales(data['train'])
@@ -312,6 +331,7 @@ def window_errors(dN_pred, d):
 
 
 def evaluate(out):
+    configure_head(out)
     import pickle
     jax, jnp = _jax()
     data, plan, mesh = load_dataset(out); shape = mesh.shape; sc = Scales(data['train'])

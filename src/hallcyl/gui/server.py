@@ -102,8 +102,13 @@ def current_solve(payload):
     if case_name != 'frozen_device' and case_name not in study.manufactured_cases():
         raise ValueError('Unknown case')
     mesh = CylindricalMesh(*grid, .03, .05, .03)
-    theta_index = int(payload.get('theta_index', 0)) % mesh.ntheta
-    z_index = min(max(int(payload.get('z_index', mesh.nz // 2)), 0), mesh.nz - 1)
+    def index(key, default):
+        value = payload.get(key, default)
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError(f'{key} must be an integer')
+        return value
+    theta_index = index('theta_index', 0) % mesh.ntheta
+    z_index = min(max(index('z_index', mesh.nz // 2), 0), mesh.nz - 1)
     case = None
     if case_name == 'frozen_device':
         (n, T, nu, B, Ji), info = study.load_frozen_state(mesh)
@@ -192,7 +197,7 @@ GUI_DEVICE_FIELDS = ('nr', 'ntheta', 'nz', 'steps', 'dt_s', 'discharge_voltage_V
                      'electron_anode_inflow_temperature_eV', 'electron_cathode_inflow_temperature_eV',
                      'electron_anode_conduction', 'electron_cathode_conduction', 'ion_particles_per_cell',
                      'neutral_particles_per_cell', 'magnetic_refresh_every', 'thermal_update_every', 'cex_every',
-                     'wall_sheath_current', 'wall_sheath_averaging_time_s', 'anomalous_collision_fraction',
+                     'wall_sheath_current', 'wall_sheath_averaging_time_s', 'particle_field_basis', 'anomalous_collision_fraction',
                      'coil_initial_current_A', 'seed')
 GUI_DEVICE_LIMITS = {'steps': 2000, 'ion_particles_per_cell': 512, 'neutral_particles_per_cell': 512}
 
@@ -230,7 +235,9 @@ def _gui_device_config(raw):
 
 
 def start_device_job(payload):
-    config = _gui_device_config(payload.get('config') or {})
+    if not isinstance(payload.get('config'), dict):
+        raise ValueError('device-run needs a "config" object (use {} for all defaults)')
+    config = _gui_device_config(payload['config'])
     # Count, reserve and launch under one lock (ThreadingHTTPServer handles requests concurrently).
     with _jobs_lock:
         if sum(1 for j in _jobs.values() if j['status'] == 'running') >= MAX_RUNNING_JOBS:
@@ -278,8 +285,10 @@ def job_status(job):
     if state is None and re.fullmatch(r'\d{8}-\d{6}-[0-9a-f]{6}', job or '') and (RUNS / job / 'output' / 'metadata.json').is_file():
         # Finished run from an earlier server session (strict id pattern; no path traversal).
         meta_time = (RUNS / job / 'output' / 'metadata.json').stat().st_mtime
+        config_path = RUNS / job / 'input_config.json'
         state = {'id': job, 'folder': str(RUNS / job), 'status': 'finished', 'progress': [], 'started': meta_time,
-                 'elapsed_s': None, 'stderr': '', 'config': json.loads((RUNS / job / 'input_config.json').read_text())}
+                 'elapsed_s': None, 'stderr': '',
+                 'config': json.loads(config_path.read_text()) if config_path.is_file() else None}
     if state is None:
         raise KeyError('Unknown job')
     out = {k: state[k] for k in ('id', 'status', 'progress', 'config') if k in state}
@@ -330,7 +339,10 @@ def load_study(relative):
     if not isinstance(report, dict):
         raise ValueError('Study report must be a JSON object')
     rows = []
-    for r in report.get('records', []):
+    records = report.get('records', [])
+    if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
+        raise ValueError('Study report records must be a list of objects')
+    for r in records:
         if r.get('status') != 'accepted':
             rows.append({'case': r.get('case'), 'method': r.get('method'), 'mesh': r.get('mesh'), 'status': r.get('status')})
             continue
@@ -348,6 +360,7 @@ def load_study(relative):
 # ------------------------------------------------------------------ HTTP
 class Handler(BaseHTTPRequestHandler):
     server_version = 'hallcyl-gui/0.8'
+    timeout = 30                     # idle or slow clients release their handler thread
 
     def log_message(self, *_):
         pass
@@ -364,7 +377,7 @@ class Handler(BaseHTTPRequestHandler):
     def _guard(self, action):
         try:
             self._send(200, action())
-        except (ValueError, KeyError, TypeError) as error:
+        except (ValueError, KeyError, TypeError, OverflowError, FileNotFoundError) as error:
             self._send(400, {'error': f'{type(error).__name__}: {error}'})
         except RuntimeError as error:
             self._send(422, {'error': f'Rejected by acceptance gates: {error}'})
@@ -412,9 +425,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, {'error': 'invalid Content-Length'})
         if length > 1_000_000:
             return self._send(413, {'error': 'request too large'})
+        raw = self.rfile.read(length)
+        if len(raw) != length or not raw:
+            # A truncated or empty body used to be read as {} and launch a default device run.
+            return self._send(400, {'error': 'request body missing or truncated'})
         try:
-            payload = json.loads(self.rfile.read(length) or b'{}')
-        except json.JSONDecodeError:
+            payload = json.loads(raw)
+        except (json.JSONDecodeError, UnicodeDecodeError):
             return self._send(400, {'error': 'invalid JSON'})
         if not isinstance(payload, dict):
             return self._send(400, {'error': 'request body must be a JSON object'})

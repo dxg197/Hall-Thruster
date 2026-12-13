@@ -1,0 +1,9 @@
+test_divergence_decreases_under_refinement (test_vacuum_coils.VacuumCoilTests.test_divergence_decreases_under_refinement) ... ok
+test_on_axis_matches_closed_form (test_vacuum_coils.VacuumCoilTests.test_on_axis_matches_closed_form) ... ok
+test_singular_and_invalid_coordinates_rejected (test_vacuum_coils.VacuumCoilTests.test_singular_and_invalid_coordinates_rejected) ... ok
+test_symmetry_and_current_superposition (test_vacuum_coils.VacuumCoilTests.test_symmetry_and_current_superposition) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.057s
+
+OK

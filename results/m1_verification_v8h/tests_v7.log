@@ -1,0 +1,22 @@
+test_closed_reaction_nuclei_and_positivity (test_framework.ConservationTests.test_closed_reaction_nuclei_and_positivity) ... ok
+test_constant_field_acceleration_and_work_analytic (test_framework.ConservationTests.test_constant_field_acceleration_and_work_analytic) ... ok
+test_finite_volume_boundary_balance (test_framework.ConservationTests.test_finite_volume_boundary_balance) ... ok
+test_ionization_momentum_and_mixing_budget (test_framework.ConservationTests.test_ionization_momentum_and_mixing_budget) ... ok
+test_modulated_inflow_conservation (test_framework.ConservationTests.test_modulated_inflow_conservation) ... ok
+test_reject_bad_CFL (test_framework.ConservationTests.test_reject_bad_CFL) ... ok
+test_run_conservation_and_positivity (test_framework.ConservationTests.test_run_conservation_and_positivity) ... ok
+test_RL_analytic_current (test_framework.CouplingTests.test_RL_analytic_current) ... ok
+test_adiabatic_thermal_analytic_solution (test_framework.CouplingTests.test_adiabatic_thermal_analytic_solution) ... ok
+test_current_drive_voltage_adjusts_to_heating (test_framework.CouplingTests.test_current_drive_voltage_adjusts_to_heating) ... ok
+test_fixed_mass_flow_hot_and_cold_neutrals (test_framework.CouplingTests.test_fixed_mass_flow_hot_and_cold_neutrals) ... ok
+test_mobility_unmagnetized_limit (test_framework.CouplingTests.test_mobility_unmagnetized_limit) ... ok
+test_saturation_proxy_and_thermal_sensitivity (test_framework.CouplingTests.test_saturation_proxy_and_thermal_sensitivity) ... ok
+test_voltage_integral_on_several_meshes (test_framework.CouplingTests.test_voltage_integral_on_several_meshes) ... ok
+test_invalid_config (test_framework.InterfaceTests.test_invalid_config) ... ok
+test_table_rejects_wrong_energy_axis_and_extrapolation (test_framework.InterfaceTests.test_table_rejects_wrong_energy_axis_and_extrapolation) ... ok
+test_unimplemented_solvers_fail_explicitly (test_framework.InterfaceTests.test_unimplemented_solvers_fail_explicitly) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.052s
+
+OK

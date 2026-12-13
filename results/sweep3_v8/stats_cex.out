@@ -1,0 +1,5 @@
+wi/wn=1 Ni=40 Nn=40 tau=7.89e-05: mean/expected=3.1700 z=+1.2 neutral_limited/rep=0.00
+wi/wn=0.04 Ni=40 Nn=40 tau=0.02: mean/expected=1.1026 z=+1.5 neutral_limited/rep=0.00
+wi/wn=10 Ni=40 Nn=400 tau=0.02: mean/expected=1.0201 z=+0.9 neutral_limited/rep=0.00
+wi/wn=100 Ni=8 Nn=800 tau=0.02: mean/expected=0.9953 z=-0.3 neutral_limited/rep=0.00
+wi/wn=1000 Ni=4 Nn=4000 tau=0.02: mean/expected=0.3083 z=-218.8 neutral_limited/rep=4.00

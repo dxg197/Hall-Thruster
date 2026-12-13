@@ -187,15 +187,20 @@ class XenonTests(unittest.TestCase):
         self.assertEqual(out.atoms,p.atoms)
         self.assertEqual(ledger['energy_rejected_macro_events'],0)
 
-    def test_partial_weight_ionization_rejects_unaffordable_events_and_large_probability(self):
+    def test_partial_weight_ionization_caps_unaffordable_events_and_rejects_large_probability(self):
+        # An event costing more than the cell budget is shrunk to the budget (v8 rejected it outright).
         p=self.particle([.04,.3,.025],[100.,20.,400.],charge=0,weight=2e9)
         ne=np.full(self.mesh.shape,1e17);te=np.full(self.mesh.shape,20.)
         target=2e8;budget=np.zeros(self.mesh.shape)
         budget.ravel()[cell_indices(self.mesh,p.position_rtheta_z)[0]]=.9*target*QE*IONIZATION_ENERGY_EV
-        out,ledger=ionize(p,self.mesh,ne,te,1e-7,AlwaysPropose(),budget,target_ion_weight_atoms=target)
-        self.assertEqual(ledger['energy_rejected_macro_events'],1)
-        self.assertEqual(len(out),1);self.assertEqual(out.charge_C,0.)
-        self.assertEqual(out.weights_atoms[0],p.weights_atoms[0])
+        dt=-np.log1p(-.001)/(1e17*XenonRates().rate('ionization',20.))
+        out,ledger=ionize(p,self.mesh,ne,te,dt,AlwaysPropose(),budget,target_ion_weight_atoms=target)
+        self.assertEqual(ledger['energy_rejected_macro_events'],0);self.assertEqual(ledger['budget_capped_neutrals'],1)
+        self.assertEqual(len(out),2);self.assertAlmostEqual(ledger['ionized_atoms']/(.9*target),1.,places=12)
+        self.assertEqual(out.atoms,p.atoms)
+        self.assertLessEqual(float(ledger['electron_energy_loss_J_cells'].sum()),float(budget.sum()))
+        out,ledger=ionize(p,self.mesh,ne,te,dt,AlwaysPropose(),np.zeros(self.mesh.shape),target_ion_weight_atoms=target)
+        self.assertEqual(ledger['ionized_atoms'],0.)                 # no energy: nothing ionizes
         dt=-np.log1p(-.01)/(1e17*XenonRates().rate('ionization',20.))
         with self.assertRaisesRegex(ValueError,'scaled for target'):
             ionize(p,self.mesh,ne,te,dt,AlwaysPropose(),np.ones(self.mesh.shape),

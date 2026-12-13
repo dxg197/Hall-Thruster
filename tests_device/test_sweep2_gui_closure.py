@@ -64,7 +64,10 @@ class ServerHardening(unittest.TestCase):
                              ({'nr': True}, 'type int'), ({'dt_s': 'abc'}, 'type float')):
             with self.assertRaisesRegex(ValueError, message):
                 gui._gui_device_config(bad)
-        self.assertEqual(gui._gui_device_config({'nr': 3, 'dt_s': 1})['dt_s'], 1.)
+        # Integers are accepted for float fields; a 1 s step is now rejected (shorter than the sheath average).
+        self.assertEqual(gui._gui_device_config({'nr': 3, 'discharge_voltage_V': 150})['discharge_voltage_V'], 150.)
+        with self.assertRaisesRegex(ValueError, 'at least dt_s'):
+            gui._gui_device_config({'dt_s': 1})
 
     def test_job_limit_holds_under_concurrency(self):
         launched = []

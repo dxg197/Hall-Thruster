@@ -132,7 +132,10 @@ def angular_mass_distribution(total_mass_kg,ntheta,amplitude=0.,mode=1,phase_rad
     if not 0<=amplitude<1 or not isinstance(mode,int) or mode<1 or 2*mode>=ntheta:
         raise ValueError("Require a nonnegative resolved angular modulation")
     theta=(np.arange(ntheta)+.5)*2*np.pi/ntheta
-    weights=1+amplitude*np.cos(mode*theta+phase_rad)      # same convention as sample_neutral_injection
+    # Exact bin integral of the continuous density 1+A cos(m theta+phase) that sample_neutral_injection draws
+    # from: the bin average of the cosine carries sin(m pi/N)/(m pi/N) (point values overstated the modulation).
+    x=mode*np.pi/ntheta
+    weights=1+amplitude*np.sin(x)/x*np.cos(mode*theta+phase_rad)
     masses=total_mass_kg*weights/np.sum(weights)
     masses[-1]+=total_mass_kg-float(np.sum(masses))
     return masses

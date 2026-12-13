@@ -75,3 +75,23 @@ evaluation reports; the 406 MB of snapshots are regenerable and not committed).
 - Every learned arm uses the same parametrization, so the arm contrasts (primary, field alignment, attention) compare
   like with like. The offset is small against the trained skills (~0.47). The results were not retrained; a future
   version should use softplus(softplus⁻¹(prev_s) + ds) so the zero head is exactly `rate`.
+
+## Rerun with the corrected head (2026-12-13, `results/flow_moment_v8b`)
+The ionization output was changed to S = (s/4)·softplus(softplus⁻¹(max(4·prev_s/s, 10⁻³)) + 4·ds). At ds = 0
+this is `prev_s` wherever prev_s ≥ 2.5×10⁻⁴·s. A zero-output arm now has skill 1e-5 against `rate` (v8:
+0.0079) and S inventory +0.04% (v8: +29.7%). The same data, split, seeds and budget were used. Only the
+head changed: `scripts/flow_moment_v8.py train --source-head exact_rate`. The v8 results are kept unchanged
+in `results/flow_moment_v8`.
+
+| | v8 (softplus head) | v8b (exact `rate` head) |
+|---|---|---|
+| Skill vs `rate`: persistence | 0.4501 | 0.4501 |
+| cnn / dtrn / dtrn_uniform / dtrn_noattn | 0.4747 / 0.4745 / 0.4716 / 0.4734 | 0.4705 / 0.4729 / 0.4708 / 0.4723 |
+| Primary dtrn − cnn (95% CI) | −0.0002 [−0.0039, 0.0033] | +0.0025 [−0.0025, 0.0071] |
+| Classification | NOT_SEPARATED | NOT_SEPARATED |
+| Field alignment dtrn − uniform | +0.0029 [−0.0006, 0.0062] | +0.0021 [−0.0029, 0.0073] |
+| Attention dtrn − noattn | +0.0011 [−0.0029, 0.0049] | +0.0006 [−0.0046, 0.0055] |
+| Learned − persistence (post hoc) | 0.022–0.025 | 0.020–0.023 |
+
+The pre-registered conclusion is unchanged: the field-aligned DTRN arm is not separated from the CNN.
+Every learned arm still beats persistence by about 0.02.

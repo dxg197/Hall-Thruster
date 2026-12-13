@@ -1,0 +1,42 @@
+--- A. elliptic fallback near a thin wire (default rtol) ---
+turns=+7 dr=+3.0e-05 dz=+0.0e+00 elliptic_pts=1 relerr Br,Bz,A = 0.0e+00 6.8e-11 8.7e-12
+turns=+7 dr=+0.0e+00 dz=+3.0e-05 elliptic_pts=1 relerr Br,Bz,A = 6.8e-11 1.9e-11 8.7e-12
+turns=+7 dr=-2.5e-05 dz=+1.0e-05 elliptic_pts=1 relerr Br,Bz,A = 3.9e-11 9.9e-11 4.1e-12
+turns=+7 dr=+5.0e-05 dz=-5.0e-05 elliptic_pts=1 relerr Br,Bz,A = 1.3e-11 1.2e-11 5.3e-13
+turns=+7 dr=+1.0e-04 dz=+0.0e+00 elliptic_pts=1 relerr Br,Bz,A = 0.0e+00 2.0e-12 2.6e-12
+turns=-7 dr=+3.0e-05 dz=+0.0e+00 elliptic_pts=1 relerr Br,Bz,A = 0.0e+00 6.8e-11 8.7e-12
+turns=-7 dr=+0.0e+00 dz=+3.0e-05 elliptic_pts=1 relerr Br,Bz,A = 6.8e-11 1.9e-11 8.7e-12
+turns=-7 dr=-2.5e-05 dz=+1.0e-05 elliptic_pts=1 relerr Br,Bz,A = 3.9e-11 9.9e-11 4.1e-12
+turns=-7 dr=+5.0e-05 dz=-5.0e-05 elliptic_pts=1 relerr Br,Bz,A = 1.3e-11 1.2e-11 5.3e-13
+turns=-7 dr=+1.0e-04 dz=+0.0e+00 elliptic_pts=1 relerr Br,Bz,A = 0.0e+00 2.0e-12 2.6e-12
+--- B. tight rtol forces the fallback away from the wire: accuracy vs requested rtol ---
+r/a=1.5e-04 dz=0.004 elliptic_pts=0 relerr Br=1.6e-13 Bz=0.0e+00 A=4.8e-13
+r/a=1.5e-04 dz=0.3 elliptic_pts=0 relerr Br=6.7e-12 Bz=2.2e-16 A=2.9e-11
+r/a=3.0e-04 dz=0.004 elliptic_pts=0 relerr Br=1.4e-13 Bz=0.0e+00 A=6.5e-13
+r/a=3.0e-04 dz=0.3 elliptic_pts=0 relerr Br=4.4e-12 Bz=2.2e-16 A=1.5e-11
+r/a=1.0e-03 dz=0.004 elliptic_pts=0 relerr Br=2.9e-14 Bz=0.0e+00 A=5.5e-14
+r/a=1.0e-03 dz=0.3 elliptic_pts=0 relerr Br=1.5e-12 Bz=2.2e-16 A=1.7e-12
+r/a=1.0e-02 dz=0.004 elliptic_pts=0 relerr Br=4.7e-15 Bz=0.0e+00 A=1.7e-14
+r/a=1.0e-02 dz=0.3 elliptic_pts=0 relerr Br=3.4e-13 Bz=2.2e-16 A=1.1e-12
+r/a=5.0e-01 dz=0.004 elliptic_pts=0 relerr Br=2.2e-16 Bz=0.0e+00 A=5.6e-16
+r/a=5.0e-01 dz=0.3 elliptic_pts=0 relerr Br=9.3e-15 Bz=2.2e-16 A=9.0e-15
+--- C. near-axis series (threshold 1e-4): claimed O((r/s)^4)~1e-16; Br has only the leading term ---
+dz=0.001 r/scale=5.0000e-05 Br=2.612185809381800e-10 two-term series=2.612185809381799e-10 rel diff=+6.66e-16
+dz=0.001 r/scale=9.9900e-05 Br=5.219147320153910e-10 two-term series=5.219147320153908e-10 rel diff=+4.44e-16
+dz=0.001 r/scale=1.0010e-04 Br=5.229596063927140e-10 two-term series=5.229596063928803e-10 rel diff=-3.18e-13
+dz=0.01 r/scale=5.0000e-05 Br=2.120575049948316e-09 two-term series=2.120575049948317e-09 rel diff=-4.44e-16
+dz=0.01 r/scale=9.9900e-05 Br=4.236908995354160e-09 two-term series=4.236908995354161e-09 rel diff=-2.22e-16
+dz=0.01 r/scale=1.0010e-04 Br=4.245391295888797e-09 two-term series=4.245391295889270e-09 rel diff=-1.11e-13
+dz=0.03 r/scale=5.0000e-05 Br=1.963495408028520e-09 two-term series=1.963495408028520e-09 rel diff=+0.00e+00
+dz=0.03 r/scale=9.9900e-05 Br=3.923063816070808e-09 two-term series=3.923063816070808e-09 rel diff=-2.22e-16
+dz=0.03 r/scale=1.0010e-04 Br=3.930917797631465e-09 two-term series=3.930917797635426e-09 rel diff=-1.01e-12
+predicted jump at threshold: (r^2/8)(15a^2-20z^2)/s^2 -> [1.8701442841287462e-08, 1.4375e-08, -3.124999999999999e-09]
+--- D. does the existing "capped vs full" test compare elliptic with elliptic? ---
+capped elliptic pts 1
+full elliptic pts 0
+--- E. interior uniform_current: jump at wire centre between approach directions; vs torus reference ---
+pt r-R=+1e-09 z=+0e+00  Br=+0.0000e+00 Bz=+1.6601e-05 A=1.03328616e-06  (surface self field 5.000e-04)
+pt r-R=-1e-09 z=+0e+00  Br=+0.0000e+00 Bz=+1.6823e-05 A=1.04065645e-06  (surface self field 5.000e-04)
+pt r-R=+0e+00 z=+1e-09  Br=-1.0846e-07 Bz=+1.4211e-05 A=1.03694616e-06  (surface self field 5.000e-04)
+pt r-R=+0e+00 z=-1e-09  Br=+1.0846e-07 Bz=+1.4211e-05 A=1.03694616e-06  (surface self field 5.000e-04)
+pt r-R=+0e+00 z=+0e+00  Br=+0.0000e+00 Bz=+1.6603e-05 A=1.03328616e-06  (surface self field 5.000e-04)

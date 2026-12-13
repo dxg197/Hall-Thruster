@@ -1,0 +1,327 @@
+{
+ "runs": [
+  {
+   "run": "run_00",
+   "discharge_voltage_V": 127.45397044894966,
+   "mass_flow_kg_s": 3.028882387382932e-06,
+   "coil_initial_current_A": 1.8179323378922079,
+   "anomalous_collision_fraction": 0.03568264662318309,
+   "seed": 708076839
+  },
+  {
+   "run": "run_01",
+   "discharge_voltage_V": 83.20283685127579,
+   "mass_flow_kg_s": 3.879448398119116e-06,
+   "coil_initial_current_A": 1.7955976373581937,
+   "anomalous_collision_fraction": 0.03602710348602837,
+   "seed": 900002218
+  },
+  {
+   "run": "run_02",
+   "discharge_voltage_V": 92.43099433782085,
+   "mass_flow_kg_s": 4.701383130883691e-06,
+   "coil_initial_current_A": 2.485481495302289,
+   "anomalous_collision_fraction": 0.031024554052399844,
+   "seed": 124330588
+  },
+  {
+   "run": "run_03",
+   "discharge_voltage_V": 104.55428962404183,
+   "mass_flow_kg_s": 3.9288747314776145e-06,
+   "coil_initial_current_A": 2.300630429754,
+   "anomalous_collision_fraction": 0.02265390306061234,
+   "seed": 452961304
+  },
+  {
+   "run": "run_04",
+   "discharge_voltage_V": 119.55830729895092,
+   "mass_flow_kg_s": 3.8763996605256186e-06,
+   "coil_initial_current_A": 2.1602513970551067,
+   "anomalous_collision_fraction": 0.03317387668801946,
+   "seed": 354269855
+  },
+  {
+   "run": "run_05",
+   "discharge_voltage_V": 83.20730337091945,
+   "mass_flow_kg_s": 6.086481872309763e-06,
+   "coil_initial_current_A": 1.6931514287594147,
+   "anomalous_collision_fraction": 0.016912872135739616,
+   "seed": 1579160338
+  },
+  {
+   "run": "run_06",
+   "discharge_voltage_V": 136.34295283493105,
+   "mass_flow_kg_s": 6.431688689242988e-06,
+   "coil_initial_current_A": 2.064961081897786,
+   "anomalous_collision_fraction": 0.026200847334778885,
+   "seed": 1507126631
+  },
+  {
+   "run": "run_07",
+   "discharge_voltage_V": 107.4714493424637,
+   "mass_flow_kg_s": 6.903952672964628e-06,
+   "coil_initial_current_A": 1.910093521767088,
+   "anomalous_collision_fraction": 0.022801313638297092,
+   "seed": 1780902026
+  },
+  {
+   "run": "run_08",
+   "discharge_voltage_V": 131.9039785996739,
+   "mass_flow_kg_s": 4.9474675365105496e-06,
+   "coil_initial_current_A": 2.212284082934039,
+   "anomalous_collision_fraction": 0.018264553886453375,
+   "seed": 1172302993
+  },
+  {
+   "run": "run_09",
+   "discharge_voltage_V": 134.6167249347,
+   "mass_flow_kg_s": 5.90495159738603e-06,
+   "coil_initial_current_A": 1.6628995787740082,
+   "anomalous_collision_fraction": 0.020089936189715718,
+   "seed": 262654312
+  },
+  {
+   "run": "run_10",
+   "discharge_voltage_V": 84.19998678218025,
+   "mass_flow_kg_s": 6.852953470105241e-06,
+   "coil_initial_current_A": 2.0046350215447886,
+   "anomalous_collision_fraction": 0.01679507661853762,
+   "seed": 1026099629
+  },
+  {
+   "run": "run_11",
+   "discharge_voltage_V": 120.82949513893122,
+   "mass_flow_kg_s": 4.890827428949144e-06,
+   "coil_initial_current_A": 1.5091607324619813,
+   "anomalous_collision_fraction": 0.021298315728873557,
+   "seed": 158249868
+  },
+  {
+   "run": "run_12",
+   "discharge_voltage_V": 119.01712589812307,
+   "mass_flow_kg_s": 6.081208384325766e-06,
+   "coil_initial_current_A": 1.9555368451985475,
+   "anomalous_collision_fraction": 0.01376686141575801,
+   "seed": 2111621751
+  },
+  {
+   "run": "run_13",
+   "discharge_voltage_V": 92.38145778927927,
+   "mass_flow_kg_s": 6.494135387071858e-06,
+   "coil_initial_current_A": 1.7548187088942298,
+   "anomalous_collision_fraction": 0.01299649560141905,
+   "seed": 1602144168
+  },
+  {
+   "run": "run_14",
+   "discharge_voltage_V": 106.6548178460067,
+   "mass_flow_kg_s": 4.1065758711439296e-06,
+   "coil_initial_current_A": 2.284287085949034,
+   "anomalous_collision_fraction": 0.013080992186222683,
+   "seed": 1934107105
+  },
+  {
+   "run": "run_15",
+   "discharge_voltage_V": 104.53780661550569,
+   "mass_flow_kg_s": 6.888800403811494e-06,
+   "coil_initial_current_A": 2.356630221072696,
+   "anomalous_collision_fraction": 0.014849357388097372,
+   "seed": 1713121277
+  },
+  {
+   "run": "run_16",
+   "discharge_voltage_V": 89.99215333626385,
+   "mass_flow_kg_s": 5.094398115350329e-06,
+   "coil_initial_current_A": 2.212234966571516,
+   "anomalous_collision_fraction": 0.019332868006131668,
+   "seed": 269268485
+  },
+  {
+   "run": "run_17",
+   "discharge_voltage_V": 97.26180658961424,
+   "mass_flow_kg_s": 6.447021211419484e-06,
+   "coil_initial_current_A": 1.5392095101589212,
+   "anomalous_collision_fraction": 0.0342132457701674,
+   "seed": 1401937815
+  },
+  {
+   "run": "run_18",
+   "discharge_voltage_V": 90.03410742737971,
+   "mass_flow_kg_s": 3.3591108083766747e-06,
+   "coil_initial_current_A": 1.9050453229592719,
+   "anomalous_collision_fraction": 0.010926577327242904,
+   "seed": 1064739102
+  },
+  {
+   "run": "run_19",
+   "discharge_voltage_V": 133.57568459500436,
+   "mass_flow_kg_s": 5.530869008720449e-06,
+   "coil_initial_current_A": 2.216033059011197,
+   "anomalous_collision_fraction": 0.011111764871410933,
+   "seed": 632312208
+  },
+  {
+   "run": "run_20",
+   "discharge_voltage_V": 118.86288341321323,
+   "mass_flow_kg_s": 3.4487585181102896e-06,
+   "coil_initial_current_A": 2.131407510904719,
+   "anomalous_collision_fraction": 0.03112675982163113,
+   "seed": 372815876
+  },
+  {
+   "run": "run_21",
+   "discharge_voltage_V": 86.16869041984643,
+   "mass_flow_kg_s": 6.877455425106719e-06,
+   "coil_initial_current_A": 1.5240241084988662,
+   "anomalous_collision_fraction": 0.022496835136255663,
+   "seed": 2091235334
+  },
+  {
+   "run": "run_22",
+   "discharge_voltage_V": 86.258341251264,
+   "mass_flow_kg_s": 5.77453689655326e-06,
+   "coil_initial_current_A": 1.7496163388523596,
+   "anomalous_collision_fraction": 0.0353198809681921,
+   "seed": 114419587
+  },
+  {
+   "run": "run_23",
+   "discharge_voltage_V": 83.5528571932596,
+   "mass_flow_kg_s": 3.877403838883907e-06,
+   "coil_initial_current_A": 2.103632859648875,
+   "anomalous_collision_fraction": 0.019815051008079797,
+   "seed": 716561254
+  },
+  {
+   "run": "run_24",
+   "discharge_voltage_V": 85.89975627653756,
+   "mass_flow_kg_s": 4.760225846865437e-06,
+   "coil_initial_current_A": 1.5603285940278318,
+   "anomalous_collision_fraction": 0.019456130637604572,
+   "seed": 1654034328
+  },
+  {
+   "run": "run_25",
+   "discharge_voltage_V": 132.0572613589893,
+   "mass_flow_kg_s": 5.548078669628441e-06,
+   "coil_initial_current_A": 1.7139234112200867,
+   "anomalous_collision_fraction": 0.025678107785838514,
+   "seed": 344264202
+  },
+  {
+   "run": "run_26",
+   "discharge_voltage_V": 84.62596641006766,
+   "mass_flow_kg_s": 6.33198811142842e-06,
+   "coil_initial_current_A": 2.4138673184645443,
+   "anomalous_collision_fraction": 0.031175852705483193,
+   "seed": 2067355974
+  },
+  {
+   "run": "run_27",
+   "discharge_voltage_V": 92.85139857231923,
+   "mass_flow_kg_s": 3.619193432175968e-06,
+   "coil_initial_current_A": 1.5218671712727563,
+   "anomalous_collision_fraction": 0.011005421734709444,
+   "seed": 423503198
+  },
+  {
+   "run": "run_28",
+   "discharge_voltage_V": 138.89050291676176,
+   "mass_flow_kg_s": 3.467073341100534e-06,
+   "coil_initial_current_A": 2.2852801712434423,
+   "anomalous_collision_fraction": 0.03813829228629384,
+   "seed": 1987716140
+  },
+  {
+   "run": "run_29",
+   "discharge_voltage_V": 134.14858165717325,
+   "mass_flow_kg_s": 5.061075319685913e-06,
+   "coil_initial_current_A": 2.171870449691138,
+   "anomalous_collision_fraction": 0.021521779796509922,
+   "seed": 150810343
+  },
+  {
+   "run": "run_02_twin",
+   "discharge_voltage_V": 92.43099433782085,
+   "mass_flow_kg_s": 4.701383130883691e-06,
+   "coil_initial_current_A": 2.485481495302289,
+   "anomalous_collision_fraction": 0.031024554052399844,
+   "seed": 1391669411,
+   "twin_of": "run_02"
+  },
+  {
+   "run": "run_00_twin",
+   "discharge_voltage_V": 127.45397044894966,
+   "mass_flow_kg_s": 3.028882387382932e-06,
+   "coil_initial_current_A": 1.8179323378922079,
+   "anomalous_collision_fraction": 0.03568264662318309,
+   "seed": 539441086,
+   "twin_of": "run_00"
+  },
+  {
+   "run": "run_12_twin",
+   "discharge_voltage_V": 119.01712589812307,
+   "mass_flow_kg_s": 6.081208384325766e-06,
+   "coil_initial_current_A": 1.9555368451985475,
+   "anomalous_collision_fraction": 0.01376686141575801,
+   "seed": 1689209632,
+   "twin_of": "run_12"
+  },
+  {
+   "run": "run_24_twin",
+   "discharge_voltage_V": 85.89975627653756,
+   "mass_flow_kg_s": 4.760225846865437e-06,
+   "coil_initial_current_A": 1.5603285940278318,
+   "anomalous_collision_fraction": 0.019456130637604572,
+   "seed": 1585049725,
+   "twin_of": "run_24"
+  }
+ ],
+ "split": {
+  "train": [
+   "run_16",
+   "run_19",
+   "run_25",
+   "run_27",
+   "run_05",
+   "run_26",
+   "run_23",
+   "run_17",
+   "run_03",
+   "run_28",
+   "run_01",
+   "run_15",
+   "run_21",
+   "run_09",
+   "run_18",
+   "run_14",
+   "run_04",
+   "run_07",
+   "run_06",
+   "run_13"
+  ],
+  "validation": [
+   "run_10",
+   "run_08",
+   "run_22",
+   "run_20"
+  ],
+  "test": [
+   "run_02",
+   "run_00",
+   "run_12",
+   "run_24",
+   "run_29",
+   "run_11"
+  ],
+  "twin": [
+   "run_02_twin",
+   "run_00_twin",
+   "run_12_twin",
+   "run_24_twin"
+  ]
+ },
+ "steps": 512,
+ "K": 32,
+ "stride": 8
+}

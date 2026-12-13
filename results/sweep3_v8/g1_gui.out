@@ -1,0 +1,61 @@
+--- 0. default GUI case in this snapshot ---
+POST {} (all defaults: frozen_device) -> 200 
+--- 1. /api/current-solve payload fuzz (status, error head); frozen state replaced by a synthetic one ---
+baseline                   -> 200  anode_current_A=8.351467983779841 accepted=True residual=9.7e-16 trace=False (0.0s)
+anode_V NaN                -> 400 ValueError: Electrode potentials must be finite  trace=False (0.0s)
+anode_V Infinity           -> 400 ValueError: Electrode potentials must be finite  trace=False (0.0s)
+./src/hallcyl/open_transport.py:143: RuntimeWarning: overflow encountered in divide
+  b[self.anode]=-anode/self.distance[self.anode]
+anode_V 1e308              -> 400 ValueError: Assembled electrical operator is nonfinite  trace=False (0.0s)
+anode_V 0                  -> 200  anode_current_A=3.601582643728275 accepted=True residual=7.9e-16 trace=False (0.0s)
+anode_V -1e6               -> 200  anode_current_A=-47495.25181787173 accepted=True residual=1.1e-15 trace=False (0.0s)
+anode_V list               -> 400 TypeError: float() argument must be a string or a real number, not 'list'  trace=False (0.0s)
+theta_index 1e400          -> 400 ValueError: theta_index must be an integer  trace=False (0.0s)
+theta_index "x"            -> 400 ValueError: theta_index must be an integer  trace=False (0.0s)
+z_index null               -> 400 ValueError: z_index must be an integer  trace=False (0.0s)
+grid [2,3,3]               -> 200  anode_current_A=14.488752246514867 accepted=True residual=5.9e-16 trace=False (0.0s)
+grid [2,2,2]               -> 400 ValueError: ntheta must be an integer >= 3  trace=False (0.0s)
+methods dup x30            -> 200  anode_current_A=8.351467983779841 accepted=True residual=9.7e-16 trace=False (0.2s)
+case manufactured tilted   -> 200  anode_current_A=5.026548245743738 accepted=True residual=1.0e-15 trace=False (0.0s)
+--- 2. GUI device-config validation (no launch) ---
+{'coil_initial_current_A': 1000000000.0} -> rejected ValueError coil_initial_current_A exceeds coil_max_current_A
+{'discharge_voltage_V': -100.0} -> rejected ValueError discharge_voltage_V must be positive
+{'discharge_voltage_V': 0} -> rejected ValueError discharge_voltage_V must be positive
+{'anomalous_collision_fraction': -1.0} -> rejected ValueError anomalous_collision_fraction must be nonnegative
+{'seed': -1} -> accepted {'seed': -1}
+{'electron_anode_inflow_temperature_eV': -5.0} -> rejected ValueError inflow_temperature_eV must be a finite positive scalar
+{'dt_s': 1.0} -> rejected ValueError wall_sheath_averaging_time_s must be at least dt_s (shorter averages reset every step)
+{'dt_s': 1e-300} -> accepted {'dt_s': 1e-300}
+{'wall_sheath_averaging_time_s': 1e-300} -> rejected ValueError wall_sheath_averaging_time_s must be at least dt_s (shorter averages reset every step)
+{'nr': 2, 'ntheta': 682, 'nz': 3} -> accepted {'nr': 2, 'ntheta': 682, 'nz': 3}
+{'magnetic_refresh_every': 1000000000} -> accepted {'magnetic_refresh_every': 1000000000}
+{'electron_anode_conduction': 'bogus'} -> rejected ValueError conduction must be fixed_temperature or zero_flux
+{'steps': 0} -> rejected ValueError steps must be a positive integer
+{'nr': 1000000000000000000000000000000} -> rejected ValueError GUI device runs are limited to 4096 cells and 2000 steps; use the CLI for larger runs
+--- 3. stalled / truncated request bodies ---
+threads before 2 ; after 6 s with 40 idle connections 42 ; Handler.timeout = 30 ; server still answers: 200
+threads after closing clients 2
+POST /api/device-run, Content-Length: 1000, client aborts before sending any body -> b'HTTP/1.0 400 Bad Request' b'' ; device runs launched: 0
+POST /api/device-run with empty body -> 400 {'error': 'request body missing or truncated'} (default 200-step DeviceConfig run)
+--- 4. HTTP method / header handling ---
+OPTIONS preflight                    -> 501 b'<!DOCTYPE HTML>\n<html lang="en">\n    <head>\n        <meta charset="utf-8">\n        <
+GET cross-origin (Origin evil)       -> 403 {'error': 'forbidden: requests must be addressed to the local GUI server'}
+GET no Origin (e.g. <script src>)    -> 200 {'version': '0.8.0-dev', 'methods': ['legacy', 'boundary_constrained', 'compatible_corner'
+GET Host localhost                   -> 200 b'<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport"
+GET Host rebinding                   -> 403 {'error': 'forbidden: requests must be addressed to the local GUI server'}
+POST text/plain                      -> 415 {'error': 'Content-Type must be application/json'}
+POST json;charset + Origin local     -> 400 {'error': 'ValueError: Grid must be a list of three integers >= 2 (nr, ntheta, nz) with at
+POST too large                       -> EXC BrokenPipeError [Errno 32] Broken pipe
+GET /api/jobs/../../etc              -> 400 {'error': "KeyError: 'Unknown job'"}
+GET /static traversal                -> 404 {'error': 'not found'}
+GET study traversal                  -> 400 {'error': 'ValueError: Study path must be one of the listed study reports'}
+GET study abs                        -> 400 {'error': 'ValueError: Study path must be one of the listed study reports'}
+--- 5. unescaped strings reaching innerHTML: study path, report "method", stored-job metadata ---
+GET /api/info studies: ['results/<img src=x onerror=document.body.dataset.xssname=1>/manufactured_report.json']
+GET /api/study -> 200 method field: <img src=x onerror=document.body.dataset.xssmethod=1>
+GET /api/jobs/<stored id> -> 200 thrust.status: <img src=x onerror=document.body.dataset.xssjob=1>
+chrome failed TypeError 'FakeProcess' object does not support the context manager protocol
+chrome failed TypeError 'FakeProcess' object does not support the context manager protocol
+--- 6. stored job with missing/malformed files ---
+missing input_config.json -> 400 {'error': "FileNotFoundError: [Errno 2] No such file or directory: '<review-scratch>/fable3_d/fakeroot/results/gui_runs/2026121
+report with non-object records -> 400 {'error': 'ValueError: Study report records must be a list of objects'}

@@ -1,0 +1,8 @@
+r/scale=1.2e-04 rtol=1e-08: elliptic fallback used=False  rel err A_theta=3.8e-13  B_r=1.4e-13
+r/scale=1.2e-04 rtol=1e-13: elliptic fallback used=False  rel err A_theta=3.8e-13  B_r=2.8e-13
+r/scale=1.5e-04 rtol=1e-08: elliptic fallback used=False  rel err A_theta=9.4e-13  B_r=1.7e-13
+r/scale=1.5e-04 rtol=1e-13: elliptic fallback used=False  rel err A_theta=5.8e-13  B_r=1.7e-13
+r/scale=2.0e-04 rtol=1e-08: elliptic fallback used=False  rel err A_theta=4.2e-13  B_r=9.7e-14
+r/scale=2.0e-04 rtol=1e-13: elliptic fallback used=False  rel err A_theta=4.2e-13  B_r=9.7e-14
+r/scale=4.0e-04 rtol=1e-08: elliptic fallback used=False  rel err A_theta=2.5e-13  B_r=1.0e-13
+r/scale=4.0e-04 rtol=1e-13: elliptic fallback used=False  rel err A_theta=1.2e-13  B_r=1.7e-14

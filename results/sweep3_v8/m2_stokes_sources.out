@@ -1,0 +1,19 @@
+--- A. general analytic A with all components; compare with dense face averages of curl A ---
+r max rel err 1.2181990381112618e-15
+theta max rel err 9.37903152131957e-16
+z max rel err 1.3199404711322657e-15
+--- B. mixed circular+path branch vs all-circular branch ---
+cell B max abs diff 0.0 scale 0.0002632463352426997 times 0.00s 0.09s
+ face r max abs diff 0.0 scale 0.00021638851581280702
+ face theta max abs diff 0.0 scale 0.0
+ face z max abs diff 0.0 scale 0.00024935481072546823
+--- B2. mixed branch: currents length mismatch / quadrature options ---
+mismatch raises ValueError Provide one finite current per winding.
+all-circular mismatch raises ValueError Provide one finite current per winding.
+n_phi accepted in mixed
+mixed NaN raises ValueError Provide one finite current per winding.
+--- C. _OffsetMesh: FreeCurrentField on offset mesh equals shifted evaluation ---
+z_edges [0.02 0.05] z_centers [0.021875 0.048125] centers z [0.021875 0.048125] [0.021875 0.048125]
+offset-mesh B vs shifted-target B: max abs diff 1.0164395367051604e-19 scale 0.00012652534382673797
+self-target field identical under offset: 1.6263032587282567e-19
+own-mesh Stokes faces identical under offset: 8.427977825180288e-20 scale 4.172958268210673e-05

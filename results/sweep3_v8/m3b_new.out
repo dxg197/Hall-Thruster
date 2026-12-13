@@ -1,0 +1,9 @@
+mu_r=50 B0=0 T nr=16: max rel error of core B_r (and B_z): shipped ratio: 1.696e-03 (0.0e+00); ratio=1 (previous): 1.357e-03 (0.0e+00); per-component: 1.357e-03 (0.0e+00)
+mu_r=50 B0=0 T nr=32: max rel error of core B_r (and B_z): shipped ratio: 4.356e-04 (0.0e+00); ratio=1 (previous): 3.539e-04 (0.0e+00); per-component: 3.539e-04 (0.0e+00)
+mu_r=50 B0=0.01 T nr=16: max rel error of core B_r (and B_z): shipped ratio: 1.696e-03 (4.4e-16); ratio=1 (previous): 1.357e-03 (4.4e-16); per-component: 1.357e-03 (4.4e-16)
+mu_r=50 B0=0.01 T nr=32: max rel error of core B_r (and B_z): shipped ratio: 4.356e-04 (6.7e-16); ratio=1 (previous): 3.539e-04 (6.7e-16); per-component: 3.539e-04 (6.7e-16)
+mu_r=1000 B0=0.01 T nr=16: max rel error of core B_r (and B_z): shipped ratio: 2.013e-03 (4.4e-16); ratio=1 (previous): 1.668e-03 (4.4e-16); per-component: 1.668e-03 (4.4e-16)
+mu_r=1000 B0=0.01 T nr=32: max rel error of core B_r (and B_z): shipped ratio: 5.172e-04 (6.7e-16); ratio=1 (previous): 4.339e-04 (6.7e-16); per-component: 4.339e-04 (6.7e-16)
+mu_r=1000 B0=0.001 T nr=16: max rel error of core B_r (and B_z): shipped ratio: 2.013e-03 (2.4e-15); ratio=1 (previous): 1.668e-03 (2.4e-15); per-component: 1.668e-03 (2.4e-15)
+mu_r=1000 B0=0.001 T nr=32: max rel error of core B_r (and B_z): shipped ratio: 5.172e-04 (4.2e-15); ratio=1 (previous): 4.339e-04 (4.2e-15); per-component: 4.339e-04 (4.2e-15)
+source B_r at core centre ~ 0.0025132741242399996 T; exact core B_r ~ 1.22x that; B_z exact = 50*B0

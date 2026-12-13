@@ -79,11 +79,19 @@ def main():
     ap.add_argument('stage', choices=('generate', 'train', 'evaluate'))
     ap.add_argument('--output', type=Path, default=ROOT / 'results' / 'flow_moment_v8')
     ap.add_argument('--workers', type=int, default=4)
+    ap.add_argument('--source-head', choices=('exact_rate', 'softplus_v8'),
+                    help='train: record the ionization head for this output directory (default: v8 softplus)')
     args = ap.parse_args()
+    if args.source_head:
+        head = args.output/'source_head.txt'
+        if head.exists() and head.read_text().strip() != args.source_head:
+            raise SystemExit(f'{head} already records {head.read_text().strip()}')
+        args.output.mkdir(parents=True, exist_ok=True); head.write_text(args.source_head+'\n')
     if args.stage == 'generate':
         generate(args.output, args.workers)
     else:
-        from flow_moment_model_v8 import train_parallel, evaluate  # noqa: E402 (sibling module)
+        from flow_moment_model_v8 import configure_head, train_parallel, evaluate  # noqa: E402 (sibling module)
+        print('source head:', configure_head(args.output), flush=True)
         (train_parallel if args.stage == 'train' else evaluate)(args.output)
 
 

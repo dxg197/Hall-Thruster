@@ -115,3 +115,29 @@ def floating_wall_coefficients(ion_current_A,electron_density_m3,electron_temper
     coefficient=ii*(logratio+2/(1-gamma))
     constant=-2*ii*gamma*tsec/(1-gamma)
     return FloatingWallCoefficients(ii,gamma,tsec,logratio,coefficient,constant,active)
+
+
+def pooled_sheath_flux(factor_ring, ion_current_A, bohm_current_A, weight, floor=1e-3):
+    """Theta-pooled, Bohm-normalized wall ion flux average for the floating-sheath drop.
+
+    ``factor_ring`` (nz,) is the exponential average F of (ring ion current)/(ring Bohm current) at each
+    axial position; ``ion_current_A`` and ``bohm_current_A`` are (ntheta, nz) wall-cell values and ``weight``
+    is 1-exp(-dt/tau). Returns (drive_A, new_factor_ring, diagnostics). The drive uses the pre-step average
+    F*I_Bohm (a cell is evaluated because it was hit, so folding that hit in first biased the drop low),
+    floored at ``floor`` to stay positive. Pooling over theta multiplies the hits per averaging time by
+    ntheta; the leading pre-hit bias is +K/(4F) Te with K the per-hit jump of F.
+    """
+    factor_ring = np.asarray(factor_ring, float); ion = np.asarray(ion_current_A, float)
+    bohm = np.asarray(bohm_current_A, float)
+    if ion.shape != bohm.shape or factor_ring.shape != ion.shape[1:] or not 0 < weight <= 1:
+        raise ValueError('pooled_sheath_flux needs (ntheta,nz) currents, an (nz,) average and 0<weight<=1')
+    if np.any(bohm <= 0) or np.any(ion < 0) or not np.all(np.isfinite(ion)):
+        raise ValueError('Bohm currents must be positive and ion currents finite and nonnegative')
+    ring_bohm = bohm.sum(axis=0); ring_ion = ion.sum(axis=0)
+    new = (1-weight)*factor_ring+weight*ring_ion/ring_bohm
+    drive = np.maximum(factor_ring, floor)[None, :]*bohm
+    jump = weight*ion/ring_bohm[None, :]
+    hit = ion > 0
+    kick = float(jump.max()) if hit.any() else 0.
+    ratio = np.broadcast_to(new, ion.shape)[hit]/jump[hit]
+    return drive, new, {'kick_max': kick, 'hits_per_tau_min': float(ratio.min()) if hit.any() else None}

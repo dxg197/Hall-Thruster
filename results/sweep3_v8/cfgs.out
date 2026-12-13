@@ -1,0 +1,7 @@
+default ok
+ok configs_device/boundary_current_v7.json
+ok configs_device/boundary_thermal_outflow_v7.json
+ok configs_device/cnn_device_smoke.json
+ok configs_device/compatible_current_v8.json
+ok configs_device/device_reference.json
+ok configs_device/quick_device.json

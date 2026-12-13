@@ -379,6 +379,96 @@ a record: a test that expected the old quadrature crash, and a terminal-balance 
 reverted for the terminal criterion. That failure exposed a bug in the new closed-form fallback (it was never
 selected), which is fixed and tested.
 
+## Third bug sweep (2026-12-13)
+Four reviewers checked a frozen snapshot of 6665572: particles, device, transport, and magnetics/GUI. Every fix
+below has a regression test (`tests_device/test_sweep3_models.py`, `tests_device/test_sweep3_fixes.py`) or an
+evidence script in `results/sweep3_v8`.
+
+Physics and numerics:
+- Particle field basis (`particle_field_basis`, default `cylindrical`). Particles now gather cell vectors in the
+  local (r, θ, z) basis, and the current deposit uses the same basis, so gather and deposit are adjoint. The
+  v0.7 Cartesian-constant gather put a sideways force on axisymmetric fields (up to 38% of |E| as E_θ at
+  nθ = 8) and created angular momentum. Axisymmetric fields now give E_θ = 0 and r·v_θ = 0 exactly.
+  `cartesian_v7` keeps the old behaviour. **This changes default device results.**
+- Charge exchange. Partners are chosen with probability proportional to their remaining neutral weight,
+  and an ion meets neutral-sized portions until its weight is used. Before, each neutral was reserved
+  whole: a heavy-neutral case exchanged 0.164 of the expected atoms (now 1.002). A 10× heavy ion gave 0.92
+  (now 1.02), and a 100× heavy ion gives 0.995. After 256 portions the rest is one scaled event. If that
+  event's probability would exceed 1, it is clipped and counted in `neutral_limited_events` (a 1000:1
+  weight ratio reaches this limit). The device records `cex_neutral_limited_events` and `cex_max_probability`.
+- Ionization energy budget. An unaffordable event is now capped at the affordable weight, not rejected
+  outright. All-or-nothing rejection produced zero ionization below n_e·Te ≈ 1.8e16 eV/m³ at the default
+  weight; the n_e = 1e15 case now gives 1.007 of the expected rate. The new ledger key is
+  `budget_capped_neutrals`.
+- Trajectory charge transfers. A start exactly on a face with no normal velocity used to abort the push
+  (98 of 264 face starts); it now gives 0 aborts. A crossing whose endpoint lies on a shared face within
+  1e-9 of a cell size is now deposited: the 6000-trial fuzz had 7 aborts and now has 0. Any other mismatch
+  still raises.
+- Magnetic source-consistency correction. It now uses a bounded ratio per component, guarded against
+  source nulls. The round-2 scalar ratio was wrong for mixed normal/tangential fields: 271% error at
+  μr = 1000, now 2.0e-3 at nr = 16 and 5.2e-4 at nr = 32. It could also blow up where the source passes
+  through zero.
+- GMRES. Restart cycles now run in chunks of 5, and the true-residual gate checks the iterate after each
+  chunk. Stagnation (no halving over two chunks) stops early. Cases that used 8000 iterations and then fell
+  back are now accepted in 150–400 iterations; hopeless cases fall back after 24–41.
+- Wall sheath. The Bohm-normalized flux average is now pooled over θ for each axial ring, which multiplies
+  the hits per averaging time by nθ. New option `wall_sheath_current='bohm'` gives the classical sheath
+  (ion flux = Bohm flux). New metadata: `wall_sheath_hits_per_tau_min` and `wall_sheath_average_resolved`
+  (false for runs shorter than 3τ or with fewer than 5 hits per τ, where the result is mostly the F = 1
+  prior). `wall_sheath_log_ratio_max` is None when there are no hits.
+  - **Default changed to `bohm`** (user decision after the sweep). The averaged drop depends on wall-hit
+    statistics in short runs; the classical drop does not. In the standard run the two differ by 0.1% in wall heat.
+  - Measured result kept: before pooling, device wear varied 14× and electron wall loss 1.8× with τ.
+    After pooling, the 16-step run's erosion energy varies 1.9× over τ = 1e-6…1e-8 (it was 3.0×). Short runs
+    remain statistics-limited and are flagged `resolved=False` (see `results/sweep3_v8`).
+  - Standard 16-step run (`results/sweep3_v8/standard.log`): thrust 9.2081 mN and 435.1 W, the same with the new
+    defaults, with `cartesian_v7` and with `bohm`.
+- Windings. The near-axis B_r series gains its r³ term: the jump at the series threshold was 1.9e-8
+  relative, now ≤ 1e-12. The closed-form fallback is used only near the wire (m₁ < 0.01). Elsewhere, a
+  tolerance below roundoff keeps the finest quadrature (the unreachable RuntimeError is gone). The mixed
+  circular/path branch rejects a current count that doesn't match the windings and non-finite currents, and
+  passes quadrature options only to circular windings.
+- Coil lumped inductance. Packs now use the geometric mean distance of the cross-section, 0.2235·(w + h),
+  instead of the wire radius. The default pack drops from about 9.4 mH to 3.75 mH; the old value was about
+  2.5× too high. Packs too large for the estimate are rejected.
+- `angular_mass_distribution` bins now hold the exact integral of the sampled density (factor
+  sin(mπ/N)/(mπ/N)).
+- A negative electron energy now reports the cell, its stored energy, Joule source, reaction loss and
+  capacity, and the probable cause (explicit losses at the density floor).
+- The current gate also reports the unfloored terminal imbalance (`terminal_imbalance_A`,
+  `relative_terminal_imbalance_unfloored`) and the roundoff floor. The comment now says it is a roundoff
+  allowance, not a physical scale.
+
+Configuration, CLI and GUI:
+- `DeviceConfig.validate` now checks types against the annotations. The string "false" no longer enables
+  a boolean, and True is no longer accepted as a number. It also checks positivity of supply, coil, wall
+  and geometry inputs, the 5–85 mm magnetic domain, the coil initial current against its maximum,
+  `cex_range_policy`, CNN mode without a model directory, and an averaging time shorter than dt.
+- `electron_preconditioner` is ignored with the direct solver, so `configs_device/cnn_device_smoke.json`
+  (a direct/gmres/cnn comparison config) loads again. The CLI applies `--current-solver` and the other
+  overrides before the single validation, and reports bad JSON as a usage error.
+- GUI:
+  - Every API response is HTML-escaped once on arrival. Study paths, method names, metadata strings and CSV
+    headers could previously inject markup.
+  - Truncated or empty POST bodies are rejected (they used to launch a default device run), and device-run
+    requires a config object.
+  - Handlers time out after 30 s.
+  - Non-integer indices, missing stored-job files and malformed reports return 400, not 500.
+  - Number fields are parsed strictly.
+- The closure loader rejects `theta: null`, non-list feature lists, overflow, and weights with
+  |w| > 1e3.
+- Flow-moment predictor. The exact zero-head `rate` source was rerun as `results/flow_moment_v8b`; the
+  conclusion is unchanged (NOT_SEPARATED). See `docs/FLOW_MOMENT_RESULTS_V8.md`.
+
+Documented, not changed:
+- Tilted magnetic fields cause cross-field leakage: legacy is 5–6× worse than compatible at device β. This
+  is an accuracy limit of the reconstruction, recorded in `results/sweep3_v8`.
+- The l2 backward-error criterion is rarely the binding gate (the current and terminal criteria are).
+- The supply model is proportional-only (5 Ω droop).
+- Several residuals are identities by construction: surface energy, particle number, plenum mass, and
+  the kinetic field-work residual. They check bookkeeping, not physics.
+- `compatible_corner` still reports its corner-flux audit under the `plus_radial` key name.
+
 ## Unchanged by design
 - The defaults stay `legacy` with a direct solve.
 - The v6 CNN weights are still rejected. The CNN contract does not support `compatible_corner`, so
@@ -393,5 +483,11 @@ selected), which is fixed and tested.
   `results/m1_verification_v8b`; sheath dt-refinement logs are in `results/sheath_dt_refinement_v8`.
 - After the exact magnetic source faces: 308 tests passed, 0 skipped. See `results/m1_verification_v8c`.
 - After the second bug sweep: 319 tests passed, 0 skipped. See `results/m1_verification_v8e`; evidence in `results/sweep2_v8`.
+- After the third bug sweep: 338 tests passed, 0 skipped. See `results/m1_verification_v8g`; evidence in `results/sweep3_v8`.
+  The first suite run, `results/m1_verification_v8f`, is kept as a record. It had 13 failures: a `cfg` NameError in the
+  new inductance metadata; a GUI test that expected `dt_s = 1` to be accepted (it is now shorter than the sheath
+  average, so it is rejected); and early GMRES acceptance stopping before a reachable rtol = 1e-12 (early
+  acceptance now also requires the true residual to have stalled).
+- After switching the default sheath to `bohm`: 338 tests passed, 0 skipped. See `results/m1_verification_v8h`.
 - 93/93 study solves were accepted, and source hashes were unchanged during the studies.
 - The coupled 16-step `compatible_corner` device run passed. See `results/v8_coupled`.

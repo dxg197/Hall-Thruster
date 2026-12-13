@@ -17,7 +17,7 @@ from .constants import QE,ME
 from .particles import XENON_MASS_KG,BOLTZMANN_J_K,sample_neutral_injection
 from .xenon import XenonParticles,XenonRates,ionize,charge_exchange,push_open,cell_indices,_rotate_basis,IONIZATION_ENERGY_EV
 from .open_transport import HybridElectronCurrent,advance_electron_energy
-from .windings import CircularWinding,series_inductance_approx
+from .windings import CircularWinding,series_inductance_approx,MU0
 from .power import CircuitState,PowerDrive,midpoint_power_step
 from .material_magnetics import (_cell_vectors_from_normal_faces,NativeMagnetostaticSolver,SaturatingMaterial,
     FreeCurrentField,winding_source_fields,magnetic_face_positions,NativeCurrentPath,
@@ -26,7 +26,7 @@ from .thermal_mesh import CylindricalWallMesh,ThermalMaterial,WallThermalModel
 from .hardware import (PlenumModel,PlenumState,DischargeSupply,SupplyState,
     CathodeModel,CathodeState)
 from .surfaces import SurfaceModel,SurfaceState,Smith2015HBNYield
-from .boundary_energy import floating_wall_coefficients,bohm_ion_current
+from .boundary_energy import pooled_sheath_flux,floating_wall_coefficients,bohm_ion_current
 from .electron_boundaries import ElectronEnergyBoundaries,ElectronTerminalBoundary
 from .current_graph import ConservativeCurrentGraph
 from .cnn_solver import CurrentSolveController,CurrentSolveOptions
@@ -71,7 +71,10 @@ class DeviceConfig:
     # The drop uses the average from before the current step's hits (folding a hit
     # in first biased the drop low by ln(1+K) Te, K = W*e/(tau*I_Bohm) ~ 1/ppc,
     # reported as wall_sheath_macro_kick_max). tau = 1 us (v8 first used 100 ns).
-    wall_sheath_current:str='time_averaged'
+    wall_sheath_current:str='bohm'                 # classical: ion flux = Bohm flux; 'time_averaged' | 'per_step'
+    # Particle field gather/current deposit basis: 'cylindrical' (cell r,theta,z components constant;
+    # exact for axisymmetric fields) or 'cartesian_v7' (v0.7: Cartesian cell vector rotated to the particle).
+    particle_field_basis:str='cylindrical'
     wall_sheath_averaging_time_s:float=1e-6
     coil_initial_current_A:float=2.
     coil_turns:int=200
@@ -127,6 +130,40 @@ class DeviceConfig:
     def mesh(self):return CylindricalMesh(self.nr,self.ntheta,self.nz,self.r_inner_m,self.r_outer_m,self.length_m)
 
     def validate(self):
+        # Types first, from the annotations: JSON strings such as "false" used to enable booleans, and
+        # True passed as a number.
+        for f in fields(self):
+            value=getattr(self,f.name);kind=f.type if isinstance(f.type,str) else getattr(f.type,'__name__',str(f.type))
+            optional=kind.replace(' ','').endswith('|None')
+            base=kind.replace(' ','').replace('|None','')
+            if value is None and optional:continue
+            ok={'bool':isinstance(value,bool),
+                'int':isinstance(value,(int,np.integer)) and not isinstance(value,bool),
+                'float':isinstance(value,(int,float,np.integer,np.floating)) and not isinstance(value,bool),
+                'str':isinstance(value,str)}.get(base,True)
+            if not ok:raise ValueError(f'{f.name} must be of type {base}')
+            if base=='float' and not np.isfinite(value):raise ValueError(f'{f.name} must be finite')
+        for name in ('discharge_voltage_V','discharge_current_limit_A','discharge_power_limit_W','output_capacitance_F',
+                     'coil_max_voltage_V','coil_max_current_A','coil_max_power_W','wall_initial_temperature_K',
+                     'electron_density_conditioning_floor_m3','minimum_collision_frequency_s_1','return_radius_m',
+                     'current_path_regularization_m','current_path_quadrature_m','coil_radius_m','coil_wire_radius_m',
+                     'coil_pack_radial_width_m','coil_pack_axial_height_m','r_inner_m','r_outer_m','length_m'):
+            if getattr(self,name)<=0:raise ValueError(f'{name} must be positive')
+        for name in ('feed_final_multiplier','anomalous_collision_fraction','initial_ion_temperature_eV',
+                     'initial_ion_axial_speed_m_s','secondary_temperature_eV','coil_initial_current_A'):
+            if getattr(self,name)<0:raise ValueError(f'{name} must be nonnegative')
+        if not self.r_inner_m<self.r_outer_m<self.return_radius_m<.085:
+            raise ValueError('Require r_inner_m < r_outer_m < return_radius_m < 0.085 m (fixed magnetic domain 5-85 mm)')
+        if self.r_inner_m<=.005:raise ValueError('r_inner_m must exceed the 5 mm magnetic-domain inner radius')
+        if self.coil_geometry=='pack' and .2235*(self.coil_pack_radial_width_m+self.coil_pack_axial_height_m)>.5*self.coil_radius_m:
+            raise ValueError('Winding pack too large for the lumped inductance estimate (GMD must be < coil_radius_m/2)')
+        if self.coil_initial_current_A>self.coil_max_current_A:raise ValueError('coil_initial_current_A exceeds coil_max_current_A')
+        if self.cex_range_policy not in ('endpoint','error'):raise ValueError("cex_range_policy must be 'endpoint' or 'error'")
+        if self.magnetic_nr<4 or self.magnetic_nz<4:raise ValueError('magnetic_nr and magnetic_nz must be >= 4')
+        if self.electron_solver=='cnn' and self.cnn_model_directory is None:
+            raise ValueError("electron_solver='cnn' needs cnn_model_directory (without it the run would silently be GMRES)")
+        if self.wall_sheath_averaging_time_s<self.dt_s:
+            raise ValueError('wall_sheath_averaging_time_s must be at least dt_s (shorter averages reset every step)')
         self.mesh
         for name in ('steps','ion_particles_per_cell','neutral_particles_per_cell','injected_particles_per_step',
                      'magnetic_refresh_every','thermal_update_every','cex_every'):
@@ -139,14 +176,16 @@ class DeviceConfig:
             raise ValueError('snapshot_every must be a nonnegative integer (0 disables snapshots)')
         if not np.isfinite(self.secondary_temperature_eV) or self.secondary_temperature_eV<0:
             raise ValueError('Invalid secondary_temperature_eV')
-        if self.electron_solver=='direct' and self.electron_preconditioner!='jacobi':
-            raise ValueError('electron_preconditioner applies only to iterative electron solvers (gmres, cnn)')
+        # electron_preconditioner is the preconditioner for the iterative modes; with the direct solver it is
+        # unused (one config serves direct/gmres/cnn comparisons). The CLI rejects an explicit flag with direct.
         if self.cnn_model_directory is not None and self.electron_solver!='cnn':
             raise ValueError("cnn_model_directory applies only with electron_solver='cnn'")
         if not 0<=self.angular_modulation<1 or not 0<=self.secondary_yield<.95:
             raise ValueError('Invalid injection modulation or classical-sheath yield')
-        if self.wall_sheath_current not in ('time_averaged','per_step'):
-            raise ValueError("wall_sheath_current must be 'time_averaged' or 'per_step'")
+        if self.particle_field_basis not in ('cylindrical','cartesian_v7'):
+            raise ValueError("particle_field_basis must be 'cylindrical' or 'cartesian_v7'")
+        if self.wall_sheath_current not in ('time_averaged','bohm','per_step'):
+            raise ValueError("wall_sheath_current must be 'time_averaged', 'bohm' or 'per_step'")
         if not np.isfinite(self.wall_sheath_averaging_time_s) or self.wall_sheath_averaging_time_s<=0:
             raise ValueError('Invalid wall_sheath_averaging_time_s')
         if self.require_calibrated:
@@ -180,8 +219,12 @@ class DeviceConfig:
             maximum_proposal_residual_ratio=self.cnn_maximum_proposal_residual_ratio)
 
 
-def load_device_config(path):
-    raw=json.loads(Path(path).read_text());unknown=set(raw)-{f.name for f in fields(DeviceConfig)}
+def load_device_config(path,overrides=None):
+    """Load, apply overrides (e.g. CLI flags), then validate the final configuration once."""
+    try:raw=json.loads(Path(path).read_text())
+    except json.JSONDecodeError as error:raise ValueError(f'{path} is not valid JSON: {error}') from None
+    if not isinstance(raw,dict):raise ValueError(f'{path} must hold a JSON object')
+    raw={**raw,**(overrides or {})};unknown=set(raw)-{f.name for f in fields(DeviceConfig)}
     if unknown:raise ValueError(f'Unknown device inputs: {sorted(unknown)}')
     return DeviceConfig(**raw).validate()
 
@@ -242,9 +285,14 @@ class DeviceMagnetics:
                 cfg.coil_radial_layers,cfg.coil_axial_turns_per_layer,cfg.coil_wire_radius_m)
         else:self.coils=(mean_coil,)
         self.unit=winding_source_fields(self.mesh,self.coils,np.ones(len(self.coils)))
-        # The field resolves a finite pack; this independent slow-drive circuit
-        # still uses an explicitly approximate mean-path vacuum inductance.
-        self.inductance=mean_coil.thin_wire_self_inductance_H()
+        # The field resolves a finite pack; this independent slow-drive circuit uses an approximate vacuum
+        # inductance mu0 N^2 a [ln(8a/g)-2]. For a pack the N^2 turn-pair mutuals see the cross-section, so g is its
+        # geometric mean distance 0.2235(w+h), not the wire radius (that overstated L ~2.5x for the default pack).
+        if cfg.coil_geometry=='pack':
+            g=.2235*(cfg.coil_pack_radial_width_m+cfg.coil_pack_axial_height_m);a=cfg.coil_radius_m
+            self.inductance=float(MU0*cfg.coil_turns**2*a*(np.log(8*a/g)-2))
+        else:
+            self.inductance=mean_coil.thin_wire_self_inductance_H()
         self.R=sum(c.resistance_ref_ohm for c in self.coils)
         self.C=sum(c.thermal_capacity_J_K for c in self.coils)
         rlo=self.mesh.r_edges_m[:-1,None,None];rhi=self.mesh.r_edges_m[1:,None,None]
@@ -304,7 +352,7 @@ class DeviceMagnetics:
             'coil_field_geometry':self.cfg.coil_geometry,
             'resolved_circular_paths':len(self.coils),'total_turns':sum(c.turns for c in self.coils),
             'core_geometry':'connected U return; occupied-cell overlap guard; illustrative dimensions',
-            'coil_lumped_inductance_model':'mean-path vacuum thin-wire estimate; transient material linkage is not connected',
+            'coil_lumped_inductance_model':('vacuum mu0 N^2 a [ln(8a/GMD)-2] with the pack cross-section GMD' if self.cfg.coil_geometry=='pack' else 'mean-path vacuum thin-wire estimate')+'; transient material linkage is not connected',
             'plasma_current_return_path':('closed conservative graph with illustrative terminal collectors and exterior return'
                 if self.cfg.plasma_current_source=='closed_graph' else 'not included in explicitly selected truncated volume source'),
             'plasma_source_B_rms_T':self.mesh.volume_weighted_l2(plasma_B),
@@ -479,7 +527,7 @@ def run_device(config,*,progress=None):
     particles=initial_xenon(cfg,rng);initial_atoms=particles.atoms
     initial_heavy_energy=particles.kinetic_energy_J
     initial_ionization_energy=particles.ionization_energy_J
-    moment=particles.moments(m);ne=moment['n_ion_m3'];Te=np.full(m.shape,cfg.initial_electron_temperature_eV)
+    moment=particles.moments(m,cfg.particle_field_basis);ne=moment['n_ion_m3'];Te=np.full(m.shape,cfg.initial_electron_temperature_eV)
     U=1.5*QE*ne*Te*m.volumes_m3
     initial_electron_energy=float(U.sum())
     source_hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
@@ -497,14 +545,16 @@ def run_device(config,*,progress=None):
     plume_events=[];snapshots=[];step_sources={}
     def neutral_flux(parts):
         ind=cell_indices(m,parts.position_rtheta_z);neutral=parts.charge_state==0
-        theta_center=m.centers_rtheta_z.reshape(-1,3)[ind,1]
-        v=_rotate_basis(parts.velocity_rtheta_z_m_s,parts.position_rtheta_z[:,1],theta_center)
+        if cfg.particle_field_basis=='cylindrical':v=parts.velocity_rtheta_z_m_s   # same basis as the ion flux
+        else:
+            theta_center=m.centers_rtheta_z.reshape(-1,3)[ind,1]
+            v=_rotate_basis(parts.velocity_rtheta_z_m_s,parts.position_rtheta_z[:,1],theta_center)
         n=int(np.prod(m.shape))
         return np.stack([np.bincount(ind,weights=parts.weights_atoms*neutral*v[:,d],minlength=n).reshape(m.shape)/m.volumes_m3
                          for d in range(3)],axis=-1)
     def snapshot(step):
         """Moment state after a step plus that step's exact ion face transfers and ionization (learning data)."""
-        mo=particles.moments(m)
+        mo=particles.moments(m,cfg.particle_field_basis)
         row={'step':step,'time_s':step*dt,'n_ion_m3':mo['n_ion_m3'],'n_neutral_m3':mo['n_neutral_m3'],
              'ion_flux_m2_s':mo['ion_current_A_m2']/QE,'neutral_flux_m2_s':neutral_flux(particles),
              'ion_kinetic_energy_J_cells':mo['ion_kinetic_energy_J_cells'],
@@ -559,16 +609,16 @@ def run_device(config,*,progress=None):
         for component in ('advective_outward','conductive_outward','advective_incoming','advective_outgoing'):
             totals[f'electron_{terminal}_{component}_J']=0.
     maxima={'ion_continuity_C':0.,'electron_current_relative':0.,'energy_rejected_ionization_events':0,
-            'cex_range_extension_queries':0,'density_floor_cells':0,'particle_cell_crossing':0.,
+            'cex_range_extension_queries':0,'cex_neutral_limited_events':0,'cex_max_probability':0.,'density_floor_cells':0,'particle_cell_crossing':0.,
             'cathode_unmet_A':0.,'cathode_gross_emission_A':0.,'cathode_gross_collection_A':0.,
             'supply_coupling_iterations':0,'supply_coupling_voltage_error_V':0.,
             'partial_ionization_events':0,'ionization_event_probability':0.,
             'wall_energy_iterations':0,'wall_energy_temperature_error_eV':0.,
-            'wall_sheath_log_ratio_min':float('inf'),'wall_sheath_log_ratio_max':0.,
-            'wall_sheath_flux_factor_max':0.,'wall_sheath_macro_kick_max':0.,
+            'wall_sheath_log_ratio_min':float('inf'),'wall_sheath_log_ratio_max':-float('inf'),
+            'wall_sheath_flux_factor_max':0.,'wall_sheath_macro_kick_max':0.,'wall_sheath_hits_per_tau_min':float('inf'),
             'max_temperature_eV':float(Te.max())}
     # Time-averaged wall ion flux in units of the local Bohm current, per wall cell.
-    wall_flux_factor=[np.ones((m.ntheta,m.nz)) for _ in range(2)]
+    wall_flux_factor=[np.ones(m.nz) for _ in range(2)]      # theta-pooled ring averages
     wall_flux_weight=1-np.exp(-dt/cfg.wall_sheath_averaging_time_s)
     records=[];impact_records=[];refresh_times=[];last_thermal_step=0;last_cex_step=0
     def record(step):
@@ -611,12 +661,12 @@ def run_device(config,*,progress=None):
             particles=XenonParticles.concatenate(particles,new)
             injected_atoms+=new.atoms;totals['injected_kinetic_J']+=new.kinetic_energy_J
             momentum['injected_axial_momentum_Ns']+=XENON_MASS_KG*float(np.sum(new.weights_atoms*new.velocity_rtheta_z_m_s[:,2]))
-        particles,events,push=push_open(particles,m,cur.electric_rtheta_z_V_m,B,dt)
+        particles,events,push=push_open(particles,m,cur.electric_rtheta_z_V_m,B,dt,field_basis=cfg.particle_field_basis)
         lost_atoms+=float(np.sum(events.weights_atoms))
         totals['particle_field_work_J']+=push['field_work_J']
         maxima['ion_continuity_C']=max(maxima['ion_continuity_C'],push['max_continuity_residual_C'])
         maxima['particle_cell_crossing']=max(maxima['particle_cell_crossing'],push['max_cell_crossing'])
-        moment=particles.moments(m)
+        moment=particles.moments(m,cfg.particle_field_basis)
         ne=np.maximum(moment['n_ion_m3'],cfg.electron_density_conditioning_floor_m3)
         maxima['density_floor_cells']=max(maxima['density_floor_cells'],int(np.sum(moment['n_ion_m3']<cfg.electron_density_conditioning_floor_m3)))
         # CEX is subcycled over the steps since the previous CEX update; the
@@ -625,6 +675,8 @@ def run_device(config,*,progress=None):
             particles,cex=charge_exchange(particles,m,(step-last_cex_step)*dt,rng,outside=cfg.cex_range_policy)
             last_cex_step=step
             maxima['cex_range_extension_queries']+=cex['range_extension_queries']
+            maxima['cex_neutral_limited_events']+=cex['neutral_limited_events']
+            maxima['cex_max_probability']=max(maxima['cex_max_probability'],cex['max_probability'])
         # Reaction threshold energy becomes explicit ion internal energy.
         target_weight=cfg.initial_ion_density_m3*m.volumes_m3/cfg.ion_particles_per_cell
         particles,reaction=ionize(particles,m,ne,Te,dt,rng,.7*U,rates=rates,
@@ -632,7 +684,7 @@ def run_device(config,*,progress=None):
         maxima['energy_rejected_ionization_events']+=reaction['energy_rejected_macro_events']
         maxima['partial_ionization_events']+=reaction['partial_weight_macro_events']
         maxima['ionization_event_probability']=max(maxima['ionization_event_probability'],reaction['max_event_probability'])
-        ionized_atoms+=reaction['ionized_atoms'];moment=particles.moments(m)
+        ionized_atoms+=reaction['ionized_atoms'];moment=particles.moments(m,cfg.particle_field_basis)
         ne=np.maximum(moment['n_ion_m3'],cfg.electron_density_conditioning_floor_m3)
         rate_values=rates.evaluate(Te)
         excitation=ne*moment['n_neutral_m3']*rate_values['excitation_m3_s']*rate_values['excitation_energy_eV']*QE*m.volumes_m3*dt
@@ -684,19 +736,19 @@ def run_device(config,*,progress=None):
         ir=ion_face['r']
         predicted=Te.copy()
         for wall_iteration in range(1,21):
-            coefficient=np.zeros(f.nfaces);constant=np.zeros(f.nfaces);wall_closures=[];trial_factor=[];kick=0.
+            coefficient=np.zeros(f.nfaces);constant=np.zeros(f.nfaces);wall_closures=[];trial_factor=[];kick=0.;hits_per_tau=np.inf
             for wall in range(2):
                 index=0 if wall==0 else -1
                 ion_I=np.maximum(-ir[index] if wall==0 else ir[index],0.)
                 drive=None
-                if cfg.wall_sheath_current=='time_averaged':
+                if cfg.wall_sheath_current!='per_step':
                     bohm=bohm_ion_current(ne[index],predicted[index],surface_models[wall].area_m2,XENON_MASS_KG-ME)
-                    factor=(1-wall_flux_weight)*wall_flux_factor[wall]+wall_flux_weight*ion_I/bohm
-                    # Drive with the pre-hit average: a cell is evaluated because it was hit, so including
-                    # that hit biased the drop low by ln(1+K) Te, K=W e/(tau I_Bohm) ~ 1/ppc. The floor only
-                    # keeps the drive positive (it caps the drop at classical + ln(1e3) Te).
-                    trial_factor.append(factor);drive=np.maximum(wall_flux_factor[wall],1e-3)*bohm
-                    kick=max(kick,float(np.max(wall_flux_weight*ion_I/bohm)))
+                if cfg.wall_sheath_current=='bohm':
+                    drive=bohm                         # classical: the ion flux equals the Bohm flux
+                elif cfg.wall_sheath_current=='time_averaged':
+                    drive,factor,stats=pooled_sheath_flux(wall_flux_factor[wall],ion_I,bohm,wall_flux_weight)
+                    trial_factor.append(factor);kick=max(kick,stats['kick_max'])
+                    if stats['hits_per_tau_min'] is not None:hits_per_tau=min(hits_per_tau,stats['hits_per_tau_min'])
                 boundary=floating_wall_coefficients(ion_I,ne[index],predicted[index],
                     surface_models[wall].area_m2,secondary_yield=cfg.secondary_yield,
                     secondary_temperature_eV=cfg.secondary_temperature_eV,sheath_current_A=drive)
@@ -715,6 +767,7 @@ def run_device(config,*,progress=None):
         if trial_factor:
             wall_flux_factor=trial_factor
             maxima['wall_sheath_macro_kick_max']=max(maxima['wall_sheath_macro_kick_max'],kick)
+            maxima['wall_sheath_hits_per_tau_min']=min(maxima['wall_sheath_hits_per_tau_min'],hits_per_tau)
         for wall in range(2):
             closure_active=wall_closures[wall].active
             if np.any(closure_active):
@@ -833,12 +886,18 @@ def run_device(config,*,progress=None):
         totals['wall_heat_J']+totals['wall_erosion_energy_J']+totals['excitation_loss_J']-
         totals['injected_kinetic_J']-totals['terminal_work_J'])
     ion_work_defect=totals['particle_field_work_J']-totals['ion_face_work_J']
-    if not np.isfinite(maxima['wall_sheath_log_ratio_min']):maxima['wall_sheath_log_ratio_min']=None
-    metadata={'version':'0.7.0','config':asdict(cfg),'coordinate_system':'native cylindrical r theta z',
+    for key in ('wall_sheath_log_ratio_min','wall_sheath_log_ratio_max','wall_sheath_hits_per_tau_min'):
+        if not np.isfinite(maxima[key]):maxima[key]=None           # no wall hits
+    if cfg.wall_sheath_current=='time_averaged':
+        # The average starts at the Bohm value (F=1); it reflects the wall flux only after a few tau and with
+        # several hits per tau per ring. Shorter or sparser runs mostly report the Bohm prior.
+        sampled=cfg.steps*dt>=3*cfg.wall_sheath_averaging_time_s and (maxima['wall_sheath_hits_per_tau_min'] or 0)>=5
+        maxima['wall_sheath_average_resolved']=bool(sampled)
+    metadata={'version':'0.8.0','config':asdict(cfg),'coordinate_system':'native cylindrical r theta z',
         'axisymmetric':False,'full_Maxwell':False,'hybrid_quasineutral_electron_fluid':True,
         'moving_xenon_neutrals_and_ions':True,'reaction_source':rates.metadata.get('provenance',rates.metadata.get('source','see packaged table')),
         'boundaries':{'theta':'periodic full circumference','axial_particles':'open absorbing anode and exhaust',
-                      'radial_particles':'absorbing material walls','electron_radial':'instantaneous classical floating sheath with constant SEE yield',
+                      'radial_particles':'absorbing material walls','electron_radial':{'bohm':'classical floating sheath (ion flux = Bohm flux) with constant SEE yield','time_averaged':'floating sheath driven by the theta-pooled time-averaged Bohm-normalized wall ion flux, constant SEE yield','per_step':'floating sheath driven by the per-step wall ion current (v0.7), constant SEE yield'}[cfg.wall_sheath_current],
                       'electron_axial_potential':'fixed anode/cathode scalar potential',
                       'electron_current_reconstruction':cfg.electron_current_reconstruction,
                       'electron_axial_energy':energy_boundaries.as_dict()},

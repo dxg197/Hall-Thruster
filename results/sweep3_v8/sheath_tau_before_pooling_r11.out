@@ -1,0 +1,5 @@
+tau=  1e-06: ln-ratio [5.557,5.564] hits=4 e-radial-out=4.3107e-08 J wall_heat=5.3786e-08 J erosion_energy=1.8856e-11 J material impact eV mean=36.3 max=50.8 recession_max=7.279e-19 m
+tau=  1e-07: ln-ratio [5.611,5.681] hits=4 e-radial-out=4.3667e-08 J wall_heat=5.4343e-08 J erosion_energy=2.1695e-11 J material impact eV mean=36.9 max=51.7 recession_max=8.426e-19 m
+tau=  1e-08: ln-ratio [6.151,6.851] hits=4 e-radial-out=4.9230e-08 J wall_heat=5.9871e-08 J erosion_energy=5.6805e-11 J material impact eV mean=43.4 max=61.5 recession_max=2.271e-18 m
+tau=  1e-09: ln-ratio [11.551,12.458] hits=4 e-radial-out=7.7570e-08 J wall_heat=8.8001e-08 J erosion_energy=2.6663e-10 J material impact eV mean=76.9 max=108.9 recession_max=1.011e-17 m
+tau=   None: ln-ratio [0.735,1.429] hits=4 e-radial-out=2.0083e-08 J wall_heat=3.0781e-08 J erosion_energy=0.0000e+00 J material impact eV mean=8.9 max=14.0 recession_max=0.000e+00 m

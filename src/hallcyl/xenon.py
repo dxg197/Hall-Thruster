@@ -28,9 +28,17 @@ def cell_indices(mesh, position_rtheta_z):
     if (np.any(pos[:, 0] < mesh.r_inner_m-tol) or np.any(pos[:, 0] > mesh.r_outer_m+tol)
             or np.any(pos[:, 2] < -tol) or np.any(pos[:, 2] > mesh.length_m+tol)):
         raise ValueError("Particles lie outside open r/z domain")
-    ir = np.clip(np.floor((pos[:, 0]-mesh.r_inner_m)/mesh.dr_m).astype(int), 0, mesh.nr-1)
-    it = np.floor(np.mod(pos[:, 1], 2*np.pi)/mesh.dtheta_rad).astype(int)%mesh.ntheta
-    iz = np.clip(np.floor(pos[:, 2]/mesh.dz_m).astype(int), 0, mesh.nz-1)
+    # floor(x/dx) can disagree by one ulp with the face values the trajectory crossings use (r_edges,
+    # k*dtheta, k*dz), which aborted pushes for particles on or one ulp from a face. Reconcile against those
+    # same face values, so a particle on a face belongs to the upper cell in both places.
+    def reconcile(x, k, face, count):
+        k = np.clip(k, 0, count-1)
+        k = np.where((k > 0) & (x < face(k)), k-1, k)
+        return np.where((k < count-1) & (x >= face(k+1)), k+1, k)
+    r = pos[:, 0]; z = pos[:, 2]; theta = np.mod(pos[:, 1], 2*np.pi)
+    ir = reconcile(r, np.floor((r-mesh.r_inner_m)/mesh.dr_m).astype(int), lambda k: mesh.r_edges_m[k], mesh.nr)
+    it = reconcile(theta, np.floor(theta/mesh.dtheta_rad).astype(int), lambda k: k*mesh.dtheta_rad, mesh.ntheta)
+    iz = reconcile(z, np.floor(z/mesh.dz_m).astype(int), lambda k: k*mesh.dz_m, mesh.nz)
     return np.ravel_multi_index((ir, it, iz), mesh.shape)
 
 
@@ -44,12 +52,29 @@ def _rotate_basis(vectors, angle_from, angle_to):
                      vectors[..., 2]), axis=-1)
 
 
-def gather_cell_vector(mesh, field_rtheta_z, positions):
-    """Nearest-cell physical vector, rotated from cell to particle basis."""
+FIELD_BASES = ('cylindrical', 'cartesian_v7')
+
+
+def _check_basis(basis):
+    if basis not in FIELD_BASES:
+        raise ValueError(f"field basis must be one of {FIELD_BASES}")
+
+
+def gather_cell_vector(mesh, field_rtheta_z, positions, basis='cylindrical'):
+    """Nearest-cell physical vector at particle positions.
+
+    'cylindrical' (default) holds the cell's (r, theta, z) components constant across the cell, so an
+    axisymmetric field is gathered exactly and conserves angular momentum. 'cartesian_v7' (v0.7) holds
+    the Cartesian vector constant and rotates it to the particle basis; a purely radial field then
+    acquires E_theta = -E_r sin(theta_p - theta_c), up to sin(pi/ntheta) of E_r.
+    """
+    _check_basis(basis)
     field = np.asarray(field_rtheta_z, dtype=float)
     if field.shape != mesh.shape+(3,) or not np.all(np.isfinite(field)):
         raise ValueError("Cell field must be finite with shape mesh.shape+(3,)")
     ind = cell_indices(mesh, positions)
+    if basis == 'cylindrical':
+        return field.reshape(-1, 3)[ind]
     center_theta = mesh.centers_rtheta_z.reshape(-1, 3)[ind, 1]
     return _rotate_basis(field.reshape(-1, 3)[ind], center_theta, positions[:, 1])
 
@@ -132,15 +157,21 @@ class XenonParticles:
         v = _rotate_basis(self.velocity_rtheta_z_m_s,self.position_rtheta_z[:,1],0.)
         return XENON_MASS_KG*np.sum(self.weights_atoms[:,None]*v,axis=0)
 
-    def moments(self, mesh):
+    def moments(self, mesh, basis='cylindrical'):
+        """Cell moments. The current deposit uses the same vector basis as gather_cell_vector, so the
+        deposited J.E equals the gathered particle q v.E (adjoint-consistent)."""
+        _check_basis(basis)
         ncell = int(np.prod(mesh.shape)); ind = cell_indices(mesh,self.position_rtheta_z)
         def deposit(value):
             return np.bincount(ind,weights=value,minlength=ncell).reshape(mesh.shape)
         ions = self.charge_state == 1
         number_i = deposit(self.weights_atoms*ions); number_n = deposit(self.weights_atoms*~ions)
         energy = .5*XENON_MASS_KG*self.weights_atoms*np.sum(self.velocity_rtheta_z_m_s**2,axis=1)
-        theta_center = mesh.centers_rtheta_z.reshape(-1,3)[ind,1]
-        v = _rotate_basis(self.velocity_rtheta_z_m_s,self.position_rtheta_z[:,1],theta_center)
+        if basis == 'cylindrical':
+            v = self.velocity_rtheta_z_m_s
+        else:
+            theta_center = mesh.centers_rtheta_z.reshape(-1,3)[ind,1]
+            v = _rotate_basis(self.velocity_rtheta_z_m_s,self.position_rtheta_z[:,1],theta_center)
         current = np.stack([deposit(QE*self.weights_atoms*ions*v[:,d])/mesh.volumes_m3 for d in range(3)],axis=-1)
         return {'n_neutral_m3':number_n/mesh.volumes_m3,'n_ion_m3':number_i/mesh.volumes_m3,
                 'neutral_atoms_cells':number_n,'ion_atoms_cells':number_i,
@@ -256,7 +287,32 @@ def trajectory_charge_transfers(mesh,positions,drift_velocities,durations,charge
                 qz[ir,it,k]+=sign*q
             current[axis]=destination
         if not np.array_equal(current,desired):
-            raise RuntimeError("NGP trajectory face flux did not reach the accepted final cell")
+            # The analytic crossing roots and the drifted endpoint can disagree by roundoff when the endpoint
+            # lies on a face: apply that one crossing (at t=T) if the endpoint is on the shared face.
+            end=end_positions[number]
+            for axis in range(3):
+                if current[axis]==desired[axis]:
+                    continue
+                count=(mesh.nr,mesh.ntheta,mesh.nz)[axis]
+                step=(desired[axis]-current[axis])%count if axis==1 else desired[axis]-current[axis]
+                step=-1 if axis==1 and step==count-1 else step
+                if step not in (1,-1):
+                    raise RuntimeError("NGP trajectory face flux did not reach the accepted final cell")
+                k=current[axis]+1 if step>0 else current[axis]
+                if axis==0:
+                    gap=abs(end[0]-mesh.r_edges_m[k]);size=mesh.dr_m
+                elif axis==1:
+                    angle=np.mod(end[1],2*np.pi);face=k*mesh.dtheta_rad
+                    gap=min(abs(angle-face),abs(angle-face+2*np.pi),abs(angle-face-2*np.pi));size=mesh.dtheta_rad
+                else:
+                    gap=abs(end[2]-k*mesh.dz_m);size=mesh.dz_m
+                if gap>1e-9*size:
+                    raise RuntimeError("NGP trajectory face flux did not reach the accepted final cell")
+                ir,it,iz=current
+                if axis==0:qr[k,it,iz]+=step*q
+                elif axis==1:qt[ir,(k-1)%mesh.ntheta,iz]+=step*q
+                else:qz[ir,it,k]+=step*q
+                current[axis]=desired[axis]
         if hit_mask[number]:
             ir,it,iz=current;side=boundary_codes[number]
             if side==0:qr[0,it,iz]-=q
@@ -298,7 +354,7 @@ class BoundaryEvents:
         return result
 
 
-def push_open(particles,mesh,electric_rtheta_z_V_m,magnetic_rtheta_z_T,dt_s,*,max_cell_crossing=.5):
+def push_open(particles,mesh,electric_rtheta_z_V_m,magnetic_rtheta_z_T,dt_s,*,max_cell_crossing=.5,field_basis='cylindrical'):
     """Boris half-kick/native drift/half-kick with absorbing first-hit events.
 
     No z wrapping or radial reflection occurs. Boundary time is found for the
@@ -313,8 +369,8 @@ def push_open(particles,mesh,electric_rtheta_z_V_m,magnetic_rtheta_z_T,dt_s,*,ma
         raise ValueError("max_cell_crossing must lie in (0,1]")
     pos=particles.position_rtheta_z; vel=particles.velocity_rtheta_z_m_s
     cell_indices(mesh,pos)
-    E=gather_cell_vector(mesh,electric_rtheta_z_V_m,pos)
-    B=gather_cell_vector(mesh,magnetic_rtheta_z_T,pos)
+    E=gather_cell_vector(mesh,electric_rtheta_z_V_m,pos,field_basis)
+    B=gather_cell_vector(mesh,magnetic_rtheta_z_T,pos,field_basis)
     qm=particles.charge_state*QE/XENON_MASS_KG
     half=_boris(vel,E,B,qm,dt_s/2)
     transit=np.maximum.reduce((np.abs(half[:,0])*dt_s/mesh.dr_m,
@@ -345,8 +401,8 @@ def push_open(particles,mesh,electric_rtheta_z_V_m,magnetic_rtheta_z_T,dt_s,*,ma
     end_pos[hit&(side==1),0]=mesh.r_outer_m
     end_pos[hit&(side==2),2]=0.
     end_pos[hit&(side==3),2]=mesh.length_m
-    E_end=gather_cell_vector(mesh,electric_rtheta_z_V_m,end_pos)
-    B_end=gather_cell_vector(mesh,magnetic_rtheta_z_T,end_pos)
+    E_end=gather_cell_vector(mesh,electric_rtheta_z_V_m,end_pos,field_basis)
+    B_end=gather_cell_vector(mesh,magnetic_rtheta_z_T,end_pos,field_basis)
     final_vel=_boris(end_vel,E_end,B_end,qm,duration/2)
     kinetic_before=.5*XENON_MASS_KG*particles.weights_atoms*np.sum(vel**2,axis=1)
     kinetic_after=.5*XENON_MASS_KG*particles.weights_atoms*np.sum(final_vel**2,axis=1)
@@ -422,7 +478,8 @@ def ionize(particles,mesh,electron_density_m3,temperature_eV,dt_s,rng,
     The electron-fluid caller must subtract the returned energy and add the
     returned electron count (or enforce the same quasineutral ion count).
     Threshold loss becomes heavy ionization/internal energy, not vanished heat.
-    Macro events exceeding the supplied local budget are rejected and reported.
+    An event's weight is capped at the cell's affordable atoms (with its probability raised by the same
+    factor); events still exceeding the remaining local budget are rejected and reported.
     The energy budget must exclude any protected electron-energy floor.
 
     Optional scalar/cell target weight limits a newly converted ion to w<=W.
@@ -455,8 +512,19 @@ def ionize(particles,mesh,electron_density_m3,temperature_eV,dt_s,rng,
         event_weights=np.minimum(event_weights,targets)
         if np.any((event_weights<neutral_weights)&(neutral_weights-event_weights==neutral_weights)):
             raise ValueError('Target ion weight is too small to represent a neutral-weight decrement')
-    weight_ratio=neutral_weights/event_weights
-    event_probability=prob.ravel()[cells[neutrals]]*weight_ratio
+    # Energy-affordable event weight: an event costing more than the whole cell budget was always rejected,
+    # which switched ionization off below n_e*Te ~ 1.8e16 eV/m^3 at the default weight. Shrink the event to
+    # the budget (probability rises by the same factor, so E[ionized atoms] is unchanged), but never below
+    # w_neutral*P/max_probability (keeps the scaled probability <= max_probability): past that the cell is truly energy-limited and the budget check rejects events.
+    physical=prob.ravel()[cells[neutrals]]
+    budget_atoms=available.ravel()[cells[neutrals]]/(QE*IONIZATION_ENERGY_EV)
+    affordable=np.maximum(np.minimum(event_weights,budget_atoms),np.minimum(event_weights,neutral_weights*physical/max_probability))
+    budget_capped=int(np.sum(affordable<event_weights))
+    # A cap too small to decrement the neutral weight cannot be represented: such neutrals do not ionize.
+    representable=(affordable>0)&((affordable==event_weights)|(neutral_weights-affordable<neutral_weights))
+    event_weights=np.where(representable,affordable,event_weights)
+    weight_ratio=neutral_weights/np.where(representable,event_weights,1.)
+    event_probability=physical*weight_ratio*representable
     max_event_probability=float(np.max(event_probability)) if len(neutrals) else 0.
     if max_event_probability>max_probability:
         raise ValueError('Ionization event probability scaled for target ion weight exceeds resolution limit; reduce dt or increase target weight')
@@ -468,7 +536,8 @@ def ionize(particles,mesh,electron_density_m3,temperature_eV,dt_s,rng,
     for index in proposed:
         cell=cells[index];number=converted_weight[index]
         cost=number*QE*IONIZATION_ENERGY_EV
-        if cost<=remaining[cell]:
+        if cost<=remaining[cell]*(1+4*np.finfo(float).eps):     # a budget-capped event costs the budget exactly
+            cost=min(cost,remaining[cell])
             remaining[cell]-=cost;created[cell]+=number;accepted+=1
             if number==particles.weights_atoms[index]:
                 result.charge_state[index]=1
@@ -484,7 +553,7 @@ def ionize(particles,mesh,electron_density_m3,temperature_eV,dt_s,rng,
             'electron_energy_loss_J_cells':loss,'ionization_energy_gain_J_cells':loss.copy(),
             'ionized_atoms':float(np.sum(counts)),'accepted_macro_events':accepted,
             'partial_weight_macro_events':partial,'target_ion_weight_policy':target_policy,
-            'proposed_macro_events':len(proposed),'energy_rejected_macro_events':rejected,
+            'proposed_macro_events':len(proposed),'energy_rejected_macro_events':rejected,'budget_capped_neutrals':budget_capped,
             'max_physical_probability':float(np.max(prob)),
             'max_event_probability':max_event_probability,
             'max_probability':max(float(np.max(prob)),max_event_probability),
@@ -515,7 +584,7 @@ def charge_exchange_cross_section(relative_speed_m_s,*,outside='error'):
     return sigma,outside_mask
 
 
-def exchange_pair(particles,first,second):
+def exchange_pair(particles,first,second,limit=None):
     """Resonant zero-angle CEX, splitting unequal macro weights exactly.
 
     Swapping charge labels preserves the particles' physical momenta and energy.
@@ -525,6 +594,7 @@ def exchange_pair(particles,first,second):
     if first==second or particles.charge_state[first]==particles.charge_state[second]:
         raise ValueError("CEX needs distinct neutral and singly charged partners")
     result=particles.copy();w=min(result.weights_atoms[first],result.weights_atoms[second]);extra=[]
+    if limit is not None:w=min(w,float(limit))      # exchange at most this many atoms
     for index in (first,second):
         if result.weights_atoms[index]>w:
             portion=result.subset([index]);portion.weights_atoms[0]=w;portion.charge_state[0]=1-portion.charge_state[0]
@@ -538,8 +608,8 @@ def charge_exchange(particles,mesh,dt_s,rng,*,outside='endpoint',max_probability
     """Low-probability local MCC CEX with explicit unequal-weight splitting.
 
     One weighted neutral partner is sampled for each original ion. Collision
-    optical depth is scaled by ion_weight/collided_weight; accepted partners are
-    reserved for this substep. The resulting rare-event scheme is first-order
+    optical depth is scaled by ion_weight/collided_weight; a partner's exchanged portion
+    becomes an ion and its unexchanged remainder stays available. The resulting rare-event scheme is first-order
     in dt and must be refined; this is not a full no-time-counter DSMC solver.
     All particle collisions conserve weighted atoms, charge and kinetic energy.
     """
@@ -548,34 +618,48 @@ def charge_exchange(particles,mesh,dt_s,rng,*,outside='endpoint',max_probability
     result=particles.copy();cells=cell_indices(mesh,particles.position_rtheta_z)
     ion_ids=rng.permutation(np.flatnonzero(particles.charge_state==1));neutral_ids=np.flatnonzero(particles.charge_state==0)
     groups={int(c):neutral_ids[cells[neutral_ids]==c] for c in np.unique(cells[neutral_ids])}
-    reserved=set();events=0;atoms=0.;range_queries=0;max_p=0.;neutral_limited=0
+    events=0;atoms=0.;range_queries=0;max_p=0.;neutral_limited=0;portions_total=0
     for ion in ion_ids:
         cell=int(cells[ion]);partners=groups.get(cell)
-        if partners is None or len(partners)==0 or int(ion) in reserved:
+        if partners is None or len(partners)==0:
             continue
-        candidates=np.asarray([j for j in partners if int(j) not in reserved],dtype=int)
-        if not len(candidates):
-            continue
-        weights=particles.weights_atoms[candidates];neutral=int(rng.choice(candidates,p=weights/weights.sum()))
-        vn=_rotate_basis(particles.velocity_rtheta_z_m_s[neutral],particles.position_rtheta_z[neutral,1],particles.position_rtheta_z[ion,1])
-        speed=float(np.linalg.norm(particles.velocity_rtheta_z_m_s[ion]-vn))
-        sigma,outside_mask=charge_exchange_cross_section(speed,outside=outside)
-        range_queries+=int(outside_mask)
-        w=min(particles.weights_atoms[ion],particles.weights_atoms[neutral])
+        # Physical neutral density at the start of the substep (rates are explicit in dt).
         nn=float(np.sum(particles.weights_atoms[partners]))/mesh.volumes_m3.ravel()[cell]
-        base=float(-np.expm1(-nn*float(sigma)*speed*dt_s))
-        p=float(-np.expm1(-nn*float(sigma)*speed*dt_s*particles.weights_atoms[ion]/w));max_p=max(max_p,p)
-        if base>max_probability:
-            raise ValueError("CEX probability exceeds resolution limit; reduce dt or macro-weight ratio")
-        if p>max_probability:
-            # Only a neutral lighter than the ion can scale p past the limit (ionization remnants). The
-            # whole neutral is then the most that can exchange, so p is the chance it exchanges entirely.
-            neutral_limited+=1
-        if rng.random()<p:
-            result,number=exchange_pair(result,int(ion),neutral)
-            reserved.update((int(ion),neutral));events+=1;atoms+=number
+        # The ion meets partner-sized portions: each portion of w atoms exchanges with the physical probability,
+        # so E[exchanged] = w_ion*(1-exp(-tau)) for any weight ratio. (One partner per ion under-sampled heavy
+        # ions: 0.92 of expected at w_ion/w_n = 10.) Partners keep their unexchanged remainder (exchange_pair
+        # splits off only the exchanged part); after 256 portions the rest is one scaled event.
+        left=float(particles.weights_atoms[ion]);portion=0
+        while left>0:
+            remaining=np.where(result.charge_state[partners]==0,result.weights_atoms[partners],0.)
+            if not np.any(remaining>0):
+                break
+            neutral=int(rng.choice(partners,p=remaining/remaining.sum()))
+            vn=_rotate_basis(particles.velocity_rtheta_z_m_s[neutral],particles.position_rtheta_z[neutral,1],particles.position_rtheta_z[ion,1])
+            speed=float(np.linalg.norm(particles.velocity_rtheta_z_m_s[ion]-vn))
+            sigma,outside_mask=charge_exchange_cross_section(speed,outside=outside)
+            range_queries+=int(outside_mask)
+            w=min(left,float(result.weights_atoms[neutral]))
+            depth=nn*float(sigma)*speed*dt_s
+            base=float(-np.expm1(-depth))
+            if base>max_probability:
+                raise ValueError("CEX probability exceeds resolution limit; reduce dt or macro-weight ratio")
+            portion+=1
+            if portion>=256 and left>w:
+                # Remaining ion weight in one event exchanging w atoms with probability base*left/w, which keeps
+                # E[exchanged] = base*left. Probabilities above 1 are clipped (counted as neutral_limited).
+                p=base*left/w;covered=left
+                if p>1:p=1.;neutral_limited+=1
+            else:
+                p=base;covered=w
+            max_p=max(max_p,p)
+            if rng.random()<p:
+                result,number=exchange_pair(result,int(ion),neutral,limit=w)
+                events+=1;atoms+=number
+            left-=covered
+        portions_total+=portion
     return result,{'macro_events':events,'exchanged_atoms':atoms,'range_extension_queries':range_queries,
-        'range_policy':outside,'max_probability':max_p,'neutral_limited_events':neutral_limited,
+        'range_policy':outside,'max_probability':max_p,'neutral_limited_events':neutral_limited,'portions':portions_total,
         'atom_residual':result.atoms-particles.atoms,'charge_residual_C':result.charge_C-particles.charge_C,
         'kinetic_residual_J':result.kinetic_energy_J-particles.kinetic_energy_J,
         'momentum_residual_reference_basis_kg_m_s':(result.momentum_reference_basis_kg_m_s-particles.momentum_reference_basis_kg_m_s).tolist()}

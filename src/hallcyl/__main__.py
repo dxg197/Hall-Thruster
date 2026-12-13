@@ -45,18 +45,26 @@ def main():
     if args.command == 'device-run':
         from .device import DeviceConfig, load_device_config, run_device, write_device_results
         from dataclasses import replace
-        cfg = load_device_config(args.config) if args.config else DeviceConfig().validate()
-        solver = args.current_solver or getattr(cfg, 'electron_solver', 'direct')
-        if args.current_preconditioner and solver == 'direct':
-            parser.error('--current-preconditioner applies only with --current-solver gmres or cnn')
-        if args.cnn_model and solver != 'cnn':
-            parser.error('--cnn-model applies only with --current-solver cnn')
         overrides={}
         if args.current_solver:overrides['electron_solver']=args.current_solver
         if args.current_preconditioner:overrides['electron_preconditioner']=args.current_preconditioner
         if args.current_reconstruction:overrides['electron_current_reconstruction']=args.current_reconstruction
         if args.cnn_model:overrides['cnn_model_directory']=args.cnn_model
-        if overrides:cfg=replace(cfg,**overrides).validate()
+        if args.current_solver and args.current_solver!='cnn':overrides.setdefault('cnn_model_directory',None)
+        solver = args.current_solver
+        if solver is None:
+            try:solver = json.loads(Path(args.config).read_text()).get('electron_solver', 'direct') if args.config else 'direct'
+            except (ValueError, AttributeError):solver = 'direct'   # reported by the loader below
+        if args.current_preconditioner and solver == 'direct':
+            parser.error('--current-preconditioner applies only with --current-solver gmres or cnn')
+        if args.cnn_model and solver != 'cnn':
+            parser.error('--cnn-model applies only with --current-solver cnn')
+        try:
+            # Overrides are applied before the single validation, so a valid final configuration is accepted.
+            cfg = load_device_config(args.config, overrides) if args.config else DeviceConfig(**overrides).validate()
+        except (ValueError, TypeError) as error:
+            parser.error(str(error))
+
         callback = (lambda row: print(json.dumps(row), flush=True)) if args.progress else None
         result = run_device(cfg, progress=callback)
         output = write_device_results(result, args.output)

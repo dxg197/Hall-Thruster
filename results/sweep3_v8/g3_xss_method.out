@@ -1,0 +1,2 @@
+study tab with malicious report "method" -> rendered <body> tag: <body>
+table cell (escaped correctly): id="studytable"><tbody><tr><th>method</th><th>mesh</th><th>status</th><th>anode I (A)</th><th>φ err (V)</th><th>J_e err</th><th>cell−paired work</th></tr><tr><td style="color:#888">&lt;img src=x onerror=document.body.dataset.xssmethod=1&gt;</td><td>3×8×8</td><td>accepted</td><td>4.000000</td><td>–</td><td>–</td><td>–</td></tr><tr><td style="color:#888">&lt;img src=x onerror=document.body.dataset.xssmethod=1&gt;</td><

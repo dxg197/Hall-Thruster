@@ -1,0 +1,6 @@
+legacy 1000.0 False 86 None None
+legacy 10000.0 False 377 True None
+legacy 100000.0 False 600 True None
+compatible_corner 1000.0 False 261 True None
+compatible_corner 10000.0 True 24 None True
+compatible_corner 100000.0 True 41 None True

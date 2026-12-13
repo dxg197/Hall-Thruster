@@ -404,10 +404,13 @@ def winding_source_fields(mesh,windings,currents_A,*,edge_points=EDGE_QUADRATURE
         shapes=[v.shape[:-1] for v in nodes.values()]
         positions=np.concatenate([cells]+[v.reshape(-1,3) for v in nodes.values()])
         currents=np.asarray(currents_A,dtype=float);b=np.zeros_like(positions);a=np.zeros_like(positions)
+        if currents.shape!=(len(windings),) or not np.all(np.isfinite(currents)):
+            raise ValueError('Provide one finite current per winding.')
         for winding,current in zip(windings,currents):
-            # Circular windings accept mesh points inside the wire, as in the all-circular branch.
-            extra={'interior':'uniform_current'} if isinstance(winding,CircularWinding) else {}
-            bw,aw=winding.field_per_amp(positions,**{**extra,**quadrature_options})
+            # Circular windings accept mesh points inside the wire, as in the all-circular branch; quadrature
+            # options apply to circular windings only (paths have their own fixed segment quadrature).
+            extra={'interior':'uniform_current',**quadrature_options} if isinstance(winding,CircularWinding) else {}
+            bw,aw=winding.field_per_amp(positions,**extra)
             b+=current*bw;a+=current*aw
         offset=ncell;edge_a={}
         for component,(key,shape) in enumerate(zip(nodes,shapes)):
@@ -641,14 +644,19 @@ class NativeMagnetostaticSolver:
             jumps=self._jumps(psi,boundary)
             flux={k:source_flux[k]-fmu[k]*self.geometry[k]*jumps[k] for k in self.areas}
             normal={k:flux[k]/self.areas[k] for k in flux}
-            # The source correction fixes the point-vs-face-average defect of the source's shape. Scale it
-            # by the cell's reconstructed total/source field ratio: mu/mu0 for H-driven (tangential) flux,
-            # the reluctance ratio for normal flux through interfaces; 1 (unchanged) in vacuum cells.
+            # The source correction fixes the point-vs-face-average defect of the source's shape. In a material
+            # cell it scales with the field, not the source: per component, by the reconstructed total/source
+            # ratio (mu/mu0 for H-driven tangential flux, the reluctance ratio for normal flux), bounded to
+            # [0, mu/mu0]. A scalar ratio let a large tangential component scale a small normal one (up to
+            # 271% error). Components near a source null (correction > 10% of the source) keep ratio 1.
             b=_cell_vectors_from_normal_faces(normal)
-            magnitude=np.linalg.norm(source_cells,axis=-1)
-            ratio=np.where(mask&(magnitude>1e-12*max(float(magnitude.max()),1e-300)),
-                           np.linalg.norm(b,axis=-1)/np.where(magnitude>0,magnitude,1.),1.)
-            b=b+ratio[...,None]*source_correction
+            scale=float(np.abs(source_cells).max()) if source_cells.size else 0.
+            significant=mask[...,None]&(np.abs(source_cells)>1e-3*np.linalg.norm(source_cells,axis=-1,keepdims=True))
+            significant&=np.abs(source_cells)>1e-9*max(scale,1e-300)
+            significant&=np.abs(source_correction)<=.1*np.abs(source_cells)   # near a null the ratio is ill-conditioned
+            ratio=np.where(significant,b/np.where(significant,source_cells,1.),1.)
+            ratio=np.where(significant,np.clip(ratio,0.,(mu/MU0)[...,None]),1.)
+            b=b+ratio*source_correction
             h_new=b/mu[...,None]
             field_change=m.volume_weighted_l2(h_new-h)/max(m.volume_weighted_l2(h_new),1e-300)
             h=h_new

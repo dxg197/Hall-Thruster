@@ -52,9 +52,9 @@ class SheathClosure(unittest.TestCase):
             DeviceConfig(**{**BASE, 'wall_sheath_current': 'bogus'}).validate()
         with self.assertRaisesRegex(ValueError, 'averaging_time'):
             DeviceConfig(**{**BASE, 'wall_sheath_averaging_time_s': 0.}).validate()
-        self.assertEqual(DeviceConfig().wall_sheath_current, 'time_averaged')
+        self.assertEqual(DeviceConfig().wall_sheath_current, 'bohm')
         out = {}
-        for mode in ('time_averaged', 'per_step'):
+        for mode in ('bohm', 'time_averaged', 'per_step'):
             # 24 steps so that ions reach the walls (4 steps had none, which made this test vacuous).
             r = run_device(DeviceConfig(**{**BASE, 'steps': 24, 'magnetic_refresh_every': 10**6,
                                            'wall_sheath_current': mode}))
@@ -68,6 +68,9 @@ class SheathClosure(unittest.TestCase):
         self.assertGreater(averaged['wall_sheath_log_ratio_min'], 4.5)
         self.assertLess(averaged['wall_sheath_log_ratio_max'], 6.5)
         self.assertLess(shot['wall_sheath_log_ratio_min'], averaged['wall_sheath_log_ratio_min']-1.)
+        # Classical default: one drop for given gamma, independent of the wall ion statistics.
+        self.assertAlmostEqual(out['bohm']['wall_sheath_log_ratio_min'], out['bohm']['wall_sheath_log_ratio_max'], places=9)
+        self.assertGreater(out['bohm']['wall_sheath_log_ratio_min'], 4.5)
 
 class ReviewFixes(unittest.TestCase):
     def test_legacy_theta_faces_are_exact_for_axisymmetric_radial_field(self):
