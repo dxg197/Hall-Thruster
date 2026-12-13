@@ -95,6 +95,10 @@ test_absorbed_neutral_heat_cannot_be_dropped (test_energy_audit.CombinedEnergyAu
 test_combined_identity_with_all_open_boundaries_and_see (test_energy_audit.CombinedEnergyAuditTests.test_combined_identity_with_all_open_boundaries_and_see) ... ok
 test_missing_anode_internal_energy_is_detected (test_energy_audit.CombinedEnergyAuditTests.test_missing_anode_internal_energy_is_detected) ... ok
 test_unavailable_or_invalid_ledgers_are_not_silently_zeroed (test_energy_audit.CombinedEnergyAuditTests.test_unavailable_or_invalid_ledgers_are_not_silently_zeroed) ... ok
+test_max_age_and_operator_change_refresh (test_ilu_reuse.ILUReuseTests.test_max_age_and_operator_change_refresh) ... ok
+test_plain_ilu_does_not_cache (test_ilu_reuse.ILUReuseTests.test_plain_ilu_does_not_cache) ... ok
+test_reused_factor_is_recorded_and_answer_matches_direct (test_ilu_reuse.ILUReuseTests.test_reused_factor_is_recorded_and_answer_matches_direct) ... ok
+test_stale_failure_retries_with_fresh_factor (test_ilu_reuse.ILUReuseTests.test_stale_failure_retries_with_fresh_factor) ... ok
 test_empty_core_loop_field_projection_refines (test_material_magnetics.MagneticMaterialTests.test_empty_core_loop_field_projection_refines) ... ok
 test_explicit_closed_path_axis_field_and_open_lead_flag (test_material_magnetics.MagneticMaterialTests.test_explicit_closed_path_axis_field_and_open_lead_flag) ... ok
 test_finite_winding_pack_positions_current_and_axis_field (test_material_magnetics.MagneticMaterialTests.test_finite_winding_pack_positions_current_and_axis_field) ... ok
@@ -142,6 +146,8 @@ test_histogram_and_fluence_aging (test_thermal_hardware_wear.SurfaceTests.test_h
 test_published_reference_yield_is_not_synthetic_or_calibrated (test_thermal_hardware_wear.SurfaceTests.test_published_reference_yield_is_not_synthetic_or_calibrated) ... ok
 test_unresolved_sheath_changes_impact_and_is_counted_once (test_thermal_hardware_wear.SurfaceTests.test_unresolved_sheath_changes_impact_and_is_counted_once) ... ok
 test_yield_interpolation_range_and_calibration (test_thermal_hardware_wear.SurfaceTests.test_yield_interpolation_range_and_calibration) ... ok
+test_control_volume_balance_recovers_constant_force (test_thrust_diagnostic.ThrustDiagnosticTests.test_control_volume_balance_recovers_constant_force) ... ok
+test_steady_state_has_no_inventory_term (test_thrust_diagnostic.ThrustDiagnosticTests.test_steady_state_has_no_inventory_term) ... ok
 test_all_four_open_boundaries_and_no_wrapping (test_xenon.XenonTests.test_all_four_open_boundaries_and_no_wrapping) ... ok
 test_axial_acceleration_matches_constant_field (test_xenon.XenonTests.test_axial_acceleration_matches_constant_field) ... ok
 test_charge_exchange_cross_section_units_range_and_zero_speed (test_xenon.XenonTests.test_charge_exchange_cross_section_units_range_and_zero_speed) ... ok
@@ -163,6 +169,6 @@ test_weighted_moments_and_empty (test_xenon.XenonTests.test_weighted_moments_and
 test_zero_density_has_no_ionization (test_xenon.XenonTests.test_zero_density_has_no_ionization) ... ok
 
 ----------------------------------------------------------------------
-Ran 161 tests in 6.607s
+Ran 167 tests in 6.699s
 
 OK

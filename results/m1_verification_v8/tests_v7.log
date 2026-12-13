@@ -17,6 +17,6 @@ test_table_rejects_wrong_energy_axis_and_extrapolation (test_framework.Interface
 test_unimplemented_solvers_fail_explicitly (test_framework.InterfaceTests.test_unimplemented_solvers_fail_explicitly) ... ok
 
 ----------------------------------------------------------------------
-Ran 17 tests in 0.054s
+Ran 17 tests in 0.052s
 
 OK

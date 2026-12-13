@@ -320,6 +320,57 @@ def _make_surfaces(cfg):
     return surfaces,thermal
 
 
+
+G0_M_S2=9.80665
+
+
+def thrust_diagnostics(history,cfg,dt):
+    """Momentum-flux thrust estimate from the heavy-particle exit ledger.
+
+    Axial momentum balance of the heavy gas in the channel control volume gives the
+    force the device exerts on the gas (equal and opposite to the thrust on the device):
+
+        F = dP_channel/dt + [p_z out through exit] - [p_z injected] + electron pressure on the exit plane
+
+    Exhaust ions and neutrals carry the outflow; anode-absorbed particles are a
+    device-surface momentum exchange and belong to F through the inventory change.
+    The dP/dt term makes F meaningful during start-up; in steady operation it
+    vanishes and F is the usual exit momentum flux. Diagnostic only: plume and
+    cathode flow, ion pressure and a magnetic/wall reaction-force cross-check are
+    not included, and short runs are transients, not steady operation.
+    """
+    net=(history['exhaust_ion_axial_momentum_Ns']+history['exhaust_neutral_axial_momentum_Ns']
+         -history['injected_axial_momentum_Ns']+history['channel_heavy_axial_momentum_Ns'])
+    step=np.concatenate([[0.],np.diff(net)/dt])+history['exit_electron_pressure_force_N']
+    steps=len(net)-1;t=np.arange(len(net))*dt
+    running=np.concatenate([[step[0]],np.cumsum(step[1:])/np.arange(1,steps+1)]) if steps else step.copy()
+    half=max(1,steps//2);window=slice(half+1,steps+1) if steps>1 else slice(1,2)
+    span=max(dt*len(step[window]),dt)
+    ion=(history['exhaust_ion_axial_momentum_Ns'][-1]-history['exhaust_ion_axial_momentum_Ns'][half])/span
+    neutral=(history['exhaust_neutral_axial_momentum_Ns'][-1]-history['exhaust_neutral_axial_momentum_Ns'][half])/span
+    injected=(history['injected_axial_momentum_Ns'][-1]-history['injected_axial_momentum_Ns'][half])/span
+    pressure=float(np.mean(history['exit_electron_pressure_force_N'][window]))
+    inventory=(history['channel_heavy_axial_momentum_Ns'][-1]-history['channel_heavy_axial_momentum_Ns'][half])/span
+    total=ion+neutral-injected+inventory+pressure
+    # Measured injected (anode) mass flow over the same window, including valve/plenum lag.
+    mdot=XENON_MASS_KG*float(history['injected_atoms'][-1]-history['injected_atoms'][half])/span
+    power=float(np.mean(history['terminal_power_W'][window]))
+    return {'thrust_step_N':step,'thrust_running_mean_N':running,
+        'averaging_window_s':[float(t[half]),float(t[-1])],
+        'second_half_mean_thrust_N':float(total),
+        'components_N':{'exhaust_ions':float(ion),'exhaust_neutrals':float(neutral),
+                        'injected_gas':float(-injected),'channel_momentum_change':float(inventory),
+                        'exit_electron_pressure':pressure},
+        'anode_mass_flow_kg_s':float(mdot),
+        'specific_impulse_s':float(total/(mdot*G0_M_S2)) if mdot>0 else None,
+        'mean_terminal_power_W':power,
+        'thrust_to_power_mN_per_kW':float(1e6*total/power) if power>0 else None,
+        'definition':'Control-volume axial momentum balance: dP_channel/dt + exhaust momentum flux - injected momentum flux + exit-plane electron pressure; mean over the second half of the run (after the feed step). Positive = thrust.',
+        'status':'diagnostic only; not steady operation, not hardware validated',
+        'not_included':['plume and cathode flow beyond the domain','ion pressure (cold-ion approximation)',
+                        'magnetic/wall reaction-force cross-check']}
+
+
 def run_device(config,*,progress=None):
     cfg=config.validate();start=time.perf_counter();m=cfg.mesh;dt=cfg.dt_s
     rng=np.random.default_rng(cfg.seed);rates=XenonRates()
@@ -371,6 +422,10 @@ def run_device(config,*,progress=None):
         'injected_kinetic_J','supply_source_J','supply_load_J',
         'supply_energy_residual_J','wall_thermal_residual_J','surface_energy_residual_J',
         'wall_exchange_residual_J','cathode_energy_residual_J')}
+    # Axial heavy-particle momentum ledger (N s) for the thrust diagnostic.
+    momentum={name:0. for name in ('exhaust_ion_axial_momentum_Ns','exhaust_neutral_axial_momentum_Ns',
+        'injected_axial_momentum_Ns','anode_heavy_axial_momentum_Ns')}
+    exit_area_m2=m.centers_rtheta_z[:,:,-1,0]*m.dr_m*m.dtheta_rad
     for terminal in ('anode','cathode'):
         for component in ('advective_outward','conductive_outward','advective_incoming','advective_outgoing'):
             totals[f'electron_{terminal}_{component}_J']=0.
@@ -397,6 +452,9 @@ def run_device(config,*,progress=None):
             'magnetic_angular_variation_rms_T':m.volume_weighted_l2(B-B.mean(axis=1,keepdims=True)),
             'wall_temperature_max_K':max(float(t.temperature_K.max()) for t in thermal),
             'wall_recession_max_m':max(float(s.recession_m.max()) for s in surface_states),
+            **momentum,
+            'channel_heavy_axial_momentum_Ns':XENON_MASS_KG*float(np.sum(particles.weights_atoms*particles.velocity_rtheta_z_m_s[:,2])),
+            'exit_electron_pressure_force_N':float(np.sum(QE*ne[:,:,-1]*Te[:,:,-1]*exit_area_m2)),
             'plenum_pressure_Pa':feed.pressure(feed_state),'cathode_temperature_K':cathode_state.temperature_K,
             'current_relative_residual':cur.relative_current_residual,
             **totals}
@@ -415,6 +473,7 @@ def run_device(config,*,progress=None):
             new=XenonParticles.from_injection(batch)
             particles=XenonParticles.concatenate(particles,new)
             injected_atoms+=new.atoms;totals['injected_kinetic_J']+=new.kinetic_energy_J
+            momentum['injected_axial_momentum_Ns']+=XENON_MASS_KG*float(np.sum(new.weights_atoms*new.velocity_rtheta_z_m_s[:,2]))
         particles,events,push=push_open(particles,m,cur.electric_rtheta_z_V_m,B,dt)
         lost_atoms+=float(np.sum(events.weights_atoms))
         totals['particle_field_work_J']+=push['field_work_J']
@@ -545,6 +604,10 @@ def run_device(config,*,progress=None):
                 impact_records.append((step*dt,wall,int(it[j]),int(iz[j]),count[j],float(kinetic[j]),float(angle[j]),
                     float(surf.material_impact_energy_eV[j]),float(surf.material_impact_angle_rad[j])))
         exhaust=events.boundary_code==3
+        pz=XENON_MASS_KG*events.weights_atoms*events.velocity_rtheta_z_m_s[:,2]
+        momentum['exhaust_ion_axial_momentum_Ns']+=float(np.sum(pz[exhaust&(events.charge_state==1)]))
+        momentum['exhaust_neutral_axial_momentum_Ns']+=float(np.sum(pz[exhaust&(events.charge_state==0)]))
+        momentum['anode_heavy_axial_momentum_Ns']+=float(np.sum(pz[events.boundary_code==2]))
         totals['exhaust_kinetic_J']+=float(events.kinetic_energy_J[exhaust].sum())
         totals['exhaust_ionization_J']+=float(events.ionization_energy_J[exhaust].sum())
         anode=events.boundary_code==2
@@ -572,6 +635,8 @@ def run_device(config,*,progress=None):
         if progress is not None and (step%max(1,cfg.steps//10)==0 or step==cfg.steps):
             progress({'step':step,'steps':cfg.steps,'Te_max_eV':float(Te.max()),'particles':len(particles)})
     history={key:np.asarray([row[key] for row in records]) for key in records[0]}
+    thrust=thrust_diagnostics(history,cfg,dt)
+    for key in ('thrust_step_N','thrust_running_mean_N'):history[key]=thrust.pop(key)
     material_balance=(float(U.sum())-initial_electron_energy+
         particles.kinetic_energy_J-initial_heavy_energy+
         particles.ionization_energy_J-initial_ionization_energy+
@@ -593,6 +658,7 @@ def run_device(config,*,progress=None):
         'relative_atom_balance_residual':float(np.max(np.abs(history['atom_balance_residual'])))/initial_atoms,
         'maxima':maxima,'totals':totals,'magnetic':magnetic.last_metadata,'magnetic_refresh_times_s':refresh_times,
         'ion_particle_face_work_defect_J':totals['particle_field_work_J']-totals['ion_face_work_J'],
+        'thrust':thrust,
         'initial_electron_energy_J':initial_electron_energy,
         'initial_heavy_kinetic_energy_J':initial_heavy_energy,
         'initial_ionization_energy_J':initial_ionization_energy,

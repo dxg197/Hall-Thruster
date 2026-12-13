@@ -207,7 +207,7 @@ def job_status(job):
         meta = json.loads((folder / 'metadata.json').read_text())
         out['metadata'] = {k: meta[k] for k in ('coordinate_system', 'relative_atom_balance_residual',
                            'ion_particle_face_work_defect_J', 'wall_clock_seconds', 'current_solver',
-                           'predictive_validation') if k in meta}
+                           'predictive_validation', 'thrust') if k in meta}
         out['final_current_diagnostics'] = meta.get('final_current_diagnostics', {})
         with np.load(folder / 'result.npz') as data:
             phi = data['potential_V']; te = data['electron_temperature_eV']; ni = data['ion_density_m3']

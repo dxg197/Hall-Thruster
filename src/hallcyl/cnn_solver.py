@@ -40,7 +40,7 @@ class CurrentSolveOptions:
             raise ValueError('Current solver mode must be direct, gmres, or cnn')
         if self.initial_guess not in ('previous', 'axial', 'zero'):
             raise ValueError('Current initial_guess must be previous, axial, or zero')
-        if self.preconditioner not in ('none', 'jacobi', 'ilu'):
+        if self.preconditioner not in ('none', 'jacobi', 'ilu', 'ilu_reuse'):
             raise ValueError('Unsupported current preconditioner')
         if not np.isfinite(self.rtol) or not 0 < self.rtol < 1:
             raise ValueError('Current rtol must lie in (0,1)')

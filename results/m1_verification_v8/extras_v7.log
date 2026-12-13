@@ -4,6 +4,6 @@ test_singular_and_invalid_coordinates_rejected (test_vacuum_coils.VacuumCoilTest
 test_symmetry_and_current_superposition (test_vacuum_coils.VacuumCoilTests.test_symmetry_and_current_superposition) ... ok
 
 ----------------------------------------------------------------------
-Ran 4 tests in 0.048s
+Ran 4 tests in 0.041s
 
 OK

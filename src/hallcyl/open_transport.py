@@ -423,6 +423,8 @@ class HybridElectronCurrent:
         self.boundary_reconstruction=(BoundaryConstrainedReconstruction(self.faces)
             if reconstruction=='boundary_constrained' else None)
         self.corner_reconstruction=None
+        # Explicit, opt-in ILU factor cache for preconditioner='ilu_reuse'.
+        self._ilu_cache=None
         if reconstruction=='compatible_corner':
             from .compatible_current import CompatibleCornerReconstruction
             self.corner_reconstruction=CompatibleCornerReconstruction(
@@ -673,21 +675,38 @@ class HybridElectronCurrent:
     def solve_assembled(self, system, initial_guess=None, *, linear_solver='direct',
                         rtol=1e-10, atol=1e-14, maxiter=200, restart=40,
                         preconditioner='jacobi', fallback_direct=True,
-                        ilu_drop_tol=1e-4, ilu_fill_factor=10.):
+                        ilu_drop_tol=1e-4, ilu_fill_factor=10.,
+                        ilu_reuse_max_age=50, ilu_reuse_iteration_ratio=2.):
         """Solve the actual Hall matrix, check it, then recover physical outputs.
 
         GMRES is used because the Hall operator is generally non-symmetric.
         ``maxiter`` counts restart cycles; ``iterations`` counts inner callbacks.
         Bad guesses, preconditioner/iteration exceptions and failed acceptance
         trigger a direct solve when enabled. A failed direct solve always raises.
-        All reported timings exclude assembly (reported separately), and no
-        preconditioner is silently reused across different physical matrices.
+        All reported timings exclude assembly (reported separately).
+
+        ``preconditioner='ilu_reuse'`` (opt-in, v8) keeps the ILU factor of an
+        earlier matrix on this solver object and uses it as the preconditioner
+        for later, slowly changing matrices. Reuse is never silent: every solve
+        records whether the factor was fresh or reused, its age, and why it was
+        refreshed. Only the preconditioner is stale; the Krylov solve and the
+        true-residual/current acceptance always use the current matrix, so a
+        stale factor can cost iterations but cannot change the accepted answer.
+        The factor is refreshed when the mesh/operator/ILU settings change,
+        after ``ilu_reuse_max_age`` reuses, when GMRES with the stale factor
+        fails (then the solve is retried with a fresh factor before any direct
+        fallback), or for the next call when iterations exceed
+        ``ilu_reuse_iteration_ratio`` times those of the last fresh factor.
         """
         self._validate_system(system);self._tolerances(rtol,atol)
         if linear_solver not in ('direct','gmres'):
             raise ValueError('linear_solver must be direct or gmres')
-        if preconditioner not in ('none','jacobi','ilu'):
+        if preconditioner not in ('none','jacobi','ilu','ilu_reuse'):
             raise ValueError('Unknown electrical preconditioner')
+        if isinstance(ilu_reuse_max_age,(bool,np.bool_)) or not isinstance(ilu_reuse_max_age,(int,np.integer)) or ilu_reuse_max_age<0:
+            raise ValueError('ilu_reuse_max_age must be a nonnegative integer')
+        if not np.isfinite(ilu_reuse_iteration_ratio) or ilu_reuse_iteration_ratio<1:
+            raise ValueError('ilu_reuse_iteration_ratio must be finite and >= 1')
         for name,value in [('maxiter',maxiter),('restart',restart)]:
             if isinstance(value,(bool,np.bool_)) or not isinstance(value,(int,np.integer)) or value<1:
                 raise ValueError(name+' must be a positive integer')
@@ -702,7 +721,7 @@ class HybridElectronCurrent:
             'initial_guess_used':False,'initial_guess_valid':None,
             'rtol':float(rtol),'atol':float(atol),'max_restart_cycles':int(maxiter),
             'restart_length':int(restart),'assembly_seconds':system.assembly_seconds,
-            'operator_version':system.operator_version,'gmres_info':None}
+            'operator_version':system.operator_version,'gmres_info':None,'ilu_reuse':None}
         def direct():
             tick=perf_counter()
             answer=spsolve(A,b)
@@ -723,7 +742,25 @@ class HybridElectronCurrent:
                         raise ValueError('Invalid initial potential proposal')
                     record['initial_guess_valid']=True;record['initial_guess_used']=True
                 tick=perf_counter()
-                M=None
+                def factor_ilu():
+                    return spilu(A,drop_tol=ilu_drop_tol,fill_factor=ilu_fill_factor)
+                def run_gmres(M):
+                    def matvec(x):
+                        record['matvec_count']+=1
+                        return A@x
+                    counted=LinearOperator(A.shape,matvec=matvec,dtype=float)
+                    count=[0]
+                    def iteration(_):
+                        count[0]+=1;record['iterations']+=1
+                    tick=perf_counter()
+                    try:
+                        phi,info=gmres(counted,b,x0=x0,rtol=rtol,atol=atol,
+                            maxiter=maxiter,restart=restart,M=M,
+                            callback=iteration,callback_type='pr_norm')
+                    finally:record['solve_seconds']+=perf_counter()-tick
+                    return phi,int(info),count[0]
+                M=None;reuse=None
+                tick=perf_counter()
                 try:
                     if preconditioner=='jacobi':
                         diagonal=A.diagonal()
@@ -732,22 +769,48 @@ class HybridElectronCurrent:
                         inv_diagonal=1./diagonal
                         M=LinearOperator(A.shape,matvec=lambda x:inv_diagonal*x,dtype=float)
                     elif preconditioner=='ilu':
-                        factor=spilu(A,drop_tol=ilu_drop_tol,fill_factor=ilu_fill_factor)
+                        factor=factor_ilu()
                         M=LinearOperator(A.shape,matvec=factor.solve,dtype=float)
+                    elif preconditioner=='ilu_reuse':
+                        key=(A.shape,A.nnz,system.operator_version,float(ilu_drop_tol),float(ilu_fill_factor))
+                        cache=self._ilu_cache
+                        reason=None
+                        if cache is None:reason='no cached factor'
+                        elif cache['key']!=key:reason='matrix shape/operator/ILU settings changed'
+                        elif cache['age']>=ilu_reuse_max_age:reason='maximum reuse age reached'
+                        elif cache['refresh_next']:reason='previous reuse exceeded the iteration ratio'
+                        if reason is not None:
+                            cache=self._ilu_cache={'key':key,'factor':factor_ilu(),'age':0,
+                                'fresh_iterations':None,'refresh_next':False}
+                        else:cache['age']+=1
+                        reuse=record['ilu_reuse']={'factor':'fresh' if reason else 'reused',
+                            'refresh_reason':reason,'age':cache['age'],
+                            'fresh_reference_iterations':cache['fresh_iterations'],
+                            'retried_with_fresh_factor':False}
+                        M=LinearOperator(A.shape,matvec=cache['factor'].solve,dtype=float)
                 finally:record['setup_seconds']=perf_counter()-tick
-                def matvec(x):
-                    record['matvec_count']+=1
-                    return A@x
-                def iteration(_):record['iterations']+=1
-                counted=LinearOperator(A.shape,matvec=matvec,dtype=float)
-                tick=perf_counter()
-                try:
-                    phi,info=gmres(counted,b,x0=x0,rtol=rtol,atol=atol,
-                        maxiter=maxiter,restart=restart,M=M,
-                        callback=iteration,callback_type='pr_norm')
-                finally:record['solve_seconds']=perf_counter()-tick
-                record['gmres_info']=int(info)
+                phi,info,used=run_gmres(M)
                 check=self.assess_candidate(system,phi,rtol=rtol,atol=atol)
+                if reuse is not None:
+                    cache=self._ilu_cache
+                    if reuse['factor']=='reused' and (info!=0 or not check['accepted']):
+                        # Stale factor failed: refactor this matrix and retry before any direct fallback.
+                        tick=perf_counter()
+                        cache.update(factor=factor_ilu(),age=0,refresh_next=False)
+                        record['setup_seconds']+=perf_counter()-tick
+                        reuse.update(retried_with_fresh_factor=True,factor='fresh_after_stale_failure',
+                                     stale_failure='gmres info='+str(info) if info!=0 else 'acceptance failed')
+                        M=LinearOperator(A.shape,matvec=cache['factor'].solve,dtype=float)
+                        phi,info,used=run_gmres(M)
+                        check=self.assess_candidate(system,phi,rtol=rtol,atol=atol)
+                        if info==0 and check['accepted']:cache['fresh_iterations']=used
+                    elif reuse['factor']=='fresh':
+                        if info==0 and check['accepted']:cache['fresh_iterations']=used
+                    elif cache['fresh_iterations'] is not None and used>ilu_reuse_iteration_ratio*max(cache['fresh_iterations'],1):
+                        cache['refresh_next']=True
+                    reuse['iterations']=used
+                    reuse['refresh_scheduled']=bool(cache['refresh_next'])
+                record['gmres_info']=int(info)
                 if info!=0 or not check['accepted']:
                     raise RuntimeError('GMRES failed status or true-residual/current acceptance: info='+str(info))
             except Exception as error:
@@ -762,6 +825,10 @@ class HybridElectronCurrent:
         diagnostics['elapsed_seconds']=diagnostics['total_seconds']
         diagnostics['fallback_used']=diagnostics['used_fallback']
         return result
+
+    def clear_ilu_cache(self):
+        """Drop any cached ILU factor (the next ilu_reuse solve factorizes afresh)."""
+        self._ilu_cache=None
 
     def solve(self, ne_m3, temperature_eV, collision_frequency_s_1, B_T,
               ion_current_rtheta_z_A_m2, anode_V, cathode_V=0., *,

@@ -26,6 +26,38 @@
   - gauge invariance, the prescribed wall current, and the device config.
 - `docs/COMPATIBLE_CURRENT_V8.md`: diagnosis, scheme, evidence and limitations.
 
+- **Thrust diagnostic** (`hallcyl.device.thrust_diagnostics`):
+  - **Formula:** a control-volume axial momentum balance on the heavy gas,
+    F = dP_channel/dt + exhaust ion and neutral momentum flux − injected momentum flux + exit-plane electron
+    pressure. The dP/dt term makes the value meaningful during start-up.
+  - **Outputs:**
+    - per-step and running-mean thrust in `history.csv`;
+    - a second-half mean, its components, specific impulse (measured anode flow) and thrust/power in
+      `metadata.json['thrust']`;
+    - the same values in the GUI Device run tab.
+  - **Scope:** a diagnostic only. It excludes the plume, cathode flow and ion pressure, and has no
+    reaction-force cross-check.
+  - **Tests:** `tests_device/test_thrust_diagnostic.py`.
+- **Opt-in ILU-factor reuse:** `preconditioner='ilu_reuse'` (`--current-preconditioner ilu_reuse`).
+  - The ILU factor of an earlier matrix preconditions later, slowly changing matrices.
+  - Only the preconditioner is stale. GMRES and the true-residual and current acceptance always use the
+    current matrix.
+  - Every solve records whether the factor was fresh or reused, plus its age and any refresh reason.
+  - The factor is refreshed when the settings or operator change, after `ilu_reuse_max_age` reuses, or when
+    iterations exceed `ilu_reuse_iteration_ratio` × those of the last fresh factor.
+  - A failed stale solve is retried with a fresh factor before any direct fallback.
+  - **Tests:** `tests_device/test_ilu_reuse.py`.
+  - **Coupled benchmark** (`scripts/benchmark_ilu_reuse_v8.py`; `results/v8_ilu_reuse`): at 6×16×12, current
+    solve time was 0.284 s direct vs 0.242 s with a fresh ILU vs 0.073 s with reuse. The final potential agreed
+    with the direct run to 1.1e-9 V. One stale factor failed and was refreshed and retried as designed.
+  - At this grid the current solve is <1% of the run. Isolated solves at 24×64×48 take 104 s direct, 10.1 s
+    with a fresh ILU and 0.25 s with a reused factor.
+- **Profiling finding:** 85% of a 6×16×12 coupled run is the plasma self-field refresh.
+  - The Biot–Savart response cache (192 MB limit) needs ~0.8 GB for cells plus ~0.4 GB for faces, so every
+    refresh recomputes the integrals or thrashes the cache.
+  - This is the next performance target.
+
+## Changed
 ## Changed
 - `scripts/study_boundaries_v7.py`:
   - also runs `compatible_corner` and hashes its source;
@@ -48,6 +80,6 @@
 - The particle/face-work defect and the cathode attachment gap are still reported.
 
 ## Verification after the change
-- 262 tests passed, 0 skipped. See `results/m1_verification_v8`.
+- 268 tests passed, 0 skipped. See `results/m1_verification_v8`.
 - 93/93 study solves were accepted, and source hashes were unchanged during the studies.
 - The coupled 16-step `compatible_corner` device run passed. See `results/v8_coupled`.

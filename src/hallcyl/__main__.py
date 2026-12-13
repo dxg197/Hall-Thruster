@@ -21,7 +21,8 @@ def main():
     device.add_argument('--progress', action='store_true')
     device.add_argument('--current-solver', choices=('direct','gmres','cnn'),
                         help='Optional electron-current solver override; default remains direct')
-    device.add_argument('--current-preconditioner', choices=('none','jacobi','ilu'))
+    device.add_argument('--current-preconditioner', choices=('none','jacobi','ilu','ilu_reuse'),
+        help='ilu_reuse keeps the ILU factor across closure calls (explicitly recorded, refreshed on failure/age/iteration growth)')
     device.add_argument('--current-reconstruction', choices=('legacy','boundary_constrained','compatible_corner'),
                         help='Constitutive current gradient treatment; see docs/COMPATIBLE_CURRENT_V8.md')
     device.add_argument('--cnn-model', help='Directory containing model.json and weights.npz')
