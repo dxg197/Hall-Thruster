@@ -15,7 +15,7 @@ from scipy.interpolate import RegularGridInterpolator
 from .mesh import CylindricalMesh
 from .constants import QE,ME
 from .particles import XENON_MASS_KG,BOLTZMANN_J_K,sample_neutral_injection
-from .xenon import XenonParticles,XenonRates,ionize,charge_exchange,push_open
+from .xenon import XenonParticles,XenonRates,ionize,charge_exchange,push_open,cell_indices,_rotate_basis,IONIZATION_ENERGY_EV
 from .open_transport import HybridElectronCurrent,advance_electron_energy
 from .windings import CircularWinding,series_inductance_approx
 from .power import CircuitState,PowerDrive,midpoint_power_step
@@ -83,6 +83,7 @@ class DeviceConfig:
     magnetic_nz:int=20
     magnetic_response_cache_mb:int=1024
     magnetic_theta_symmetric_response:bool=True
+    snapshot_every:int=0
     core_enabled:bool=True
     plasma_self_magnetic_field:bool=True
     plasma_current_source:str='closed_graph'
@@ -455,7 +456,29 @@ def run_device(config,*,progress=None):
         power_limit_W=cfg.coil_max_power_W,current_controller_gain_ohm=10.)
     B=magnetic.refresh(np.zeros(m.shape+(3,)),coil.current_A,293.15)
     last_closure={}
-    plume_events=[]
+    plume_events=[];snapshots=[];step_sources={}
+    def neutral_flux(parts):
+        ind=cell_indices(m,parts.position_rtheta_z);neutral=parts.charge_state==0
+        theta_center=m.centers_rtheta_z.reshape(-1,3)[ind,1]
+        v=_rotate_basis(parts.velocity_rtheta_z_m_s,parts.position_rtheta_z[:,1],theta_center)
+        n=int(np.prod(m.shape))
+        return np.stack([np.bincount(ind,weights=parts.weights_atoms*neutral*v[:,d],minlength=n).reshape(m.shape)/m.volumes_m3
+                         for d in range(3)],axis=-1)
+    def snapshot(step):
+        """Moment state after a step plus that step's exact ion face transfers and ionization (learning data)."""
+        mo=particles.moments(m)
+        row={'step':step,'time_s':step*dt,'n_ion_m3':mo['n_ion_m3'],'n_neutral_m3':mo['n_neutral_m3'],
+             'ion_flux_m2_s':mo['ion_current_A_m2']/QE,'neutral_flux_m2_s':neutral_flux(particles),
+             'ion_kinetic_energy_J_cells':mo['ion_kinetic_energy_J_cells'],
+             'electron_temperature_eV':Te.copy(),'potential_V':cur.potential_V.copy(),
+             'electric_rtheta_z_V_m':cur.electric_rtheta_z_V_m.copy(),'magnetic_rtheta_z_T':B.copy(),
+             'discharge_voltage_V':supply_state.voltage_V,'anode_current_A':cur.anode_current_A,
+             'coil_current_A':coil.current_A}
+        zeros={'ion_face_r_atoms':np.zeros(f.shapes['r']),'ion_face_theta_atoms':np.zeros(f.shapes['theta']),
+               'ion_face_z_atoms':np.zeros(f.shapes['z']),'ionized_atoms_cells':np.zeros(m.shape),
+               'injected_atoms':0.}
+        row.update({k:step_sources.get(k,v) for k,v in zeros.items()})
+        snapshots.append(row)
     def closure(moment,temperature,field,voltage,ion_face=None):
         n=np.maximum(moment['n_ion_m3'],cfg.electron_density_conditioning_floor_m3)
         r=rates.evaluate(temperature)
@@ -531,6 +554,7 @@ def run_device(config,*,progress=None):
         state['ion_particle_face_work_defect_J']=totals['particle_field_work_J']-totals['ion_face_work_J']
         records.append(state)
     record(0)
+    if cfg.snapshot_every:snapshot(0)
     for step in range(1,cfg.steps+1):
         # Exact reservoir/valve inventory; total injected mass is preserved by
         # the physical-weight inlet sampler, including angular modulation.
@@ -568,6 +592,9 @@ def run_device(config,*,progress=None):
         excitation=ne*moment['n_neutral_m3']*rate_values['excitation_m3_s']*rate_values['excitation_energy_eV']*QE*m.volumes_m3*dt
         losses=reaction['electron_energy_loss_J_cells']+excitation
         ion_face={k:push[f'charge_transfer_{k}_C']/dt for k in ('r','theta','z')}
+        if cfg.snapshot_every:
+            step_sources.update({f'ion_face_{k}_atoms':push[f'charge_transfer_{k}_C']/QE for k in ('r','theta','z')})
+            step_sources['ionized_atoms_cells']=reaction['electron_energy_loss_J_cells']/(QE*IONIZATION_ENERGY_EV)
         # The current solve and output capacitor share the same midpoint
         # terminal voltage. Particle force remains partitioned; its separate
         # particle/face work defect is retained below.
@@ -706,6 +733,9 @@ def run_device(config,*,progress=None):
                                total_face_current_A=cur.total_face_current_A)
             refresh_times.append(step*dt)
         record(step)
+        if cfg.snapshot_every and step%cfg.snapshot_every==0:
+            step_sources['injected_atoms']=float(new.atoms) if feed_step.mass_to_inject_kg>0 else 0.
+            snapshot(step)
         if progress is not None and (step%max(1,cfg.steps//10)==0 or step==cfg.steps):
             progress({'step':step,'steps':cfg.steps,'Te_max_eV':float(Te.max()),'particles':len(particles)})
     history={key:np.asarray([row[key] for row in records]) for key in records[0]}
@@ -766,6 +796,7 @@ def run_device(config,*,progress=None):
         'wall_clock_seconds':time.perf_counter()-start,'completed':True}
     return {'metadata':metadata,'history':history,'particles':particles,'potential_V':cur.potential_V,
         'current_solver_trace':current_controller.records,
+        'snapshots':{k:np.asarray([row[k] for row in snapshots]) for k in snapshots[0]} if snapshots else None,
         'electron_temperature_eV':Te,'electron_energy_J_cells':U,'magnetic_rtheta_z_T':B,
         'neutral_density_m3':moment['n_neutral_m3'],'ion_density_m3':moment['n_ion_m3'],
         'surface_states':surface_states,'wall_temperature_K':[t.temperature_K for t in thermal],
@@ -785,4 +816,6 @@ def write_device_results(result,output):
     for i,state in enumerate(result['surface_states']):
         arrays[f'wall_{i}_recession_m']=state.recession_m;arrays[f'wall_{i}_temperature_K']=result['wall_temperature_K'][i]
     np.savez_compressed(p/'result.npz',**arrays)
+    if result.get('snapshots'):
+        np.savez_compressed(p/'snapshots.npz',**result['snapshots'])
     return p

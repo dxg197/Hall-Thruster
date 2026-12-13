@@ -1,0 +1,167 @@
+{
+ "K": 32,
+ "test_runs": [
+  "run_02",
+  "run_00",
+  "run_12",
+  "run_24",
+  "run_29",
+  "run_11"
+ ],
+ "windows_per_run": 57,
+ "skill_vs_rate": {
+  "persistence": {
+   "skill_vs_rate": 0.4501468334953487,
+   "interval": [
+    0.43748007582855086,
+    0.4641338919828569
+   ],
+   "per_seed": {
+    "0": 0.4501468334953487
+   }
+  },
+  "cnn": {
+   "skill_vs_rate": 0.47473144697563036,
+   "interval": [
+    0.47167046437807336,
+    0.4792399117279588
+   ],
+   "per_seed": {
+    "11": 0.47259565887305666,
+    "22": 0.4762408025468775,
+    "33": 0.47535787950695707
+   }
+  },
+  "dtrn": {
+   "skill_vs_rate": 0.47451153421336884,
+   "interval": [
+    0.4706037380178459,
+    0.4792307169704664
+   ],
+   "per_seed": {
+    "11": 0.47572594102747123,
+    "22": 0.4718214992697799,
+    "33": 0.47598716234285543
+   }
+  },
+  "dtrn_uniform": {
+   "skill_vs_rate": 0.4716006390583514,
+   "interval": [
+    0.46770852805130275,
+    0.4765663073060989
+   ],
+   "per_seed": {
+    "11": 0.4722858625259906,
+    "22": 0.46946877887867855,
+    "33": 0.4730472757703851
+   }
+  },
+  "dtrn_noattn": {
+   "skill_vs_rate": 0.4734291726968837,
+   "interval": [
+    0.4694446587895736,
+    0.4785828289603469
+   ],
+   "per_seed": {
+    "11": 0.4755756301019848,
+    "22": 0.4708170849393378,
+    "33": 0.4738948030493285
+   }
+  }
+ },
+ "primary_dtrn_minus_cnn": {
+  "difference": -0.00021991276226152046,
+  "interval": [
+   -0.0016858920743976977,
+   0.0013811581329972178
+  ],
+  "classification": "NOT_SEPARATED"
+ },
+ "field_alignment_dtrn_minus_uniform": {
+  "difference": 0.0029108951550174123,
+  "interval": [
+   0.0023231403272461204,
+   0.003698310646192434
+  ]
+ },
+ "attention_dtrn_minus_noattn": {
+  "difference": 0.0010823615164851086,
+  "interval": [
+   -0.0004916416784328526,
+   0.0027562232835063316
+  ]
+ },
+ "post_hoc_learned_minus_persistence": {
+  "cnn": {
+   "difference": 0.02458461348028168,
+   "interval": [
+    0.01438853382385091,
+    0.03495589871285082
+   ]
+  },
+  "dtrn": {
+   "difference": 0.02436470071802016,
+   "interval": [
+    0.01500243754141212,
+    0.03442556600442026
+   ]
+  },
+  "dtrn_uniform": {
+   "difference": 0.021453805563002748,
+   "interval": [
+    0.012036612170635563,
+    0.03198301128284196
+   ]
+  },
+  "dtrn_noattn": {
+   "difference": 0.02328233920153505,
+   "interval": [
+    0.013337434626223,
+    0.03461153740016448
+   ]
+  }
+ },
+ "post_hoc_note": "Added after the pre-registered results: rate extrapolation lost to persistence, so the best classical baseline is persistence. Long-window mean-rate baselines (exploratory) scored 0.36-0.41 skill vs rate, below persistence (0.45).",
+ "twin_noise_reference": {
+  "run_02": {
+   "noise_reference": 6.156121353388638e+20,
+   "rate": 1.2390671693074952e+21,
+   "cnn": 6.36531049012144e+20,
+   "dtrn": 6.374625617808757e+20,
+   "dtrn_uniform": 6.398828387682024e+20,
+   "dtrn_noattn": 6.372871437104521e+20
+  },
+  "run_00": {
+   "noise_reference": 8.237080417191836e+20,
+   "rate": 1.5889050222871975e+21,
+   "cnn": 8.414442158941572e+20,
+   "dtrn": 8.415606234311075e+20,
+   "dtrn_uniform": 8.451364194507698e+20,
+   "dtrn_noattn": 8.390586148058311e+20
+  },
+  "run_12": {
+   "noise_reference": 7.068669689445029e+20,
+   "rate": 1.3770081216606823e+21,
+   "cnn": 7.247953268304963e+20,
+   "dtrn": 7.260078784026374e+20,
+   "dtrn_uniform": 7.325063770953216e+20,
+   "dtrn_noattn": 7.323963819308106e+20
+  },
+  "run_24": {
+   "noise_reference": 5.8181990097351397e+20,
+   "rate": 1.1406373984787586e+21,
+   "cnn": 5.984651185972871e+20,
+   "dtrn": 5.944135586847848e+20,
+   "dtrn_uniform": 5.979241135850234e+20,
+   "dtrn_noattn": 5.958035275768486e+20
+  }
+ },
+ "mean_rate_error_over_twin_noise": 1.9625538075029023,
+ "inventory_closure": "exact by construction (flux form); verified in tests",
+ "parameters": {
+  "cnn": 40491,
+  "dtrn": 39528,
+  "dtrn_uniform": 39528,
+  "dtrn_noattn": 39228
+ }
+}

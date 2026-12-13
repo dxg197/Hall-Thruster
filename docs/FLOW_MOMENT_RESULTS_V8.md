@@ -1,0 +1,59 @@
+# Results: conservative learned ion-moment predictor (v8)
+
+Pre-registration: `docs/FLOW_MOMENT_PREREG_V8.md` (written before data). Code: `scripts/flow_moment_v8.py`,
+`scripts/flow_moment_model_v8.py`. Evidence: `results/flow_moment_v8/` (plan, data hashes, training and
+evaluation reports; the 406 MB of snapshots are regenerable and not committed).
+
+## Data
+- **Runs:** 34 coupled runs at 3×8×8 (512 steps each, 1 ns). All accepted; none failed.
+- **Windows:** 1140 training and 228 validation windows of K = 32 steps; 57 windows in each of the 6 test runs.
+- **Labels:** exact face transfers and ionization. Per-cell ion continuity closes to 1e-16.
+
+## Pre-registered outcomes (skill = 1 − Σ error / Σ error of `rate`, test set)
+| Arm | Skill vs `rate` | 95% interval (cluster bootstrap) |
+|---|---:|---|
+| persistence | 0.450 | [0.438, 0.464] |
+| cnn | 0.475 | [0.472, 0.479] |
+| dtrn | 0.475 | [0.471, 0.479] |
+| dtrn_uniform | 0.472 | [0.468, 0.477] |
+| dtrn_noattn | 0.473 | [0.469, 0.479] |
+
+- **Primary, `dtrn` − `cnn`:** −0.0002, interval [−0.0017, +0.0014]. **NOT_SEPARATED.**
+- **Field alignment, `dtrn` − `dtrn_uniform`:** +0.0029, interval [+0.0023, +0.0037]. Separated, but tiny.
+- **Attention, `dtrn` − `dtrn_noattn`:** +0.0011, interval [−0.0005, +0.0028]. Not separated.
+- **Parameter counts:** 39.2k–40.5k, matched to within 3%. Every arm conserves inventory exactly (flux form).
+- **Twin noise reference:**
+  - `rate` error is 1.96× the noise reference. That is expected: it is a noisy past realization predicting a
+    noisy future one.
+  - Every learned arm sits at **1.02–1.04×** the noise reference, i.e. essentially at the particle-noise floor.
+
+## Post-hoc (added after seeing the results; clearly not pre-registered)
+- **Best classical baseline:** `rate` lost to `persistence`, so the strongest classical predictor is
+  persistence (no change).
+- **Long-window rates:** classical mean-rate baselines over 128 steps and over the whole history scored 0.36
+  and 0.41. Both are below persistence.
+- **Learned vs persistence:** the skill difference is +0.025 for `cnn` [+0.014, +0.035] and +0.024 for
+  `dtrn` [+0.015, +0.034]. That is about 4.5% lower squared error than the best classical predictor.
+
+## Scoring of the written predictions
+| Prediction | Belief | Outcome |
+|---|---:|---|
+| `rate` beats `persistence` | 95% | ✗ (particle noise doubles the rate error) |
+| Any learned arm beats `rate` by >10% skill | 35% | ✓ (47%, but mostly by denoising) |
+| Primary NOT_SEPARATED | 60% | ✓ |
+| DTRN_HELPS | 30% | ✗ |
+| Field alignment matters | 25% | ✓ statistically, but negligible (+0.3% skill) |
+| Learned errors ≥ 2× noise reference | 70% | ✗ (1.02–1.04×; at the floor) |
+
+## Reading
+- **What the models learn:** best epochs were 3–5 for every arm. The models learn the conditional mean of the
+  32-step ion exchange quickly, then only fit noise.
+- **What limits them:** in this start-up window, the predictable part is small next to particle noise.
+  Every learned arm reaches the noise floor, so architecture cannot matter here. That is why the DTRN
+  structure (field-aligned rotations, global attention) gives no measurable gain over a local CNN.
+- **What is real:** a learned, conservative predictor beats the best classical estimate by a small, clear
+  margin (≈4.5% MSE) and is noise-limited.
+- **Not shown:** steady-state or long-horizon prediction. The simulator cannot yet reach steady operation
+  (~1e5 steps). Testing whether structure matters needs longer horizons, where signal exceeds noise. That in
+  turn needs faster heavy-species time-stepping, such as neutral subcycling, before learned acceleration is
+  worth revisiting.

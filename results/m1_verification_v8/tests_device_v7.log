@@ -126,6 +126,8 @@ test_uniform_ohmic_channel_exact_current_and_work (test_open_transport.ElectronT
 test_reaction_forces_reproduce_momentum_thrust (test_plume_and_forces.ForceBalanceTests.test_reaction_forces_reproduce_momentum_thrust) ... ok
 test_conical_beam_angles_current_and_efficiency (test_plume_and_forces.PlumeTests.test_conical_beam_angles_current_and_efficiency) ... ok
 test_empty_window (test_plume_and_forces.PlumeTests.test_empty_window) ... ok
+test_snapshots_close_ion_continuity_per_cell (test_snapshots.SnapshotTests.test_snapshots_close_ion_continuity_per_cell) ... ok
+test_snapshots_off_by_default (test_snapshots.SnapshotTests.test_snapshots_off_by_default) ... ok
 test_capacitor_load_energy_exact (test_thermal_hardware_wear.HardwareTests.test_capacitor_load_energy_exact) ... ok
 test_cathode_emission_capacity_and_energy (test_thermal_hardware_wear.HardwareTests.test_cathode_emission_capacity_and_energy) ... ok
 test_choked_flow_regime_is_explicit (test_thermal_hardware_wear.HardwareTests.test_choked_flow_regime_is_explicit) ... ok
@@ -174,6 +176,6 @@ test_weighted_moments_and_empty (test_xenon.XenonTests.test_weighted_moments_and
 test_zero_density_has_no_ionization (test_xenon.XenonTests.test_zero_density_has_no_ionization) ... ok
 
 ----------------------------------------------------------------------
-Ran 172 tests in 60.856s
+Ran 174 tests in 82.895s
 
 OK

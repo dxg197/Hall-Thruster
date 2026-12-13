@@ -91,6 +91,18 @@
     - a sensitivity to the remaining exit potential.
   - **Not included:** the plume field, charge exchange and the cathode plume.
 - **Tests:** `tests_device/test_theta_symmetric_field.py` and `tests_device/test_plume_and_forces.py`.
+- **Moment snapshots** (`snapshot_every`, opt-in; `snapshots.npz`):
+  - Each step records ion and neutral densities and fluxes, Te, φ, E, B, the exact ion face transfers and
+    ionization per cell.
+  - Per-cell ion continuity closes to 1e-16 (`tests_device/test_snapshots.py`).
+- **Learned conservative ion-moment predictor study**, pre-registered (`docs/FLOW_MOMENT_PREREG_V8.md`;
+  results in `docs/FLOW_MOMENT_RESULTS_V8.md`; code in `scripts/flow_moment_v8.py`):
+  - **Setup:** 34 coupled runs; arms are persistence, rate extrapolation, a local CNN, and DTRN variants with
+    field-aligned plane rotations and/or global attention with a learned relative bias.
+  - **Primary, DTRN vs CNN:** NOT_SEPARATED (−0.0002 [−0.0017, +0.0014] skill).
+  - **Noise floor:** every learned arm sits at 1.02–1.04× the twin-run particle-noise floor.
+  - **Versus classical (post hoc):** learned arms beat the best classical predictor (persistence) by ≈4.5% MSE.
+  - **Limit:** in the 0.5 µs start-up window, particle noise, not model structure, limits prediction.
 - **GUI:** a Forces, reactions and plume panel, plus `#job=<id>` to reopen a finished run (strict id pattern).
 
 ## Changed
@@ -116,6 +128,6 @@
 - The particle/face-work defect and the cathode attachment gap are still reported.
 
 ## Verification after the change
-- 273 tests passed, 0 skipped. See `results/m1_verification_v8`.
+- 275 tests passed, 0 skipped. See `results/m1_verification_v8`.
 - 93/93 study solves were accepted, and source hashes were unchanged during the studies.
 - The coupled 16-step `compatible_corner` device run passed. See `results/v8_coupled`.
