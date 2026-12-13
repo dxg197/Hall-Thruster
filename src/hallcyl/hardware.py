@@ -132,7 +132,7 @@ def angular_mass_distribution(total_mass_kg,ntheta,amplitude=0.,mode=1,phase_rad
     if not 0<=amplitude<1 or not isinstance(mode,int) or mode<1 or 2*mode>=ntheta:
         raise ValueError("Require a nonnegative resolved angular modulation")
     theta=(np.arange(ntheta)+.5)*2*np.pi/ntheta
-    weights=1+amplitude*np.cos(mode*theta-phase_rad)
+    weights=1+amplitude*np.cos(mode*theta+phase_rad)      # same convention as sample_neutral_injection
     masses=total_mass_kg*weights/np.sum(weights)
     masses[-1]+=total_mass_kg-float(np.sum(masses))
     return masses
@@ -223,7 +223,8 @@ class DischargeSupply:
         if low>1e-12*max(self.max_current_A,abs(load_current_A),1.):
             raise SupplyLimitError("Demanded load would empty the output capacitor below zero voltage; reduce timestep or couple load response")
         clamped=high<0
-        new=self.max_voltage_V if clamped else brentq(residual,0.,self.max_voltage_V,xtol=1e-300,rtol=4*np.finfo(float).eps)
+        # 0 < residual(0) <= tolerance: zero voltage is the root to within the accepted tolerance.
+        new=self.max_voltage_V if clamped else 0. if low>=0 else brentq(residual,0.,self.max_voltage_V,xtol=1e-300,rtol=4*np.finfo(float).eps)
         mid=.5*(old+new);src,control,current_limit,power_limit=source(mid)
         dump=max(0.,src-load_current_A-self.bleeder_conductance_S*mid-c*(new-old)/dt) if clamped else 0.
         supplied=dt*mid*src;load=dt*mid*load_current_A

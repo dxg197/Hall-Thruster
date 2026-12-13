@@ -55,17 +55,19 @@ class SheathClosure(unittest.TestCase):
         self.assertEqual(DeviceConfig().wall_sheath_current, 'time_averaged')
         out = {}
         for mode in ('time_averaged', 'per_step'):
-            md = run_device(DeviceConfig(**{**BASE, 'steps': 4, 'magnetic_refresh_every': 10**6,
-                                            'wall_sheath_current': mode}))['metadata']
-            out[mode] = md['maxima']
+            # 24 steps so that ions reach the walls (4 steps had none, which made this test vacuous).
+            r = run_device(DeviceConfig(**{**BASE, 'steps': 24, 'magnetic_refresh_every': 10**6,
+                                           'wall_sheath_current': mode}))
+            md = r['metadata']; out[mode] = md['maxima']
+            self.assertGreater(len(r['impacts']), 0)
             self.assertLess(abs(md['totals']['wall_exchange_residual_J']), 1e-20)
             json.dumps(md, allow_nan=False)
-        averaged = out['time_averaged']
-        if averaged['wall_sheath_log_ratio_min'] is not None:
-            # A Bohm-initialized average stays near the classical drop (~5.5 Te at gamma=0.2).
-            self.assertGreater(averaged['wall_sheath_log_ratio_min'], 3.)
-            self.assertLess(averaged['wall_sheath_log_ratio_max'], 6.)
-
+        averaged, shot = out['time_averaged'], out['per_step']
+        # A Bohm-initialized, pre-hit average stays near the classical drop (5.55 Te at gamma=0.2);
+        # the per-step shot current gives a much smaller drop.
+        self.assertGreater(averaged['wall_sheath_log_ratio_min'], 4.5)
+        self.assertLess(averaged['wall_sheath_log_ratio_max'], 6.5)
+        self.assertLess(shot['wall_sheath_log_ratio_min'], averaged['wall_sheath_log_ratio_min']-1.)
 
 class ReviewFixes(unittest.TestCase):
     def test_legacy_theta_faces_are_exact_for_axisymmetric_radial_field(self):

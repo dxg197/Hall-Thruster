@@ -1,4 +1,5 @@
 import argparse
+from pathlib import Path
 import json
 from .simulation import CylPICConfig, load_config, run_pic, write_results
 
@@ -33,6 +34,10 @@ def main():
     components.add_argument('--output', required=True)
     components.add_argument('--plots', action='store_true')
     args = parser.parse_args()
+    if args.command == 'gui' and not 1 <= args.port <= 65535:
+        parser.error('--port must be between 1 and 65535')
+    if getattr(args, 'config', None) and not Path(args.config).is_file():
+        parser.error(f'--config file not found: {args.config}')
     if args.command == 'gui':
         from .gui.server import serve
         serve(args.port, args.open)

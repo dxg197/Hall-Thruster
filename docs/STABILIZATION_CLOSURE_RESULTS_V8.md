@@ -10,8 +10,8 @@ Pre-registration: `docs/STABILIZATION_CLOSURE_PREREG_V8.md`. Code: `src/hallcyl/
 - **Constant scale:** a constant scale reproduces the stabilization coefficient exactly.
 - **Admissibility, over 495 production solves:**
   - work-identity residual ≤ 8.6e-15 relative;
-  - Hall work ≤ 7.6e-19 relative;
-  - dissipation ≥ 0 everywhere;
+  - Hall work ≤ 7.6e-19 relative and dissipation ≥ 0 everywhere, **in the total-force (E+P) inner product**,
+    where both hold by construction (see the second correction below for the electrical ledger);
   - log-scale bounded in [−5, 5].
 - **Training path:** the fast re-solve matches the production solver to 1e-15. The adjoint gradient matches central finite
   differences to ≤ 1e-6, which is the FD noise level.
@@ -102,3 +102,16 @@ Pre-registration: `docs/STABILIZATION_CLOSURE_PREREG_V8.md`. Code: `src/hallcyl/
   - On the 14 remaining cases, `boundary_constrained` vs `base` is 0.62, 0.60 and 0.59 at the three grids.
   - So the "~30% more accurate" context claim holds, and is ~40% on cases inside the guard's range.
   - All closure-study numbers were computed with `compatible_corner` operator v1, before the wall-cell weight fix (v2).
+
+## Second correction (2026-12-13 bug sweep): Hall work in the electrical ledger
+- The admissibility gates above evaluate uᵀHu and uᵀdiag(v)u with u the stabilized total force (E+P). The skew Hall
+  part is zero there for any input, so that gate cannot fail.
+- The audited electrical work pairs the stabilization current with the emf, which excludes pressure. There the Hall
+  part does work wherever the pressure force is unresolved, as the physical Hall tensor does. On the 10 variable-pressure
+  test cases at 3×8×8 it reaches **6.3e-4** of total work for `field_hall` and **1.3e-4** for `hall_physics` (signed:
+  +17 W / −10 W). The pre-registered "< 1e-10" Hall-work gate is therefore met only in the force inner product.
+- The force-inner-product dissipation also overstates the electrical stabilization work: 872 W vs 369 W on the worst
+  case. No stored row has negative electrical stabilization work.
+- `work_audit` now reports both splits (`closure_*_force_W` and `closure_*_electrical_W`, which sum to
+  `stabilization_work_W`). The accuracy conclusions (primary contrast not separated; `hall_physics` SMALL) are unchanged:
+  they never used these terms.

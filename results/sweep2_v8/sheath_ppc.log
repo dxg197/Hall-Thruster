@@ -1,0 +1,4 @@
+ppc   8 impacts   8 dV/Te 5.633-5.781 flux_factor_max 2.024 macro_kick_max 1.178 wall_heat_J 8.046e-07 wall_exchange_residual_J 4e-23
+ppc  16 impacts   8 dV/Te 5.635-5.785 flux_factor_max 1.420 macro_kick_max 0.510 wall_heat_J 4.053e-07 wall_exchange_residual_J 2e-23
+ppc  32 impacts  25 dV/Te 5.552-5.777 flux_factor_max 1.233 macro_kick_max 0.253 wall_heat_J 7.303e-07 wall_exchange_residual_J 4.3e-23
+ppc  64 impacts  43 dV/Te 5.550-5.789 flux_factor_max 1.111 macro_kick_max 0.118 wall_heat_J 6.146e-07 wall_exchange_residual_J 1.2e-23

@@ -82,8 +82,12 @@ class WindingTests(unittest.TestCase):
             self.coil.field_per_amp([.0301, 0, .012])
         with self.assertRaisesRegex(ValueError, "exactly one"):
             replace(self.coil, wire_cross_section_m2=1e-6)
-        with self.assertRaisesRegex(RuntimeError, "did not converge"):
-            self.coil.field_per_amp([.0307, 0, .012], n_phi=32, max_n_phi=64, rtol=1e-12)
+        # A point the capped quadrature cannot resolve uses the closed form (elliptic integrals), which
+        # must agree with the uncapped quadrature (it used to raise "did not converge").
+        capped = self.coil.field_per_amp([.0307, 0, .012], n_phi=32, max_n_phi=64, rtol=1e-12)
+        full = self.coil.field_per_amp([.0307, 0, .012], rtol=1e-12, max_n_phi=1 << 20)
+        for a, b in zip(capped, full):
+            np.testing.assert_allclose(a, b, rtol=1e-11, atol=1e-11*np.abs(b).max())
 
     def test_regular_axis_limit_of_potential(self):
         radius, z = 1e-12, .02

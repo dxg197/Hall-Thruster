@@ -166,11 +166,30 @@ class CircularWinding:
             fine_b, fine_a = self._quadrature(radius, dz, n_phi)
             b_error = np.linalg.norm(fine_b-coarse_b, axis=1)
             a_error = np.linalg.norm(fine_a-coarse_a, axis=1)
-            if (np.all(b_error <= rtol*np.linalg.norm(fine_b, axis=1))
-                    and np.all(a_error <= rtol*np.linalg.norm(fine_a, axis=1))):
+            bad = ((b_error > rtol*np.linalg.norm(fine_b, axis=1))
+                   | (a_error > rtol*np.linalg.norm(fine_a, axis=1)))
+            if not np.any(bad):
                 return fine_b, fine_a
             coarse_b, coarse_a = fine_b, fine_a
-        raise RuntimeError("Circular-winding quadrature did not converge; increase max_n_phi or move away from the wire.")
+        # Unconverged points lie within ~n_phi*a/R wire radii of the path (thin wires). The closed form
+        # (complete elliptic integrals, with K from 1-m to keep precision as m -> 1) is exact there.
+        if np.any(radius[bad] <= 1e-6*self.radius_m):
+            raise RuntimeError("Circular-winding quadrature did not converge; increase max_n_phi or move away from the wire.")
+        fine_b[bad], fine_a[bad] = self._elliptic(radius[bad], dz[bad])
+        return fine_b, fine_a
+
+    def _elliptic(self, radius, dz):
+        from scipy.special import ellipe, ellipkm1
+        a = self.radius_m
+        far2 = (a+radius)**2+dz**2; near2 = (a-radius)**2+dz**2
+        m1 = near2/far2; m = 1-m1
+        K, E = ellipkm1(m1), ellipe(m)
+        c = MU0*self.turns/(2*np.pi*np.sqrt(far2))
+        b = np.zeros((radius.size, 3)); vector = np.zeros_like(b)
+        b[:, 0] = c*dz/radius*(-K+(a*a+radius**2+dz**2)/near2*E)
+        b[:, 2] = c*(K+(a*a-radius**2-dz**2)/near2*E)
+        vector[:, 1] = MU0*self.turns/np.pi*np.sqrt(a/radius)/np.sqrt(m)*((1-m/2)*K-E)
+        return b, vector
 
     def _quadrature(self, radius, dz, n_phi):
         b = np.zeros((radius.size, 3))
@@ -192,8 +211,8 @@ class CircularWinding:
         # Atheta tends to zero linearly at the axis. A direct sum of positive
         # and negative cos(phi) terms loses relative precision there. The
         # regular on-axis series avoids that cancellation; its omitted terms
-        # are negligible relative to the full vector at this tiny threshold.
-        near_axis = radius <= 1e-7*np.sqrt(a*a+dz*dz)
+        # are O((r/scale)^4) ~ 1e-16 relative at this threshold (1e-7 left cancellation noise ~1e-7).
+        near_axis = radius <= 1e-4*np.sqrt(a*a+dz*dz)
         rr, zz = radius[near_axis], dz[near_axis]
         scale = a*a+zz*zz
         coefficient = MU0*self.turns*a*a/2

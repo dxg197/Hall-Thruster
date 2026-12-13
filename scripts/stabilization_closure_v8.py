@@ -250,8 +250,12 @@ def production_solve(case, shape, closure, *, reconstruction='compatible_corner'
         total = max(abs(audit['compatible_constitutive_work_W']), 1e-300)
         row.update({'identity_residual_rel': abs(audit['compatible_identity_residual_W'])/total,
                     'stabilization_work_fraction': audit['stabilization_work_W']/total,
-                    'closure_dissipation_W': audit.get('closure_dissipation_W'),
-                    'closure_hall_work_rel': abs(audit.get('closure_hall_work_W', 0.))/total})
+                    # Force inner product (E+P): admissibility by construction.
+                    'closure_dissipation_W': audit.get('closure_dissipation_force_W'),
+                    'closure_hall_work_rel': abs(audit.get('closure_hall_force_W', 0.))/total,
+                    # Electrical ledger (emf excludes pressure); added after the 2026-12-13 sweep.
+                    'closure_hall_electrical_rel': abs(audit.get('closure_hall_electrical_W', 0.))/total,
+                    'closure_dissipation_electrical_W': audit.get('closure_dissipation_electrical_W')})
     if case is not None:
         eI = f.flatten(cur.electron_face_current_A)
         exact, _ = case.phi_and_gradient(mesh.centers, mesh)
@@ -358,7 +362,13 @@ def summarize(out, rows):
         'solves': len(adm),
         'max_identity_residual_rel': float(max(r['identity_residual_rel'] for r in adm)),
         'max_closure_hall_work_rel': float(max(r['closure_hall_work_rel'] for r in adm)),
-        'min_closure_dissipation_W': float(min(r['closure_dissipation_W'] for r in adm))}
+        'min_closure_dissipation_W': float(min(r['closure_dissipation_W'] for r in adm)),
+        'inner_product_note': 'closure_hall_work_rel and closure_dissipation_W are in the total-force (E+P) inner product, '
+                              'where the skew Hall part does zero work by construction; the electrical ledger pairs currents '
+                              'with the emf (no pressure), where the Hall part does nonzero work (see closure_hall_electrical_rel).'}
+    electrical = [r['closure_hall_electrical_rel'] for r in adm if r.get('closure_hall_electrical_rel') is not None]
+    if electrical:
+        summary['admissibility']['max_closure_hall_electrical_rel'] = float(max(electrical))
     (out/'evaluation_report.json').write_text(json.dumps(summary, indent=1))
     print(json.dumps({'primary': summary['primary_field_hall_vs_const_9x24x24'], 'admissibility': summary['admissibility']}, indent=1))
 

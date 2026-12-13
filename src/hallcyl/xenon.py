@@ -229,7 +229,12 @@ def trajectory_charge_transfers(mesh,positions,drift_velocities,durations,charge
                 if -tolerance<=t<=T+tolerance:
                     events.append((float(np.clip(t,0,T)),2,k,1 if v[2]>0 else -1))
         events.sort()
-        for t,axis,k,sign in events:
+        last_on_axis={axis:index for index,(t,axis,k,sign) in enumerate(events)}
+        for index,(t,axis,k,sign) in enumerate(events):
+            # A face-start moving off the face by less than one ulp ends where it began: the
+            # t=0 crossing is not real unless a later crossing on this axis returns it.
+            if t<=tolerance and last_on_axis[axis]==index and desired[axis]==current[axis]:
+                continue
             origin=k-1 if sign>0 else k
             destination=k if sign>0 else k-1
             if axis==1:
@@ -345,6 +350,8 @@ def push_open(particles,mesh,electric_rtheta_z_V_m,magnetic_rtheta_z_T,dt_s,*,ma
     final_vel=_boris(end_vel,E_end,B_end,qm,duration/2)
     kinetic_before=.5*XENON_MASS_KG*particles.weights_atoms*np.sum(vel**2,axis=1)
     kinetic_after=.5*XENON_MASS_KG*particles.weights_atoms*np.sum(final_vel**2,axis=1)
+    # Field work is defined as dKE, so kinetic_balance_residual_J checks only the particle/event
+    # bookkeeping, not the push; tests_device/test_sweep2_gui_closure.py checks the work independently.
     work=kinetic_after-kinetic_before
     idx=np.flatnonzero(hit); normals=np.zeros((len(idx),3))
     for code,component,sign in [(0,0,-1),(1,0,1),(2,2,-1),(3,2,1)]:
@@ -541,7 +548,7 @@ def charge_exchange(particles,mesh,dt_s,rng,*,outside='endpoint',max_probability
     result=particles.copy();cells=cell_indices(mesh,particles.position_rtheta_z)
     ion_ids=rng.permutation(np.flatnonzero(particles.charge_state==1));neutral_ids=np.flatnonzero(particles.charge_state==0)
     groups={int(c):neutral_ids[cells[neutral_ids]==c] for c in np.unique(cells[neutral_ids])}
-    reserved=set();events=0;atoms=0.;range_queries=0;max_p=0.
+    reserved=set();events=0;atoms=0.;range_queries=0;max_p=0.;neutral_limited=0
     for ion in ion_ids:
         cell=int(cells[ion]);partners=groups.get(cell)
         if partners is None or len(partners)==0 or int(ion) in reserved:
@@ -556,14 +563,19 @@ def charge_exchange(particles,mesh,dt_s,rng,*,outside='endpoint',max_probability
         range_queries+=int(outside_mask)
         w=min(particles.weights_atoms[ion],particles.weights_atoms[neutral])
         nn=float(np.sum(particles.weights_atoms[partners]))/mesh.volumes_m3.ravel()[cell]
+        base=float(-np.expm1(-nn*float(sigma)*speed*dt_s))
         p=float(-np.expm1(-nn*float(sigma)*speed*dt_s*particles.weights_atoms[ion]/w));max_p=max(max_p,p)
-        if p>max_probability:
+        if base>max_probability:
             raise ValueError("CEX probability exceeds resolution limit; reduce dt or macro-weight ratio")
+        if p>max_probability:
+            # Only a neutral lighter than the ion can scale p past the limit (ionization remnants). The
+            # whole neutral is then the most that can exchange, so p is the chance it exchanges entirely.
+            neutral_limited+=1
         if rng.random()<p:
             result,number=exchange_pair(result,int(ion),neutral)
             reserved.update((int(ion),neutral));events+=1;atoms+=number
     return result,{'macro_events':events,'exchanged_atoms':atoms,'range_extension_queries':range_queries,
-        'range_policy':outside,'max_probability':max_p,
+        'range_policy':outside,'max_probability':max_p,'neutral_limited_events':neutral_limited,
         'atom_residual':result.atoms-particles.atoms,'charge_residual_C':result.charge_C-particles.charge_C,
         'kinetic_residual_J':result.kinetic_energy_J-particles.kinetic_energy_J,
         'momentum_residual_reference_basis_kg_m_s':(result.momentum_reference_basis_kg_m_s-particles.momentum_reference_basis_kg_m_s).tolist()}

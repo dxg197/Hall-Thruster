@@ -179,7 +179,7 @@ from the final physical solver propagate if its own checked fallback fails.
                             record['cnn_residual_l2_A'] = _finite_diagnostic(candidate_norm)
                             record['cnn_to_baseline_residual_ratio'] = _finite_diagnostic(ratio)
                             record['cnn_proposal_delta_rms_V'] = _finite_diagnostic(rms)
-                            if np.isfinite(candidate_norm) and candidate_norm <= options.maximum_proposal_residual_ratio*initial_norm:
+                            if np.isfinite(candidate_norm) and candidate_norm < options.maximum_proposal_residual_ratio*initial_norm:
                                 selected = candidate
                                 record['cnn_proposal_used'] = True
                                 record['cnn_status'] = 'proposal_selected_for_physical_correction'

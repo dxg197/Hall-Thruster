@@ -307,7 +307,7 @@ def magnetic_face_positions(mesh):
     return {'r':r,'theta':t,'z':z}
 
 
-EDGE_QUADRATURE_POINTS = 4
+EDGE_QUADRATURE_POINTS = 8
 
 
 def magnetic_edge_quadrature(mesh,points=EDGE_QUADRATURE_POINTS):
@@ -403,7 +403,12 @@ def winding_source_fields(mesh,windings,currents_A,*,edge_points=EDGE_QUADRATURE
     else:
         shapes=[v.shape[:-1] for v in nodes.values()]
         positions=np.concatenate([cells]+[v.reshape(-1,3) for v in nodes.values()])
-        b,a=fields_from_currents(windings,currents_A,positions,**quadrature_options)
+        currents=np.asarray(currents_A,dtype=float);b=np.zeros_like(positions);a=np.zeros_like(positions)
+        for winding,current in zip(windings,currents):
+            # Circular windings accept mesh points inside the wire, as in the all-circular branch.
+            extra={'interior':'uniform_current'} if isinstance(winding,CircularWinding) else {}
+            bw,aw=winding.field_per_amp(positions,**{**extra,**quadrature_options})
+            b+=current*bw;a+=current*aw
         offset=ncell;edge_a={}
         for component,(key,shape) in enumerate(zip(nodes,shapes)):
             count=int(np.prod(shape)); edge_a[key]=a[offset:offset+count,component].reshape(shape)
@@ -582,7 +587,7 @@ class NativeMagnetostaticSolver:
         m=self.mesh; source=np.asarray(source_B_rtheta_z_T,dtype=float)
         if source.shape != m.shape+(3,) or not np.all(np.isfinite(source)):
             raise ValueError("Source field requires finite native cell vectors")
-        if not 0<rtol<1e-2 or not 0<relaxation<=1 or not isinstance(max_iterations,int) or max_iterations<1:
+        if not 0<rtol<1e-2 or not 0<relaxation<=1 or isinstance(max_iterations,bool) or not isinstance(max_iterations,int) or max_iterations<1:
             raise ValueError("Invalid nonlinear controls")
         temp=np.broadcast_to(np.asarray(temperature_K,dtype=float),m.shape)
         if np.any(~np.isfinite(temp)) or np.any(temp<=0):
@@ -618,7 +623,7 @@ class NativeMagnetostaticSolver:
         # each material side. Averaging correction gradients across a mu jump
         # gives an incorrect interface H. The source-consistency correction is
         # O(h^2) and retains the known source cell value in the vacuum limit.
-        source_correction=source-_cell_vectors_from_normal_faces(source_faces)
+        source_cells=_cell_vectors_from_normal_faces(source_faces);source_correction=source-source_cells
         previous_material_residual=np.inf
         alpha=relaxation
         for iteration in range(1,max_iterations+1):
@@ -636,7 +641,14 @@ class NativeMagnetostaticSolver:
             jumps=self._jumps(psi,boundary)
             flux={k:source_flux[k]-fmu[k]*self.geometry[k]*jumps[k] for k in self.areas}
             normal={k:flux[k]/self.areas[k] for k in flux}
-            b=_cell_vectors_from_normal_faces(normal)+source_correction
+            # The source correction fixes the point-vs-face-average defect of the source's shape. Scale it
+            # by the cell's reconstructed total/source field ratio: mu/mu0 for H-driven (tangential) flux,
+            # the reluctance ratio for normal flux through interfaces; 1 (unchanged) in vacuum cells.
+            b=_cell_vectors_from_normal_faces(normal)
+            magnitude=np.linalg.norm(source_cells,axis=-1)
+            ratio=np.where(mask&(magnitude>1e-12*max(float(magnitude.max()),1e-300)),
+                           np.linalg.norm(b,axis=-1)/np.where(magnitude>0,magnitude,1.),1.)
+            b=b+ratio[...,None]*source_correction
             h_new=b/mu[...,None]
             field_change=m.volume_weighted_l2(h_new-h)/max(m.volume_weighted_l2(h_new),1e-300)
             h=h_new

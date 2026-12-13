@@ -40,6 +40,7 @@ RUNS = ROOT / 'results' / 'gui_runs'
 METHODS = ('legacy', 'boundary_constrained', 'compatible_corner')
 MAX_CELLS = 40000
 _solve_lock = threading.Lock()
+_jobs_lock = threading.Lock()
 _jobs = {}
 
 
@@ -48,6 +49,29 @@ def _study_module():
         sys.path.insert(0, str(ROOT))
     from scripts import study_boundaries_v7 as study  # repository-relative helper
     return study
+
+
+def _json_safe(value):
+    """Replace non-finite floats (and non-JSON scalars) so allow_nan=False responses never fail."""
+    if isinstance(value, dict):
+        return {str(k): _json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v) for v in value]
+    if isinstance(value, (bool, str)) or value is None:
+        return value
+    if isinstance(value, (int, np.integer)):
+        return int(value)
+    if isinstance(value, (float, np.floating)):
+        return float(value) if np.isfinite(value) else None
+    return str(value)
+
+
+def _csv_number(text):
+    try:
+        value = float(text)
+    except (TypeError, ValueError):
+        return None
+    return value if np.isfinite(value) else None
 
 
 def _finite(x):
@@ -64,11 +88,19 @@ def current_solve(payload):
     from hallcyl.mesh import CylindricalMesh
     from hallcyl.open_transport import HybridElectronCurrent
     study = _study_module()
-    grid = [int(x) for x in payload.get('grid', [6, 16, 16])]
-    if len(grid) != 3 or np.prod(grid) > MAX_CELLS:
-        raise ValueError(f'Grid must be nr x ntheta x nz with at most {MAX_CELLS} cells')
+    grid = payload.get('grid', [6, 16, 16])
+    if (not isinstance(grid, list) or len(grid) != 3
+            or any(isinstance(x, bool) or not isinstance(x, int) or x < 2 for x in grid)
+            or grid[0]*grid[1]*grid[2] > MAX_CELLS):
+        raise ValueError(f'Grid must be a list of three integers >= 2 (nr, ntheta, nz) with at most {MAX_CELLS} cells')
     case_name = payload.get('case', 'frozen_device')
-    methods = [m for m in payload.get('methods', ['legacy']) if m in METHODS] or ['legacy']
+    if not isinstance(case_name, str):
+        raise ValueError('case must be a string')
+    methods = payload.get('methods', ['legacy'])
+    if not isinstance(methods, list) or not methods or any(m not in METHODS for m in methods):
+        raise ValueError('methods must be a nonempty list drawn from '+', '.join(METHODS))
+    if case_name != 'frozen_device' and case_name not in study.manufactured_cases():
+        raise ValueError('Unknown case')
     mesh = CylindricalMesh(*grid, .03, .05, .03)
     theta_index = int(payload.get('theta_index', 0)) % mesh.ntheta
     z_index = min(max(int(payload.get('z_index', mesh.nz // 2)), 0), mesh.nz - 1)
@@ -155,30 +187,70 @@ def device_defaults():
 
 
 MAX_RUNNING_JOBS = 2
+# Fields the GUI form may set (the index.html DEVKEYS list) and per-field upper bounds.
+GUI_DEVICE_FIELDS = ('nr', 'ntheta', 'nz', 'steps', 'dt_s', 'discharge_voltage_V', 'electron_current_reconstruction',
+                     'electron_anode_inflow_temperature_eV', 'electron_cathode_inflow_temperature_eV',
+                     'electron_anode_conduction', 'electron_cathode_conduction', 'ion_particles_per_cell',
+                     'neutral_particles_per_cell', 'magnetic_refresh_every', 'thermal_update_every', 'cex_every',
+                     'wall_sheath_current', 'wall_sheath_averaging_time_s', 'anomalous_collision_fraction',
+                     'coil_initial_current_A', 'seed')
+GUI_DEVICE_LIMITS = {'steps': 2000, 'ion_particles_per_cell': 512, 'neutral_particles_per_cell': 512}
+
+
+def _gui_device_config(raw):
+    from hallcyl.device import DeviceConfig
+    if not isinstance(raw, dict):
+        raise ValueError('config must be a JSON object')
+    unknown = sorted(set(raw) - set(GUI_DEVICE_FIELDS))
+    if unknown:
+        raise ValueError('Not settable from the GUI (use the CLI): '+', '.join(unknown))
+    defaults = DeviceConfig()
+    config = {}
+    for key, value in raw.items():
+        default = getattr(defaults, key)
+        if isinstance(default, bool) or isinstance(value, bool):
+            ok = isinstance(value, bool) and isinstance(default, bool)
+        elif isinstance(default, int):
+            ok = isinstance(value, int)
+        elif isinstance(default, float):
+            ok = isinstance(value, (int, float)) and np.isfinite(value)
+            value = float(value) if ok else value
+        else:
+            ok = isinstance(value, str)
+        if not ok:
+            raise ValueError(f'{key} must be of type {type(default).__name__}')
+        if key in GUI_DEVICE_LIMITS and value > GUI_DEVICE_LIMITS[key]:
+            raise ValueError(f'GUI device runs limit {key} to {GUI_DEVICE_LIMITS[key]}; use the CLI for larger runs')
+        config[key] = value
+    cfg = DeviceConfig(**config)
+    cfg.validate()  # reject invalid settings before launching
+    if cfg.nr * cfg.ntheta * cfg.nz > 4096:
+        raise ValueError('GUI device runs are limited to 4096 cells and 2000 steps; use the CLI for larger runs')
+    return config
 
 
 def start_device_job(payload):
-    from hallcyl.device import DeviceConfig
-    known = {f.name for f in fields(DeviceConfig)}
-    config = {k: v for k, v in (payload.get('config') or {}).items() if k in known}
-    DeviceConfig(**config).validate()  # reject invalid settings before launching
-    cells = config.get('nr', 3) * config.get('ntheta', 8) * config.get('nz', 8)
-    if cells > 4096 or config.get('steps', 100) > 2000:
-        raise ValueError('GUI device runs are limited to 4096 cells and 2000 steps; use the CLI for larger runs')
-    if sum(1 for j in _jobs.values() if j['status'] == 'running') >= MAX_RUNNING_JOBS:
-        raise ValueError(f'At most {MAX_RUNNING_JOBS} device runs may run at once')
-    job = time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:6]
-    folder = RUNS / job
-    folder.mkdir(parents=True, exist_ok=False)
-    (folder / 'input_config.json').write_text(json.dumps(config, indent=2))
-    command = [sys.executable, '-m', 'hallcyl', 'device-run', '--config', str(folder / 'input_config.json'),
-               '--output', str(folder / 'output'), '--progress']
-    # stderr is merged into stdout so a chatty child can never fill an undrained pipe and stall.
-    process = subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                               stdin=subprocess.DEVNULL)
-    state = {'id': job, 'folder': str(folder), 'status': 'running', 'progress': [], 'started': time.time(),
-             'stderr': '', 'config': config}
-    _jobs[job] = state
+    config = _gui_device_config(payload.get('config') or {})
+    # Count, reserve and launch under one lock (ThreadingHTTPServer handles requests concurrently).
+    with _jobs_lock:
+        if sum(1 for j in _jobs.values() if j['status'] == 'running') >= MAX_RUNNING_JOBS:
+            raise ValueError(f'At most {MAX_RUNNING_JOBS} device runs may run at once')
+        job = time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:6]
+        folder = RUNS / job
+        state = {'id': job, 'folder': str(folder), 'status': 'running', 'progress': [], 'started': time.time(),
+                 'stderr': '', 'config': config}
+        _jobs[job] = state
+        try:
+            folder.mkdir(parents=True, exist_ok=False)
+            (folder / 'input_config.json').write_text(json.dumps(config, indent=2))
+            command = [sys.executable, '-m', 'hallcyl', 'device-run', '--config', str(folder / 'input_config.json'),
+                       '--output', str(folder / 'output'), '--progress']
+            # stderr is merged into stdout so a chatty child can never fill an undrained pipe and stall.
+            process = subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                       stdin=subprocess.DEVNULL)
+        except Exception:
+            _jobs.pop(job, None)
+            raise
 
     def follow():
         other = []
@@ -218,13 +290,14 @@ def job_status(job):
         folder = Path(state['folder']) / 'output'
         with (folder / 'history.csv').open() as stream:
             reader = csv.reader(stream); header = next(reader)
-            rows = [[float(x) if x not in ('', 'None') else None for x in row] for row in reader]
+            rows = [[_csv_number(x) for x in row] for row in reader]
         out['history'] = {name: [row[i] for row in rows] for i, name in enumerate(header)}
         meta = json.loads((folder / 'metadata.json').read_text())
         out['metadata'] = {k: meta[k] for k in ('coordinate_system', 'relative_atom_balance_residual',
                            'ion_particle_face_work_defect_J', 'wall_clock_seconds', 'current_solver',
                            'predictive_validation', 'thrust', 'plume') if k in meta}
-        out['final_current_diagnostics'] = meta.get('final_current_diagnostics', {})
+        out['metadata'] = _json_safe(out['metadata'])
+        out['final_current_diagnostics'] = _json_safe(meta.get('final_current_diagnostics', {}))
         with np.load(folder / 'result.npz') as data:
             phi = data['potential_V']; te = data['electron_temperature_eV']; ni = data['ion_density_m3']
             shape = phi.shape
@@ -248,6 +321,8 @@ def list_studies():
 
 
 def load_study(relative):
+    if relative not in list_studies():
+        raise ValueError('Study path must be one of the listed study reports')
     path = (ROOT / relative).resolve()
     if ROOT not in path.parents or path.suffix != '.json':
         raise ValueError('Study path must be a report inside the repository')
@@ -289,7 +364,7 @@ class Handler(BaseHTTPRequestHandler):
     def _guard(self, action):
         try:
             self._send(200, action())
-        except (ValueError, KeyError) as error:
+        except (ValueError, KeyError, TypeError) as error:
             self._send(400, {'error': f'{type(error).__name__}: {error}'})
         except RuntimeError as error:
             self._send(422, {'error': f'Rejected by acceptance gates: {error}'})
@@ -297,6 +372,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(500, {'error': f'{type(error).__name__}: {error}', 'trace': traceback.format_exc()[-3000:]})
 
     def do_GET(self):
+        if not self._local_request():
+            return self._send(403, {'error': 'forbidden: requests must be addressed to the local GUI server'})
         path = self.path.split('?')[0]
         if path in ('/', '/index.html'):
             return self._send(200, (STATIC / 'index.html').read_bytes(), 'text/html; charset=utf-8')
@@ -320,14 +397,19 @@ class Handler(BaseHTTPRequestHandler):
         port = self.server.server_address[1]
         allowed = {f'127.0.0.1:{port}', f'localhost:{port}'}
         origin = self.headers.get('Origin')
-        return self.headers.get('Host') in allowed and (origin is None or origin.split('://', 1)[-1] in allowed)
+        return self.headers.get('Host') in allowed and (origin is None or origin in {'http://'+a for a in allowed})
 
     def do_POST(self):
         if not self._local_request():
             return self._send(403, {'error': 'forbidden: requests must come from the local GUI page'})
         if (self.headers.get('Content-Type') or '').split(';')[0].strip() != 'application/json':
             return self._send(415, {'error': 'Content-Type must be application/json'})
-        length = int(self.headers.get('Content-Length', 0))
+        try:
+            length = int(self.headers.get('Content-Length', 0))
+        except ValueError:
+            return self._send(400, {'error': 'invalid Content-Length'})
+        if length < 0:
+            return self._send(400, {'error': 'invalid Content-Length'})
         if length > 1_000_000:
             return self._send(413, {'error': 'request too large'})
         try:

@@ -45,8 +45,11 @@ class StabilizationClosureTests(unittest.TestCase):
             _, cur = solve({'stabilization_closure': closure})
             a = cur.metadata['compatible_work_audit']; total = abs(a['compatible_constitutive_work_W'])
             self.assertLess(abs(a['compatible_identity_residual_W'])/total, 1e-10)
-            self.assertLess(abs(a['closure_hall_work_W'])/total, 1e-12)
-            self.assertGreaterEqual(a['closure_dissipation_W'], 0.)
+            self.assertLess(abs(a['closure_hall_force_W'])/total, 1e-12)
+            self.assertGreaterEqual(a['closure_dissipation_force_W'], 0.)
+            # The electrical split adds up to the audited stabilization work.
+            np.testing.assert_allclose(a['closure_dissipation_electrical_W']+a['closure_hall_electrical_W'],
+                                       a['stabilization_work_W'], rtol=1e-10, atol=1e-12*total)
             self.assertGreaterEqual(a['closure_log_scale_min'], -S_MAX); self.assertLessEqual(a['closure_log_scale_max'], S_MAX)
 
     def test_closure_term_vanishes_for_axial_fields(self):

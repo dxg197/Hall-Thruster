@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 
 from hallcyl.mesh import CylindricalMesh
-from hallcyl.windings import CircularWinding, MU0
+from hallcyl.windings import fields_from_currents,CircularWinding, MU0
 from hallcyl.material_magnetics import (SaturatingMaterial, TabulatedBHMaterial,
     NativeMagnetostaticSolver, FreeCurrentField, rectangular_winding_pack,
     core_region_mask, magnetic_face_positions, winding_source_fields, NativeCurrentPath)
@@ -129,20 +129,29 @@ class MagneticMaterialTests(unittest.TestCase):
         self.assertLess(relative,.02)
         self.assertLess(result.metadata['relative_material_permeability_residual'],1e-12)
 
-    def test_empty_core_loop_field_projection_refines(self):
+    def test_empty_core_loop_face_fluxes_and_vacuum_solve(self):
+        # The vacuum solve returns cellavg(faces)+source-cellavg(faces) = source for ANY solenoidal
+        # face field, so it cannot test the faces; check them against independent dense averages.
         coil=CircularWinding(.095,.03,100,wire_radius_m=.0003)
-        errors=[]
-        for scale in [1,2]:
-            mesh=CylindricalMesh(3*scale,8*scale,6*scale,.02,.08,.06)
-            source=winding_source_fields(mesh,[coil],[1.2])
-            result=NativeMagnetostaticSolver(mesh).solve(source.magnetic_rtheta_z_T,
-                                                       source_face_B_T=source.face_normal_B_T)
-            errors.append(mesh.volume_weighted_l2(result.magnetic_rtheta_z_T-source.magnetic_rtheta_z_T)
-                          /mesh.volume_weighted_l2(source.magnetic_rtheta_z_T))
-            self.assertLess(result.metadata['relative_flux_divergence'],2e-13)
-        # Stokes face sources are exactly solenoidal, so the vacuum solve returns the
-        # source to roundoff at every resolution (point samples only refined as O(h^2)).
-        self.assertLess(max(errors),1e-14)
+        mesh=CylindricalMesh(3,8,6,.02,.08,.06)
+        source=winding_source_fields(mesh,[coil],[1.2])
+        result=NativeMagnetostaticSolver(mesh).solve(source.magnetic_rtheta_z_T,source_face_B_T=source.face_normal_B_T)
+        self.assertLess(result.metadata['relative_flux_divergence'],2e-13)
+        np.testing.assert_allclose(result.magnetic_rtheta_z_T,source.magnetic_rtheta_z_T,rtol=0,atol=1e-14*np.abs(source.magnetic_rtheta_z_T).max())
+        n=200;s=(np.arange(n)+.5)/n
+        z=mesh.z_edges_m[:-1,None]+mesh.dz_m*s                       # r faces: mean of B_r over z
+        P=np.stack(np.broadcast_arrays(mesh.r_edges_m[:,None,None],0.,z[None]),-1).reshape(-1,3)
+        Br=fields_from_currents([coil],[1.2],P)[0][:,0].reshape(mesh.nr+1,mesh.nz,n).mean(-1)
+        faces=source.face_normal_B_T
+        self.assertLess(np.abs(faces["r"][:,0,:]-Br).max()/np.abs(Br).max(),1e-5)
+        r=mesh.r_edges_m[:-1,None]+mesh.dr_m*s                       # z faces: r-weighted mean of B_z
+        P=np.stack(np.broadcast_arrays(r[:,:,None],0.,mesh.z_edges_m[None,None,:]),-1).reshape(-1,3)
+        Bz=fields_from_currents([coil],[1.2],P)[0][:,2].reshape(mesh.nr,n,mesh.nz+1)
+        average=(Bz*r[:,:,None]).sum(1)/r.sum(1)[:,None]
+        self.assertLess(np.abs(faces["z"][:,0,:]-average).max()/np.abs(average).max(),1e-5)
+        for key in ('r','z'):                                        # sign, area and orientation errors fail here
+            self.assertGreater(np.abs(faces[key]).max(),1e-6)
+        self.assertLess(np.abs(faces['theta']).max(),1e-12*np.abs(faces['z']).max())
 
     def test_native_volume_current_axis_field_polarity_and_source_closure(self):
         mesh=CylindricalMesh(2,48,3,.045,.055,.03)

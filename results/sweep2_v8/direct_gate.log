@@ -1,0 +1,12 @@
+legacy               nu 1e+07 beta    352.0 rel_l2 7.90e-12 rel_current 4.55e-12 terminal 5.31e-11 accepted True
+legacy               nu 3e+06 beta   1173.3 rel_l2 1.27e-10 rel_current 1.94e-11 terminal 2.80e-11 accepted True
+legacy               nu 1e+06 beta   3520.0 rel_l2 9.81e-10 rel_current 6.04e-11 terminal 2.00e-11 accepted True
+legacy               nu 1e+05 beta  35200.0 rel_l2 9.88e-08 rel_current 5.83e-10 terminal 2.55e-11 accepted True
+boundary_constrained nu 1e+07 beta    352.0 rel_l2 6.09e-12 rel_current 3.52e-12 terminal 4.97e-11 accepted True
+boundary_constrained nu 3e+06 beta   1173.3 rel_l2 9.36e-11 rel_current 2.18e-11 terminal 3.03e-11 accepted True
+boundary_constrained nu 1e+06 beta   3520.0 rel_l2 5.68e-10 rel_current 4.50e-11 terminal 8.13e-11 accepted True
+boundary_constrained nu 1e+05 beta  35200.0 rel_l2 9.32e-08 rel_current 1.07e-09 terminal 6.37e-12 accepted True
+compatible_corner    nu 1e+07 beta    352.0 rel_l2 1.59e-11 rel_current 1.29e-11 terminal 1.11e-10 accepted True
+compatible_corner    nu 3e+06 beta   1173.3 rel_l2 1.35e-10 rel_current 2.43e-11 terminal 8.19e-12 accepted True
+compatible_corner    nu 1e+06 beta   3520.0 rel_l2 1.63e-09 rel_current 8.79e-11 terminal 1.92e-11 accepted True
+compatible_corner    nu 1e+05 beta  35200.0 rel_l2 1.73e-07 rel_current 1.16e-09 terminal 7.56e-11 accepted True

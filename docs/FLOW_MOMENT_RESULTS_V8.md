@@ -66,3 +66,12 @@ evaluation reports; the 406 MB of snapshots are regenerable and not committed).
 - **Starting point:** the pre-registration says learned arms "start as `rate`". With a zero-initialized head, the
   softplus ionization term is 0.17·s rather than 0 in cells with no recent ionization, so an untrained arm's error is
   0.992× `rate`, not exactly 1. This has a negligible effect on the results.
+
+## Deviation found in the 2026-12-13 bug sweep
+- The pre-registration says the output head starts at zero, "so the arm starts as `rate`". The ionization output is
+  S = s·softplus(4(prev_s/s + ds))/4, which is not prev_s at ds = 0 (softplus(x) ≠ x).
+- At initialization, a zero-head arm's S inventory is +29.7% over `prev_s` on the first test run, and its skill vs `rate`
+  is 0.0079, not 0.
+- Every learned arm uses the same parametrization, so the arm contrasts (primary, field alignment, attention) compare
+  like with like. The offset is small against the trained skills (~0.47). The results were not retrained; a future
+  version should use softplus(softplus⁻¹(prev_s) + ds) so the zero head is exactly `rate`.

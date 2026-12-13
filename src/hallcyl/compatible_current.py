@@ -78,6 +78,10 @@ class CompatibleCornerReconstruction:
         if terminal_tangential not in ('zero', 'adjacent'):
             raise ValueError("terminal_tangential must be 'zero' or 'adjacent'")
         self.terminal_tangential = terminal_tangential
+        if isinstance(stabilization, bool) or not isinstance(stabilization, (int, float, np.integer, np.floating)):
+            raise ValueError('stabilization must be a real number')
+        if not isinstance(wall_extrapolation, (bool, np.bool_)):
+            raise ValueError('wall_extrapolation must be a boolean')
         if not np.isfinite(stabilization) or stabilization < 0:
             raise ValueError('stabilization must be finite and nonnegative')
         self.stabilization = float(stabilization)
@@ -405,7 +409,10 @@ class CompatibleCornerReconstruction:
         gflux = np.stack([self.assemble_pot[a] @ Dn for a in range(3)], axis=1)
         diff = self.dual_volume[:, None] * qA * (gflux - g)
         wall = self.radial_wall
-        wall_term = float(np.sum(diff[wall, 0]))
+        # Radial wall corners: radial component plus the tangential (theta, z) parts that
+        # wall_extrapolation introduces at non-terminal wall corners.
+        wall_term = (float(np.sum(diff[wall, 0])) + float(np.sum(diff[wall & ~self.terminal, 1:]))
+                     + float(np.sum(diff[wall & self.terminal, 2])))
         terminal_term = float(np.sum(diff[self.terminal & ~wall, :2])) + float(np.sum(diff[self.terminal & wall, 1]))
         boundary = float(np.sum(diff))
         es_corner = float(np.sum(self.dual_volume * np.einsum('ni,ni->n', -g, qA)))
@@ -423,8 +430,17 @@ class CompatibleCornerReconstruction:
         if data.get('closure') is not None:
             c = data['closure']
             u = c['R'] @ (-np.where(active, f.D @ phi, 0.) + data['w_const'])
-            closure_terms = {'closure_dissipation_W': float(np.sum(c['v'] * u * u)),
-                             'closure_hall_work_W': float(u @ (c['H'] @ u)),
+            # Electrical-ledger split of stabilization_work_W = sum(I_s*emf): the
+            # emf excludes pressure, so the skew (Hall) part does nonzero electrical
+            # work where the pressure force is unresolved, exactly like the physical
+            # Hall tensor.  The *_force_W terms are u^T v u and u^T H u in the total
+            # (E+P) force inner product, where H does zero work by construction.
+            inv_d = 1. / f.distance
+            I_diss = inv_d * (c['R'].T @ (c['v'] * u)); I_hall = inv_d * (c['R'].T @ (c['H'] @ u))
+            closure_terms = {'closure_dissipation_force_W': float(np.sum(c['v'] * u * u)),
+                             'closure_hall_force_W': float(u @ (c['H'] @ u)),
+                             'closure_dissipation_electrical_W': float(np.sum(np.where(active, I_diss * emf, 0.))),
+                             'closure_hall_electrical_W': float(np.sum(np.where(active, I_hall * emf, 0.))),
                              'closure_log_scale_min': float(np.min(c['s'][active])),
                              'closure_log_scale_max': float(np.max(c['s'][active]))}
         return {**closure_terms,'compatible_corner_work_W': corner_work, 'compatible_compact_face_work_W': compact,
@@ -433,6 +449,7 @@ class CompatibleCornerReconstruction:
                 'radial_wall_corner_work_W': wall_term,
                 'terminal_corner_tangential_work_W': terminal_term,
                 'boundary_corner_work_W': boundary,
+                'other_corner_work_W': boundary - wall_term - terminal_term,
                 'paired_active_face_electron_work_W': paired,
                 'compatible_identity_residual_W': es_corner + es_compact + stab_es - paired_es - boundary,
                 'corner_hall_EE_work_W': float(np.sum(self.dual_volume * np.einsum('ni,nij,nj->n', E, hall, E))),

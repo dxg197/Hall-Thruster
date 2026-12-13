@@ -282,6 +282,103 @@ terms of the self part are O(a/R). The default still rejects in-wire points;
 device reactions 9.1728 mN, magnetic reaction −7.9345 mN. The cell-interpolated fallback used when
 `source_face_B_T` is omitted is unchanged and still O(h²).
 
+## Second bug sweep (2026-12-13)
+Four independent reviews (ML/GUI/CLI, device/sheath/transport, magnetics, particles/surfaces). Every
+finding below was reproduced before it was fixed. Evidence is in `results/sweep2_v8`; regression tests are
+in `tests_device/test_sweep2_gui_closure.py` and the updated sheath and magnetics tests.
+
+**Physics and numerics**
+- **Sheath drop was biased by each macro-ion's own hit.** A cell is evaluated because it was hit, and the
+  average already contained that hit, so the drop fell by ln(1+K)·Te with K = W·e/(τ·I_Bohm) ∝ 1/ppc
+  (3.1–3.7 Te at 8 ions/cell, 4.8–5.8 Te at 64). The drop now uses the pre-hit average, and the default τ is
+  1 µs (was 100 ns). It is 5.55–5.79 Te at 8, 16, 32 and 64 ions per cell (`sheath_ppc.log`). The maximum is
+  above the classical 5.55 Te because the Bohm-initialized average decays during start-up. New maximum
+  `wall_sheath_macro_kick_max` reports K.
+- **The source-consistency correction in iron cells was unscaled.** In a core cell the face-average defect
+  of the source shape scales with the field, not the source. It is now scaled by each material cell's
+  reconstructed total/source field ratio: μr for tangential (H-driven) flux, the reluctance ratio for normal
+  flux, unchanged in vacuum. Iron ring B_θ = μr·c/r is now exact, where it was 0.4% off (1.3% on a
+  device-like mesh); the series-reluctance interface test still passes.
+- **The plasma self-field was point-sampled at the filament angles.** Magnetic cells share θ with the
+  current-graph filaments, so the inner plasma cell had the wrong sign of B_θ. Plasma cells now take
+  the cell vectors of the exact Stokes face averages. Uniform 5 A axial current, mid-z, 16×20:
+  [6.0, 10.2, 12.7]e-6 T against continuum Ampère [4.0, 10.9, 17.1]e-6 T (was [−3.3, 10.3, 28.1]e-6).
+  The 32×40 magnetic mesh gives the same values, so the remaining difference is the plasma-mesh
+  discretization of the current, not sampling. The self-field is about 1e-5 T against a coil field of about 1e-2 T.
+- **Stokes edge quadrature uses 8 points (was 4).** 4 points did not resolve the 2 mm filament
+  regularization on the device mesh, which misplaced up to 0.9% of face flux (now 0.03%). The standard run
+  takes 23 s (was 14.5 s).
+- **Thin-wire windings no longer crash.** Points the trapezoid rule cannot resolve (a/R ≲ 0.0035) use the
+  closed form (complete elliptic integrals with K from 1−m). It matches the quadrature to 2e-15 (B)
+  and 3e-14 (A). The near-axis series threshold is now 1e-4 (1e-7 left 9e-8 cancellation noise and
+  spurious non-convergence at rtol = 1e-10). Mixed circular + path windings now accept in-wire mesh points.
+- **The direct-solve acceptance gate is a normwise backward error,** ‖r‖ ≤ rtol(‖A‖‖φ‖ + ‖b‖). The old
+  rtol·‖b‖ rejected valid direct solves once cond(A)·eps exceeded rtol: β ≥ 1173 for legacy, all three
+  reconstructions by β = 3520. All of them are now accepted to β = 35200 (`direct_gate.log`). The current-reference floor is now
+  1e-6·scale for the local criterion (was 1e-4), so the gate no longer accepts states the current graph then
+  refuses. The terminal criterion keeps 1e-4: its summed defect adds the solve residual of every cell.
+- **GMRES continuation now targets the current gate.** It tightens up to three times, and runs before any ILU-cache
+  decision. With rtol = 1e-6 and `ilu_reuse` there are now 0 direct fallbacks and 32/33 reuses (was
+  15/33 fallbacks and a fresh factor every call). Refresh reasons are recorded correctly.
+- **CEX with light neutral remnants no longer aborts.** A neutral lighter than the ion exchanges entirely with
+  the scaled probability (counted as `neutral_limited_events`). The guard still applies to the physical probability.
+- **NGP face crossings:** a particle starting on an interior face and moving off it by less than one ulp
+  raised. The reviewer's fuzz test failed 153 of 400 batches; it now fails none.
+- **Closure work audit:** the force-inner-product terms are now named `closure_*_force_W`, and new
+  `closure_*_electrical_W` terms give the work in the electrical (emf) ledger, where the Hall part is not
+  zero. The boundary split is now a complete partition (`other_corner_work_W` ≈ 0 with wall extrapolation).
+  `docs/STABILIZATION_CLOSURE_RESULTS_V8.md` records the correction; the accuracy conclusions are unchanged.
+
+**GUI, CLI and loaders**
+- GUI server:
+  - GET also requires a local Host (DNS rebinding).
+  - Origin must be exactly the local http origin.
+  - Bad Content-Length returns 400.
+  - Job start is atomic under a lock.
+  - Device-job fields are whitelisted and type- and range-checked.
+  - The current solver's grid, case and method inputs are validated.
+  - Only listed study reports load.
+  - Non-finite outputs become JSON null.
+  - The page escapes server text.
+- CLI: `--port` must be 1–65535, and a missing `--config` file is a usage error.
+- DeviceConfig rejects:
+  - a preconditioner with the direct solver;
+  - a CNN model directory without the CNN solver;
+  - a negative `snapshot_every`;
+  - a negative secondary temperature.
+- `StabilizationClosure.from_any` rejects unknown or missing keys, training logs and non-numeric weights.
+  The CNN proposal gate is strict (<). `compatible_options` types are checked.
+
+**Tests that could not fail**
+- The device sheath test ran 4 steps with no wall impacts. It now runs 24 steps, requires impacts and
+  checks that the two modes differ.
+- The vacuum grid study returned the source for any solenoidal face field. It now checks r- and
+  z-face fluxes against dense averages.
+- New: push field work against the closed form for a uniform axial field, which fails on a 1% field error.
+  (`kinetic_balance_residual_J` is zero by construction and is documented as such.)
+
+**Documented, not changed (need a modelling decision)**
+- Nearest-cell gather/deposit treats a cell vector as constant Cartesian. A purely radial field then gives
+  E_θ = −E_r·sin δ at the particle: up to 38% of E_r at nθ = 8. This breaks angular-momentum conservation
+  in axisymmetric fields. Fixing it changes the momentum bookkeeping of the gather and deposit.
+- CEX reserves the whole neutral macro after one event. This under-counts exchange in ion-rich,
+  neutral-poor cells (16% of analytic at 512 ions / 8 neutrals, τ = 0.1). It is negligible at present
+  loadings (0.997).
+- Ionization rejects a whole event when its cost exceeds the cell energy budget. There is no partial-weight
+  fallback, which sets an ignition threshold near n_e·Te ≈ 1.8e16 eV/m³ at the default target weight.
+- Flow-moment pre-registration: the ionization head is not exactly `rate` at zero output (see
+  `docs/FLOW_MOMENT_RESULTS_V8.md`). The plume "exit potential" is the last cell-centre potential.
+  Component-wise θ interpolation is exact for axisymmetric fields but 7.6% off for a uniform Cartesian
+  field at nθ = 8; `rotated_v7` is the reverse.
+- `per_step` reproduces the v0.7 sheath block, not a v0.7 device run: the θ basis and magnetic defaults
+  also changed.
+
+Standard 16-step run after the sweep (`standard.log`): thrust 9.2081 mN (was 9.2080), device reactions
+9.1729 mN, 435.1 W, wall heat 5.497e-8 J, ΔV/Te 5.557–5.564. The v8d suite run failed two tests and is kept as
+a record: a test that expected the old quadrature crash, and a terminal-balance floor change that was then
+reverted for the terminal criterion. That failure exposed a bug in the new closed-form fallback (it was never
+selected), which is fixed and tested.
+
 ## Unchanged by design
 - The defaults stay `legacy` with a direct solve.
 - The v6 CNN weights are still rejected. The CNN contract does not support `compatible_corner`, so
@@ -295,5 +392,6 @@ device reactions 9.1728 mN, magnetic reaction −7.9345 mN. The cell-interpolate
 - After the wall-sheath redesign and remaining fixes: 301 tests passed, 0 skipped. See
   `results/m1_verification_v8b`; sheath dt-refinement logs are in `results/sheath_dt_refinement_v8`.
 - After the exact magnetic source faces: 308 tests passed, 0 skipped. See `results/m1_verification_v8c`.
+- After the second bug sweep: 319 tests passed, 0 skipped. See `results/m1_verification_v8e`; evidence in `results/sweep2_v8`.
 - 93/93 study solves were accepted, and source hashes were unchanged during the studies.
 - The coupled 16-step `compatible_corner` device run passed. See `results/v8_coupled`.

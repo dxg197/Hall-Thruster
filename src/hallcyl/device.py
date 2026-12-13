@@ -19,7 +19,7 @@ from .xenon import XenonParticles,XenonRates,ionize,charge_exchange,push_open,ce
 from .open_transport import HybridElectronCurrent,advance_electron_energy
 from .windings import CircularWinding,series_inductance_approx
 from .power import CircuitState,PowerDrive,midpoint_power_step
-from .material_magnetics import (NativeMagnetostaticSolver,SaturatingMaterial,
+from .material_magnetics import (_cell_vectors_from_normal_faces,NativeMagnetostaticSolver,SaturatingMaterial,
     FreeCurrentField,winding_source_fields,magnetic_face_positions,NativeCurrentPath,
     rectangular_winding_pack)
 from .thermal_mesh import CylindricalWallMesh,ThermalMaterial,WallThermalModel
@@ -68,8 +68,11 @@ class DeviceConfig:
     # Floating-wall sheath drop: 'time_averaged' uses an exponentially averaged,
     # Bohm-normalized wall ion flux (initialized at the Bohm value); 'per_step'
     # is the v0.7 per-step macro-ion shot current (dt and weight dependent).
+    # The drop uses the average from before the current step's hits (folding a hit
+    # in first biased the drop low by ln(1+K) Te, K = W*e/(tau*I_Bohm) ~ 1/ppc,
+    # reported as wall_sheath_macro_kick_max). tau = 1 us (v8 first used 100 ns).
     wall_sheath_current:str='time_averaged'
-    wall_sheath_averaging_time_s:float=1e-7
+    wall_sheath_averaging_time_s:float=1e-6
     coil_initial_current_A:float=2.
     coil_turns:int=200
     coil_radius_m:float=.04
@@ -132,6 +135,14 @@ class DeviceConfig:
         for name in ('dt_s','initial_ion_density_m3','initial_neutral_density_m3','initial_electron_temperature_eV',
                      'neutral_temperature_K','mass_flow_kg_s','wall_thickness_m'):
             if not np.isfinite(getattr(self,name)) or getattr(self,name)<=0:raise ValueError(f'Invalid {name}')
+        if isinstance(self.snapshot_every,bool) or not isinstance(self.snapshot_every,int) or self.snapshot_every<0:
+            raise ValueError('snapshot_every must be a nonnegative integer (0 disables snapshots)')
+        if not np.isfinite(self.secondary_temperature_eV) or self.secondary_temperature_eV<0:
+            raise ValueError('Invalid secondary_temperature_eV')
+        if self.electron_solver=='direct' and self.electron_preconditioner!='jacobi':
+            raise ValueError('electron_preconditioner applies only to iterative electron solvers (gmres, cnn)')
+        if self.cnn_model_directory is not None and self.electron_solver!='cnn':
+            raise ValueError("cnn_model_directory applies only with electron_solver='cnn'")
         if not 0<=self.angular_modulation<1 or not 0<=self.secondary_yield<.95:
             raise ValueError('Invalid injection modulation or classical-sheath yield')
         if self.wall_sheath_current not in ('time_averaged','per_step'):
@@ -181,6 +192,12 @@ class _OffsetMesh:
     @property
     def centers_rtheta_z(self):
         p=self.original.centers_rtheta_z.copy();p[...,2]+=self.offset;return p
+    @property
+    def centers(self):return self.centers_rtheta_z
+    @property
+    def z_edges_m(self):return self.original.z_edges_m+self.offset
+    @property
+    def z_centers_m(self):return self.original.z_centers_m+self.offset
 
 
 def initial_xenon(cfg,rng):
@@ -268,7 +285,10 @@ class DeviceMagnetics:
                 free,normal=self.current_graph.field_with_faces(total_face_current_A,self.mesh)
             else:
                 free,normal=self.current.field_with_faces(total_current_A_m2,self.mesh)
-            plasma_B=free.magnetic_rtheta_z_T
+            # Cell vectors from the exact Stokes face averages: magnetic cell centres share theta
+            # with the graph filaments, so point values carry O(1) filament near-field bias
+            # (inner-cell B_theta had the wrong sign); the coil part keeps exact point values.
+            plasma_B=_cell_vectors_from_normal_faces(normal)
             source_metadata=free.metadata
         else:
             plasma_B=np.zeros(self.mesh.shape+(3,));normal={k:np.zeros(p.shape[:-1]) for k,p in self.points.items()}
@@ -545,7 +565,7 @@ def run_device(config,*,progress=None):
             'partial_ionization_events':0,'ionization_event_probability':0.,
             'wall_energy_iterations':0,'wall_energy_temperature_error_eV':0.,
             'wall_sheath_log_ratio_min':float('inf'),'wall_sheath_log_ratio_max':0.,
-            'wall_sheath_flux_factor_max':0.,
+            'wall_sheath_flux_factor_max':0.,'wall_sheath_macro_kick_max':0.,
             'max_temperature_eV':float(Te.max())}
     # Time-averaged wall ion flux in units of the local Bohm current, per wall cell.
     wall_flux_factor=[np.ones((m.ntheta,m.nz)) for _ in range(2)]
@@ -664,7 +684,7 @@ def run_device(config,*,progress=None):
         ir=ion_face['r']
         predicted=Te.copy()
         for wall_iteration in range(1,21):
-            coefficient=np.zeros(f.nfaces);constant=np.zeros(f.nfaces);wall_closures=[];trial_factor=[]
+            coefficient=np.zeros(f.nfaces);constant=np.zeros(f.nfaces);wall_closures=[];trial_factor=[];kick=0.
             for wall in range(2):
                 index=0 if wall==0 else -1
                 ion_I=np.maximum(-ir[index] if wall==0 else ir[index],0.)
@@ -672,7 +692,11 @@ def run_device(config,*,progress=None):
                 if cfg.wall_sheath_current=='time_averaged':
                     bohm=bohm_ion_current(ne[index],predicted[index],surface_models[wall].area_m2,XENON_MASS_KG-ME)
                     factor=(1-wall_flux_weight)*wall_flux_factor[wall]+wall_flux_weight*ion_I/bohm
-                    trial_factor.append(factor);drive=factor*bohm
+                    # Drive with the pre-hit average: a cell is evaluated because it was hit, so including
+                    # that hit biased the drop low by ln(1+K) Te, K=W e/(tau I_Bohm) ~ 1/ppc. The floor only
+                    # keeps the drive positive (it caps the drop at classical + ln(1e3) Te).
+                    trial_factor.append(factor);drive=np.maximum(wall_flux_factor[wall],1e-3)*bohm
+                    kick=max(kick,float(np.max(wall_flux_weight*ion_I/bohm)))
                 boundary=floating_wall_coefficients(ion_I,ne[index],predicted[index],
                     surface_models[wall].area_m2,secondary_yield=cfg.secondary_yield,
                     secondary_temperature_eV=cfg.secondary_temperature_eV,sheath_current_A=drive)
@@ -688,7 +712,9 @@ def run_device(config,*,progress=None):
             predicted=energy.temperature_eV
         else:raise RuntimeError('Floating-wall energy iteration did not converge; reduce timestep')
         maxima['wall_energy_iterations']=max(maxima['wall_energy_iterations'],wall_iteration)
-        if trial_factor:wall_flux_factor=trial_factor
+        if trial_factor:
+            wall_flux_factor=trial_factor
+            maxima['wall_sheath_macro_kick_max']=max(maxima['wall_sheath_macro_kick_max'],kick)
         for wall in range(2):
             closure_active=wall_closures[wall].active
             if np.any(closure_active):

@@ -89,6 +89,7 @@ svg text{fill:var(--muted);font-size:10.5px}.scroll{overflow-x:auto}
 </div></section>
 </main>
 <script>
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);const fmt=(x,d=4)=>x==null||!isFinite(x)?'–':Math.abs(x)>=1e4||Math.abs(x)<1e-3&&x!==0?x.toExponential(2):(+x).toFixed(d);
 const pct=x=>x==null?'–':(100*x).toFixed(3)+'%';let INFO=null,LAB=null,JOB=null,STUDY=null;
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.tab))});
@@ -116,7 +117,7 @@ function lineChart(el,series,{xlabel='',ylabel='',logx=false,logy=false}={}){con
  series.forEach((se,n)=>{const pts=se.points.filter(p=>p[1]!=null&&isFinite(p[1]));if(!pts.length)return;s+=`<polyline fill="none" stroke="${se.color}" stroke-width="2" points="${pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}"/>`;pts.forEach(p=>s+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3" fill="${se.color}"/>`);s+=`<rect x="${W-Rr+12}" y="${T+n*18}" width="10" height="10" fill="${se.color}"/><text x="${W-Rr+27}" y="${T+9+n*18}">${se.name}</text>`});el.innerHTML=s+'</svg>'}
 const colorOf=m=>getComputedStyle(document.documentElement).getPropertyValue('--'+m).trim()||'#888';
 // ---------- lab
-async function init(){INFO=await api('/api/info');$('#case').innerHTML=INFO.cases.map(c=>`<option>${c}</option>`).join('');
+async function init(){INFO=await api('/api/info');$('#case').innerHTML=INFO.cases.map(c=>`<option>${esc(c)}</option>`).join('');
  $('#methods').innerHTML=INFO.methods.map(m=>`<label><input type="checkbox" value="${m}" ${m!=='boundary_constrained'?'checked':''}> <span style="color:${colorOf(m)}">■</span> ${m}</label>`).join('');
  buildDevice();$('#studysel').innerHTML=INFO.studies.map(s=>`<option>${s}</option>`).join('');if(INFO.studies.length)loadStudy()}
 $('#solve').onclick=async()=>{const b=$('#solve');b.disabled=true;b.textContent='Solving…';$('#laberr').textContent='';
@@ -156,14 +157,14 @@ function renderDevice(s){const h=s.history,n=h.step.length-1,md=s.metadata;$('#d
  const cf=s.config||{},dd=(INFO&&INFO.device_defaults)||{};const mesh={r_inner_m:cf.r_inner_m??dd.r_inner_m??.03,r_outer_m:cf.r_outer_m??dd.r_outer_m??.05};const m=$('#devmaps');m.innerHTML='';[['potential_V','Potential (V)'],['electron_temperature_eV','Electron temperature (eV)'],['ion_density_m3','Ion density (m⁻³)']].forEach(([k,l])=>{m.appendChild(mapCard(l,'final, r–z at θ index 0',s.fields[k].rz,'rz',mesh,false));m.appendChild(mapCard(l,'final, r–θ at mid z',s.fields[k].rtheta,'ring',mesh,false))})}
 // ---------- study
 $('#studysel').onchange=loadStudy;$('#studycase').onchange=renderStudy;$('#studymetric').onchange=renderStudy;
-async function loadStudy(){try{STUDY=await api('/api/study?path='+encodeURIComponent($('#studysel').value));const cases=[...new Set(STUDY.rows.map(r=>r.case))];$('#studycase').innerHTML=cases.map(c=>`<option>${c}</option>`).join('');renderStudy()}catch(e){$('#studyplot').innerHTML=`<div class="err">${e.message}</div>`}}
+async function loadStudy(){try{STUDY=await api('/api/study?path='+encodeURIComponent($('#studysel').value));const cases=[...new Set(STUDY.rows.map(r=>r.case))];$('#studycase').innerHTML=cases.map(c=>`<option>${esc(c)}</option>`).join('');renderStudy()}catch(e){$('#studyplot').innerHTML=`<div class="err">${esc(e.message)}</div>`}}
 function renderStudy(){const c=$('#studycase').value,k=$('#studymetric').value;const rows=STUDY.rows.filter(r=>r.case===c);const methods=[...new Set(rows.map(r=>r.method))];
  const iso=r=>r.mesh&&r.mesh[1]===r.mesh[2]&&r.mesh[1]===8*r.mesh[0]/3;const series=methods.map(m=>({name:m,color:colorOf(m),points:rows.filter(r=>r.method===m&&r.status==='accepted'&&iso(r)).sort((a,b)=>a.mesh[0]-b.mesh[0]).map(r=>[r.mesh[0],r[k]])}));
  const logy=/error/.test(k);lineChart($('#studyplot'),series,{xlabel:'radial cells nr (isotropic refinement)',ylabel:k,logx:true,logy});
- $('#studytable').innerHTML=`<tr><th>method</th><th>mesh</th><th>status</th><th>anode I (A)</th><th>φ err (V)</th><th>J_e err</th><th>cell−paired work</th></tr>`+rows.map(r=>`<tr><td style="color:${colorOf(r.method)}">${r.method}</td><td>${(r.mesh||[]).join('×')}</td><td>${r.status}</td><td>${fmt(r.anode_current_A,6)}</td><td>${fmt(r.potential_error_rms_V)}</td><td>${pct(r.electron_flux_error_relative)}</td><td>${pct(r.cell_minus_paired_electron_work_relative)}</td></tr>`).join('')}
+ $('#studytable').innerHTML=`<tr><th>method</th><th>mesh</th><th>status</th><th>anode I (A)</th><th>φ err (V)</th><th>J_e err</th><th>cell−paired work</th></tr>`+rows.map(r=>`<tr><td style="color:${colorOf(r.method)}">${esc(r.method)}</td><td>${esc((r.mesh||[]).join('×'))}</td><td>${esc(r.status)}</td><td>${fmt(r.anode_current_A,6)}</td><td>${fmt(r.potential_error_rms_V)}</td><td>${pct(r.electron_flux_error_relative)}</td><td>${pct(r.cell_minus_paired_electron_work_relative)}</td></tr>`).join('')}
 // URL hash shortcuts: #study, #device, #solve (auto-run the default lab solve), #job=<id> (reopen a finished run)
 function hashRoute(){const h=location.hash.slice(1);if(h.startsWith('job=')){document.querySelector('nav button[data-tab="device"]').click();JOB=h.slice(4);poll();return}const tab=document.querySelector(`nav button[data-tab="${h}"]`);if(tab)tab.click();if(h==='solve')$('#solve').click()}
-init().then(hashRoute).catch(e=>{document.body.insertAdjacentHTML('afterbegin',`<div class="err" style="padding:10px">${e.message}</div>`)});
+init().then(hashRoute).catch(e=>{document.body.insertAdjacentHTML('afterbegin',`<div class="err" style="padding:10px">${esc(e.message)}</div>`)});
 </script>
 </body>
 </html>

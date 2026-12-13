@@ -59,7 +59,21 @@ class StabilizationClosure:
                 raise ValueError('unknown closure format')
             if 'features' in value and tuple(value['features']) != FEATURE_NAMES:
                 raise ValueError('closure feature list does not match this code version')
-            return cls(value.get('theta'), value.get('omega_r_theta_z'), name=value.get('name', 'custom'))
+            unknown = sorted(set(value) - {'format', 'name', 'features', 'theta', 'omega_r_theta_z', 's_max'})
+            if unknown:
+                raise ValueError('unknown closure keys: '+', '.join(unknown))
+            if 'theta' not in value:
+                raise ValueError('closure requires theta (feature weights)')
+            if 's_max' in value and value['s_max'] != S_MAX:
+                raise ValueError(f'closure s_max {value["s_max"]} does not match this code version ({S_MAX})')
+            def weights(key):
+                raw = value.get(key)
+                if raw is None:
+                    return None
+                if not isinstance(raw, list) or any(isinstance(x, bool) or not isinstance(x, (int, float)) for x in raw):
+                    raise ValueError(f'closure {key} must be a list of numbers')
+                return raw
+            return cls(weights('theta'), weights('omega_r_theta_z'), name=value.get('name', 'custom'))
         raise TypeError('stabilization_closure must be a StabilizationClosure, dict or JSON path')
 
     # -------------------------------------------------------------- inputs

@@ -595,19 +595,26 @@ class HybridElectronCurrent:
         if not all(np.all(np.isfinite(x)) for x in (residual,total,defect)):
             raise ValueError('Candidate residual or current is nonfinite')
         abs_l2=float(np.linalg.norm(residual));rhs_l2=float(np.linalg.norm(system.rhs))
-        threshold=max(float(atol),float(rtol)*rhs_l2)
+        # Normwise backward error: a backward-stable direct solve meets rtol*(|A||phi|+|b|) at any
+        # conditioning; rtol*|b| alone became unattainable at high Hall parameter (cond(A)*eps > rtol).
+        matrix_norm=float(np.sqrt(np.sum(np.abs(system.matrix.data)**2))) if system.matrix.nnz else 0.
+        threshold=max(float(atol),float(rtol)*(matrix_norm*float(np.linalg.norm(phi))+rhs_l2))
         max_current=float(np.max(np.abs(defect)))
         # Physical floor (conductance x electrode voltage) so equipotential/zero-current states are judged on roundoff
         # relative to the current scale, not on 1e-30.
         op=system.flux_operator
         scale=(float(np.max(np.abs(op.data))) if op.nnz else 0.)*max(abs(system.anode_V),abs(system.cathode_V),1.)
-        current_reference=max(float(np.max(np.abs(total))),1e-4*scale,1e-30)
+        # 1e-6: above roundoff of equipotential states (~1e-15*scale) yet below physical currents, so
+        # it does not dilute the gate relative to the current graph's max|I| normalization.
+        current_reference=max(float(np.max(np.abs(total))),1e-6*scale,1e-30)
         relative_current=max_current/current_reference
         # Terminal balance: the summed cell defect is exactly the anode-cathode(-wall) imbalance that the
         # current graph and power ledgers rely on, so accept only what those consumers can accept.
         f=system.faces
         ia=float(np.sum(total[f.anode]));ic=float(np.sum(total[f.cathode]))
-        terminal=abs(float(np.sum(defect)))/max(current_reference,abs(ia),abs(ic))
+        # The summed defect adds the solve residual of every cell coherently, so it keeps the 1e-4
+        # physical floor (v8c); only the local criterion uses the tighter floor matching the graph.
+        terminal=abs(float(np.sum(defect)))/max(current_reference,1e-4*scale,abs(ia),abs(ic))
         return {'true_absolute_residual_l2':abs_l2,
                 'true_relative_residual_l2':abs_l2/max(rhs_l2,1e-30),
                 'relative_residual':abs_l2/max(rhs_l2,1e-30),
@@ -829,7 +836,7 @@ class HybridElectronCurrent:
                         if cache is None:reason='no cached factor'
                         elif cache['key']!=key:reason='matrix shape/operator/ILU settings changed'
                         elif cache['age']>=ilu_reuse_max_age:reason='maximum reuse age reached'
-                        elif cache['refresh_next']:reason='previous reuse exceeded the iteration ratio'
+                        elif cache['refresh_next']:reason=cache.get('refresh_reason','previous reuse exceeded the iteration ratio')
                         if reason is not None:
                             cache=self._ilu_cache={'key':key,'factor':factor_ilu(),'age':0,
                                 'fresh_iterations':None,'refresh_next':False}
@@ -840,8 +847,19 @@ class HybridElectronCurrent:
                             'retried_with_fresh_factor':False}
                         M=LinearOperator(A.shape,matvec=cache['factor'].solve,dtype=float)
                 finally:record['setup_seconds']=perf_counter()-tick
-                phi,info,used=run_gmres(M)
-                check=self.assess_candidate(system,phi,rtol=rtol,atol=atol)
+                def solve_checked(M):
+                    phi,info,used=run_gmres(M);check=self.assess_candidate(system,phi,rtol=rtol,atol=atol)
+                    tol=rtol
+                    # GMRES met its l2 tolerance but not the local/terminal current gate (fixed at 1e-8,
+                    # independent of rtol): continue from this iterate, tightening up to three times.
+                    for _ in range(3):
+                        if info!=0 or check['accepted'] or tol<=1e-15:break
+                        tol=max(tol*1e-3,1e-15)
+                        phi,info,more=run_gmres(M,start=phi,tol=tol);used+=more
+                        check=self.assess_candidate(system,phi,rtol=rtol,atol=atol)
+                        record['gmres_tightened_continuation']=True
+                    return phi,info,used,check
+                phi,info,used,check=solve_checked(M)
                 if reuse is not None:
                     cache=self._ilu_cache
                     if reuse['factor']=='reused' and (info!=0 or not check['accepted']):
@@ -852,23 +870,17 @@ class HybridElectronCurrent:
                         reuse.update(retried_with_fresh_factor=True,factor='fresh_after_stale_failure',age=0,
                                      stale_failure='gmres info='+str(info) if info!=0 else 'acceptance failed')
                         M=LinearOperator(A.shape,matvec=cache['factor'].solve,dtype=float)
-                        phi,info,used=run_gmres(M)
-                        check=self.assess_candidate(system,phi,rtol=rtol,atol=atol)
+                        phi,info,used,check=solve_checked(M)
                         cache['fresh_iterations']=used if info==0 and check['accepted'] else None
-                        if cache['fresh_iterations'] is None:cache['refresh_next']=True
+                        if cache['fresh_iterations'] is None:
+                            cache.update(refresh_next=True,refresh_reason='fresh factor after stale failure did not converge')
                     elif reuse['factor']=='fresh':
                         if info==0 and check['accepted']:cache['fresh_iterations']=used
-                        else:cache['refresh_next']=True
+                        else:cache.update(refresh_next=True,refresh_reason='previous fresh factor did not converge')
                     elif cache['fresh_iterations'] is not None and used>ilu_reuse_iteration_ratio*max(cache['fresh_iterations'],1):
-                        cache['refresh_next']=True
+                        cache.update(refresh_next=True,refresh_reason='previous reuse exceeded the iteration ratio')
                     reuse['iterations']=used
                     reuse['refresh_scheduled']=bool(cache['refresh_next'])
-                if info==0 and not check['accepted']:
-                    # GMRES met its l2 tolerance but not the local/terminal current gate: continue from this
-                    # iterate with a tighter tolerance once before any direct fallback.
-                    phi,info,used=run_gmres(M,start=phi,tol=rtol*1e-3)
-                    check=self.assess_candidate(system,phi,rtol=rtol,atol=atol)
-                    record['gmres_tightened_continuation']=True
                 record['gmres_info']=int(info)
                 if info!=0 or not check['accepted']:
                     raise RuntimeError('GMRES failed status or true-residual/current acceptance: info='+str(info))
