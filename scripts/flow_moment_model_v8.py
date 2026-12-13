@@ -331,23 +331,29 @@ def evaluate(out):
                 errors.setdefault(arm, {}).setdefault(seed, {})[name] = window_errors(dN, d)
     names = list(test)
     rng = np.random.default_rng(7)
-    def skill(arm, sample):
-        seeds = list(errors[arm])
+    def skill(arm, sample, seed_draw=None):
+        seeds = list(errors[arm]) if seed_draw is None else seed_draw[arm]
         vals = []
         for seed in seeds:
             num = sum(errors[arm][seed][n].sum() for n in sample); den = sum(errors['rate'][0][n].sum() for n in sample)
             vals.append(1-num/den)
         return float(np.mean(vals))
-    boot = [list(rng.choice(names, len(names))) for _ in range(2000)]
+    # Cluster bootstrap over test runs crossed with training seeds (prereg): every draw resamples the runs and,
+    # independently per arm, its training seeds (seed numbers are not a pairing between arms).
+    boot = []
+    for _ in range(2000):
+        runs = list(rng.choice(names, len(names)))
+        seed_draw = {arm: list(rng.choice(list(errors[arm]), len(errors[arm]))) for arm in errors}
+        boot.append((runs, seed_draw))
     def interval(fn):
-        values = np.array([fn(s) for s in boot]); return [float(np.percentile(values, 2.5)), float(np.percentile(values, 97.5))]
+        values = np.array([fn(*b) for b in boot]); return [float(np.percentile(values, 2.5)), float(np.percentile(values, 97.5))]
     summary = {}
     for arm in ('persistence', *ARMS):
-        summary[arm] = {'skill_vs_rate': skill(arm, names), 'interval': interval(lambda s, a=arm: skill(a, s)),
+        summary[arm] = {'skill_vs_rate': skill(arm, names), 'interval': interval(lambda s, d, a=arm: skill(a, s, d)),
                         'per_seed': {str(seed): 1-sum(errors[arm][seed][n].sum() for n in names)/sum(errors['rate'][0][n].sum() for n in names)
                                      for seed in errors[arm]}}
     def diff(a, b):
-        point = skill(a, names)-skill(b, names); ci = interval(lambda s: skill(a, s)-skill(b, s))
+        point = skill(a, names)-skill(b, names); ci = interval(lambda s, d: skill(a, s, d)-skill(b, s, d))
         return {'difference': point, 'interval': ci}
     primary = diff('dtrn', 'cnn')
     lo, hi = primary['interval']
@@ -373,6 +379,7 @@ def evaluate(out):
               'twin_noise_reference': noise,
               'mean_rate_error_over_twin_noise': float(np.mean([v['rate']/v['noise_reference'] for v in noise.values()])),
               'inventory_closure': 'exact by construction (flux form); verified in tests',
+              'bootstrap': 'runs resampled, crossed with training seeds resampled independently per arm (2000 draws)',
               'parameters': report['parameters']}
     (out/'evaluation_report.json').write_text(json.dumps(result, indent=1))
     print(json.dumps({k: result[k] for k in ('skill_vs_rate', 'primary_dtrn_minus_cnn', 'field_alignment_dtrn_minus_uniform',

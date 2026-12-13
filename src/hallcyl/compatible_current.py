@@ -52,7 +52,7 @@ from scipy import sparse
 from .constants import QE, ME
 
 
-COMPATIBLE_CURRENT_OPERATOR_VERSION = 'cylindrical_hall_current_v8_compatible_corner_v1'
+COMPATIBLE_CURRENT_OPERATOR_VERSION = 'cylindrical_hall_current_v8_compatible_corner_v2'
 
 
 def _rotation_weights(delta):
@@ -209,6 +209,18 @@ class CompatibleCornerReconstruction:
         rows = self.face_corners[faces].ravel(); cols = np.repeat(faces, 4)
         count = np.bincount(rows, minlength=self.ncorners).astype(float)
         weight = 1. / count[rows]
+        if axis != 0:
+            # v2: theta and z faces at an interior radial corner are weighted by their cylindrical
+            # sub-volume, (1 +/- dr/(4 r_c)) for the cell outside/inside the corner radius.  The weights
+            # still sum to one, so uniform gradients stay exact, and wall-cell face currents no longer
+            # carry the first-order +/- dr/(8 r) error of equal weights (2026-12-13 review).
+            m = f.mesh
+            corner_i = np.unravel_index(rows, self.corner_shape)[0]
+            name = 'theta' if axis == 1 else 'z'
+            cell_i = np.unravel_index(cols - f.slices[name].start, f.shapes[name])[0]
+            interior = (corner_i > 0) & (corner_i < m.nr)
+            sign = np.where(cell_i == corner_i, 1., -1.)
+            weight = weight * np.where(interior, 1. + sign * m.dr_m / (4. * m.r_edges_m[corner_i]), 1.)
         return sparse.coo_matrix((weight, (rows, cols)), shape=(self.ncorners, f.nfaces)).tocsr()
 
     # ------------------------------------------------------------------ state

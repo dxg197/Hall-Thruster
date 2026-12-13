@@ -186,7 +186,7 @@ class ConservativeCurrentGraph:
         n=self.mesh.ntheta
         if target.ndim!=4 or target.shape[1]!=n:return False
         step=np.angle(np.exp(1j*(target[:,1:,:,1]-target[:,:-1,:,1]-2*np.pi/n)))
-        same=np.max(np.abs(target[:,1:,:,[0,2]]-target[:,:1,:,[0,2]])) if n>1 else 0.
+        same=np.max(np.abs(target[:,1:,:,[0,2]]-target[:,:1,:,[0,2]]),initial=0.) if n>1 else 0.
         return bool(np.max(np.abs(step),initial=0.)<1e-12 and same<1e-15)
 
     def _build_symmetric(self,target,normal_component):
@@ -211,6 +211,18 @@ class ConservativeCurrentGraph:
 
     def clear_cache(self):
         self._cache.clear(); self._cache_bytes=0
+
+    @staticmethod
+    def _entry_bytes(response):
+        if isinstance(response,dict):
+            return response['spectrum'].nbytes+(0 if response['other'] is None else response['other'].nbytes)
+        return response.nbytes
+
+    def _make_room(self,size):
+        """Evict oldest responses until `size` fits (clearing everything made co-resident targets thrash)."""
+        while self._cache and self._cache_bytes+size>self.maximum_cache_bytes:
+            oldest=next(iter(self._cache))
+            self._cache_bytes-=self._entry_bytes(self._cache.pop(oldest))
 
     def _currents(self, face_current_A):
         current=np.asarray(self.faces.flatten(face_current_A),dtype=float)
@@ -295,7 +307,7 @@ class ConservativeCurrentGraph:
 
     def _evaluate(self,branch,target,*,normal_component=None,cache_response=False):
         target=self._targets(target)
-        if not cache_response:
+        if not cache_response or target.size==0:
             moments=self.line_elements_m*branch[self.source_path,None]
             b,a=_regularized_native_current_integral(self.source_positions,moments,self.source_radii,target)
             return np.concatenate([b,a],axis=-1) if normal_component is None else b[...,normal_component,None]
@@ -308,7 +320,7 @@ class ConservativeCurrentGraph:
                 size=response['spectrum'].nbytes+(0 if response['other'] is None else response['other'].nbytes)
                 if size>self.maximum_cache_bytes:
                     return self._apply_symmetric(response,branch)
-                if self._cache_bytes+size>self.maximum_cache_bytes:self.clear_cache()
+                self._make_room(size)
                 self._cache[key]=response;self._cache_bytes+=size
             return self._apply_symmetric(response,branch)
         response=self._cache.get(key)
@@ -316,8 +328,7 @@ class ConservativeCurrentGraph:
             needed=int(np.prod(target.shape[:-1]))*(6 if normal_component is None else 1)*len(self.paths)*8
             if needed>self.maximum_cache_bytes:
                 return self._evaluate(branch,target,normal_component=normal_component,cache_response=False)
-            if self._cache_bytes+needed>self.maximum_cache_bytes:
-                self.clear_cache()
+            self._make_room(needed)
             response=self._build_response(target,normal_component)
             self._cache[key]=response; self._cache_bytes+=response.nbytes
         values=response.reshape(-1,len(self.paths))@branch

@@ -31,6 +31,8 @@ NAMED_GRIDS = ((3, 8, 8), (6, 16, 16), (9, 24, 24), (12, 32, 32))
 DEVICE_GRIDS = ((6, 16, 16), (9, 24, 24), (12, 32, 32))
 L2 = 1e-3
 P = len(FEATURE_NAMES)
+# Terminal current is exact to roundoff in some cases; floor it so log-ratios are not roundoff noise.
+TERMINAL_FLOOR = 1e-10
 ARMS = ('base', 'const', 'hall_physics', 'field', 'field_hall')
 
 
@@ -256,7 +258,7 @@ def production_solve(case, shape, closure, *, reconstruction='compatible_corner'
         exact_I = case.through_current_density_A_m2*np.pi*(mesh.r_outer_m**2-mesh.r_inner_m**2)
         row.update({'flux_rel': S.face_rms(f, (eI-ref[1])/f.area, active)/S.face_rms(f, ref[1]/f.area, active),
                     'pot_rel': S.weighted_rms(mesh, cur.potential_V-exact)/S.weighted_rms(mesh, exact),
-                    'terminal_rel': abs(cur.anode_current_A-exact_I)/abs(exact_I)})
+                    'terminal_rel': max(abs(cur.anode_current_A-exact_I)/abs(exact_I), TERMINAL_FLOOR)})
         row['score'] = .5*(np.log(row['flux_rel'])+np.log(row['pot_rel']))
     return row
 
@@ -307,6 +309,9 @@ def evaluate(out, workers=6):
 
 def summarize(out, rows):
     rng = np.random.default_rng(7)
+    for r in rows:
+        if r.get('terminal_rel') is not None:
+            r['terminal_rel'] = max(r['terminal_rel'], TERMINAL_FLOOR)
     def table(kind, grid, arm, key='score'):
         return {r['case']: r[key] for r in rows if r['set'] == kind and r['grid'] == grid and r['arm'] == arm}
     def contrast(kind, grid, a, b, key='score', types=None):

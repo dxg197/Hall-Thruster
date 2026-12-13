@@ -544,6 +544,9 @@ class NativeMagnetostaticSolver:
         alpha=relaxation
         for iteration in range(1,max_iterations+1):
             matrix,fmu=self._matrix(mu) if np.any(mask) else (self._vacuum_matrix,self._vacuum_faces)
+            # source_face_B_T must be face AVERAGES (flux/area).  Pointwise face-centre samples of a 1/r field
+            # are off by O((dr/r)^2), which the H_free - grad(psi) cancellation amplifies by mu_r in iron
+            # (2026-12-13 review); integrate the source over each face when cores are strongly permeable.
             source_flux={k:fmu[k]/MU0*source_faces[k]*self.areas[k] for k in self.areas}
             rhs=-_flux_divergence(source_flux)
             rhs[0]+=fmu['r'][0]*self.geometry['r'][0]*boundary['r_inner']

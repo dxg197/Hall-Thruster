@@ -95,6 +95,10 @@ test_absorbed_neutral_heat_cannot_be_dropped (test_energy_audit.CombinedEnergyAu
 test_combined_identity_with_all_open_boundaries_and_see (test_energy_audit.CombinedEnergyAuditTests.test_combined_identity_with_all_open_boundaries_and_see) ... ok
 test_missing_anode_internal_energy_is_detected (test_energy_audit.CombinedEnergyAuditTests.test_missing_anode_internal_energy_is_detected) ... ok
 test_unavailable_or_invalid_ledgers_are_not_silently_zeroed (test_energy_audit.CombinedEnergyAuditTests.test_unavailable_or_invalid_ledgers_are_not_silently_zeroed) ... ok
+test_cnn_model_without_cnn_solver_is_an_error (test_gui_cli_guards.CliFlagTests.test_cnn_model_without_cnn_solver_is_an_error) ... ok
+test_preconditioner_without_iterative_solver_is_an_error (test_gui_cli_guards.CliFlagTests.test_preconditioner_without_iterative_solver_is_an_error) ... ok
+test_foreign_host_and_origin_are_rejected (test_gui_cli_guards.GuiGuardTests.test_foreign_host_and_origin_are_rejected) ... ok
+test_non_json_content_type_and_non_object_body (test_gui_cli_guards.GuiGuardTests.test_non_json_content_type_and_non_object_body) ... ok
 test_max_age_and_operator_change_refresh (test_ilu_reuse.ILUReuseTests.test_max_age_and_operator_change_refresh) ... ok
 test_plain_ilu_does_not_cache (test_ilu_reuse.ILUReuseTests.test_plain_ilu_does_not_cache) ... ok
 test_reused_factor_is_recorded_and_answer_matches_direct (test_ilu_reuse.ILUReuseTests.test_reused_factor_is_recorded_and_answer_matches_direct) ... ok
@@ -126,6 +130,14 @@ test_uniform_ohmic_channel_exact_current_and_work (test_open_transport.ElectronT
 test_reaction_forces_reproduce_momentum_thrust (test_plume_and_forces.ForceBalanceTests.test_reaction_forces_reproduce_momentum_thrust) ... ok
 test_conical_beam_angles_current_and_efficiency (test_plume_and_forces.PlumeTests.test_conical_beam_angles_current_and_efficiency) ... ok
 test_empty_window (test_plume_and_forces.PlumeTests.test_empty_window) ... ok
+test_snapshots_accumulate_between_snapshots (test_review_fixes_v8.DeviceFixes.test_snapshots_accumulate_between_snapshots) ... ok
+test_thrust_includes_injector_and_single_step_window (test_review_fixes_v8.DeviceFixes.test_thrust_includes_injector_and_single_step_window) ... ok
+test_empty_cached_target (test_review_fixes_v8.MagneticsFixes.test_empty_cached_target) ... ok
+test_backward_beam_is_not_collimated (test_review_fixes_v8.PlumeFixes.test_backward_beam_is_not_collimated) ... ok
+test_azimuthal_hall_guard (test_review_fixes_v8.TransportFixes.test_azimuthal_hall_guard) ... ok
+test_compatible_wall_cells_carry_uniform_axial_current (test_review_fixes_v8.TransportFixes.test_compatible_wall_cells_carry_uniform_axial_current) ... ok
+test_equipotential_state_is_accepted (test_review_fixes_v8.TransportFixes.test_equipotential_state_is_accepted) ... ok
+test_ilu_reuse_reuses_with_compatible_corner (test_review_fixes_v8.TransportFixes.test_ilu_reuse_reuses_with_compatible_corner) ... ok
 test_snapshots_close_ion_continuity_per_cell (test_snapshots.SnapshotTests.test_snapshots_close_ion_continuity_per_cell) ... ok
 test_snapshots_off_by_default (test_snapshots.SnapshotTests.test_snapshots_off_by_default) ... ok
 test_closure_term_vanishes_for_axial_fields (test_stabilization_closure.StabilizationClosureTests.test_closure_term_vanishes_for_axial_fields) ... ok
@@ -181,6 +193,6 @@ test_weighted_moments_and_empty (test_xenon.XenonTests.test_weighted_moments_and
 test_zero_density_has_no_ionization (test_xenon.XenonTests.test_zero_density_has_no_ionization) ... ok
 
 ----------------------------------------------------------------------
-Ran 179 tests in 89.746s
+Ran 191 tests in 108.357s
 
 OK

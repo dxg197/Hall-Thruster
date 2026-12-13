@@ -344,6 +344,7 @@ class ElectronCurrentResult:
 ELECTRON_CURRENT_OPERATOR_VERSION = 'cylindrical_hall_current_v5_discretization_v1'
 BOUNDARY_CURRENT_OPERATOR_VERSION = 'cylindrical_hall_current_v7_boundary_constrained_v1'
 CURRENT_RECONSTRUCTIONS = ('legacy','boundary_constrained','compatible_corner')
+AZIMUTHAL_HALL_LIMIT = 2.5
 
 
 @dataclass
@@ -474,6 +475,15 @@ class HybridElectronCurrent:
         if ji.shape!=(f.nfaces,) or radial.shape!=(f.nfaces,) or not np.all(np.isfinite(ji)) or not np.all(np.isfinite(radial)):
             raise ValueError('Specified face currents must be finite and match the face topology')
         reconstruction_diagnostics={}
+        if corner is None:
+            # legacy / boundary_constrained produce accepted but unphysical fields (potential far outside the
+            # electrode range, negative anode current) once the azimuthal Hall parameter couples r and z strongly:
+            # onset beta_theta ~3 (boundary_constrained) and ~3.5 (legacy) in the 2026-12-13 review reproduction.
+            beta_theta=float(np.max(QE*np.abs(B[...,1])/(ME*nu))) if B.size else 0.
+            reconstruction_diagnostics['azimuthal_hall_parameter_max']=beta_theta
+            if beta_theta>AZIMUTHAL_HALL_LIMIT:
+                raise ValueError(f'Azimuthal Hall parameter {beta_theta:.3g} exceeds {AZIMUTHAL_HALL_LIMIT} for the '
+                                 f'{self.reconstruction} reconstruction; use compatible_corner')
         if corner is not None:
             from .compatible_current import COMPATIBLE_CURRENT_OPERATOR_VERSION
             flux_operator,total_constant,data=corner.assemble(n,T,nu,B,ji,radial,anode_V,cathode_V,
@@ -558,8 +568,17 @@ class HybridElectronCurrent:
         abs_l2=float(np.linalg.norm(residual));rhs_l2=float(np.linalg.norm(system.rhs))
         threshold=max(float(atol),float(rtol)*rhs_l2)
         max_current=float(np.max(np.abs(defect)))
-        current_reference=max(float(np.max(np.abs(total))),1e-30)
+        # Physical floor (conductance x electrode voltage) so equipotential/zero-current states are judged on roundoff
+        # relative to the current scale, not on 1e-30.
+        op=system.flux_operator
+        scale=(float(np.max(np.abs(op.data))) if op.nnz else 0.)*max(abs(system.anode_V),abs(system.cathode_V),1.)
+        current_reference=max(float(np.max(np.abs(total))),1e-4*scale,1e-30)
         relative_current=max_current/current_reference
+        # Terminal balance: the summed cell defect is exactly the anode-cathode(-wall) imbalance that the
+        # current graph and power ledgers rely on, so accept only what those consumers can accept.
+        f=system.faces
+        ia=float(np.sum(total[f.anode]));ic=float(np.sum(total[f.cathode]))
+        terminal=abs(float(np.sum(defect)))/max(current_reference,abs(ia),abs(ic))
         return {'true_absolute_residual_l2':abs_l2,
                 'true_relative_residual_l2':abs_l2/max(rhs_l2,1e-30),
                 'relative_residual':abs_l2/max(rhs_l2,1e-30),
@@ -567,7 +586,8 @@ class HybridElectronCurrent:
                 'max_current_residual_A':max_current,
                 'relative_current_residual':relative_current,
                 'relative_current_acceptance':1e-8,
-                'accepted':bool(abs_l2<=threshold and relative_current<=1e-8)}
+                'relative_terminal_imbalance':terminal,
+                'accepted':bool(abs_l2<=threshold and relative_current<=1e-8 and terminal<=1e-8)}
 
     def recover_result(self, system, potential_V, *, linear_metadata=None,
                        rtol=1e-10, atol=1e-14):
@@ -744,7 +764,7 @@ class HybridElectronCurrent:
                 tick=perf_counter()
                 def factor_ilu():
                     return spilu(A,drop_tol=ilu_drop_tol,fill_factor=ilu_fill_factor)
-                def run_gmres(M):
+                def run_gmres(M,start=None,tol=None):
                     def matvec(x):
                         record['matvec_count']+=1
                         return A@x
@@ -754,7 +774,7 @@ class HybridElectronCurrent:
                         count[0]+=1;record['iterations']+=1
                     tick=perf_counter()
                     try:
-                        phi,info=gmres(counted,b,x0=x0,rtol=rtol,atol=atol,
+                        phi,info=gmres(counted,b,x0=x0 if start is None else start,rtol=rtol if tol is None else tol,atol=atol,
                             maxiter=maxiter,restart=restart,M=M,
                             callback=iteration,callback_type='pr_norm')
                     finally:record['solve_seconds']+=perf_counter()-tick
@@ -772,7 +792,9 @@ class HybridElectronCurrent:
                         factor=factor_ilu()
                         M=LinearOperator(A.shape,matvec=factor.solve,dtype=float)
                     elif preconditioner=='ilu_reuse':
-                        key=(A.shape,A.nnz,system.operator_version,float(ilu_drop_tol),float(ilu_fill_factor))
+                        # No nnz: compatible-corner matrices prune exact-zero cancellations state by state, and a
+                        # stale factor of any same-shape matrix is still a valid preconditioner.
+                        key=(A.shape,system.operator_version,float(ilu_drop_tol),float(ilu_fill_factor))
                         cache=self._ilu_cache
                         reason=None
                         if cache is None:reason='no cached factor'
@@ -798,18 +820,26 @@ class HybridElectronCurrent:
                         tick=perf_counter()
                         cache.update(factor=factor_ilu(),age=0,refresh_next=False)
                         record['setup_seconds']+=perf_counter()-tick
-                        reuse.update(retried_with_fresh_factor=True,factor='fresh_after_stale_failure',
+                        reuse.update(retried_with_fresh_factor=True,factor='fresh_after_stale_failure',age=0,
                                      stale_failure='gmres info='+str(info) if info!=0 else 'acceptance failed')
                         M=LinearOperator(A.shape,matvec=cache['factor'].solve,dtype=float)
                         phi,info,used=run_gmres(M)
                         check=self.assess_candidate(system,phi,rtol=rtol,atol=atol)
-                        if info==0 and check['accepted']:cache['fresh_iterations']=used
+                        cache['fresh_iterations']=used if info==0 and check['accepted'] else None
+                        if cache['fresh_iterations'] is None:cache['refresh_next']=True
                     elif reuse['factor']=='fresh':
                         if info==0 and check['accepted']:cache['fresh_iterations']=used
+                        else:cache['refresh_next']=True
                     elif cache['fresh_iterations'] is not None and used>ilu_reuse_iteration_ratio*max(cache['fresh_iterations'],1):
                         cache['refresh_next']=True
                     reuse['iterations']=used
                     reuse['refresh_scheduled']=bool(cache['refresh_next'])
+                if info==0 and not check['accepted']:
+                    # GMRES met its l2 tolerance but not the local/terminal current gate: continue from this
+                    # iterate with a tighter tolerance once before any direct fallback.
+                    phi,info,used=run_gmres(M,start=phi,tol=rtol*1e-3)
+                    check=self.assess_candidate(system,phi,rtol=rtol,atol=atol)
+                    record['gmres_tightened_continuation']=True
                 record['gmres_info']=int(info)
                 if info!=0 or not check['accepted']:
                     raise RuntimeError('GMRES failed status or true-residual/current acceptance: info='+str(info))

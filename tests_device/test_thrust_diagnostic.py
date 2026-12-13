@@ -16,10 +16,12 @@ class ThrustDiagnosticTests(unittest.TestCase):
     def test_control_volume_balance_recovers_constant_force(self):
         h, dt = self.history()
         d = thrust_diagnostics(h, SimpleNamespace(), dt)
-        expected = 2e-3-5e-4+1e-3+3e-4
+        expected = 2e-3+1e-3+3e-4          # injector reaction is part of the device (not subtracted)
         self.assertAlmostEqual(d['second_half_mean_thrust_N'], expected, places=12)
         np.testing.assert_allclose(d['thrust_step_N'][1:], expected, rtol=1e-12)
         self.assertAlmostEqual(sum(d['components_N'].values()), expected, places=12)
+        self.assertAlmostEqual(d['channel_force_on_gas_N'], expected-5e-4, places=12)
+        self.assertAlmostEqual(d['injected_gas_momentum_flux_N'], 5e-4, places=12)
         self.assertAlmostEqual(d['anode_mass_flow_kg_s'], 5e-6, places=15)
         self.assertAlmostEqual(d['specific_impulse_s'], expected/(5e-6*9.80665), places=9)
         self.assertAlmostEqual(d['thrust_to_power_mN_per_kW'], 1e6*expected/400., places=9)
@@ -28,7 +30,7 @@ class ThrustDiagnosticTests(unittest.TestCase):
         h, dt = self.history(store=0.)
         d = thrust_diagnostics(h, SimpleNamespace(), dt)
         self.assertEqual(d['components_N']['channel_momentum_change'], 0.)
-        self.assertAlmostEqual(d['second_half_mean_thrust_N'], 2e-3-5e-4+3e-4, places=12)
+        self.assertAlmostEqual(d['second_half_mean_thrust_N'], 2e-3+3e-4, places=12)
 
 
 if __name__ == '__main__':

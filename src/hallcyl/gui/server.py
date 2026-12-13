@@ -154,6 +154,9 @@ def device_defaults():
     return items
 
 
+MAX_RUNNING_JOBS = 2
+
+
 def start_device_job(payload):
     from hallcyl.device import DeviceConfig
     known = {f.name for f in fields(DeviceConfig)}
@@ -162,27 +165,34 @@ def start_device_job(payload):
     cells = config.get('nr', 3) * config.get('ntheta', 8) * config.get('nz', 8)
     if cells > 4096 or config.get('steps', 100) > 2000:
         raise ValueError('GUI device runs are limited to 4096 cells and 2000 steps; use the CLI for larger runs')
+    if sum(1 for j in _jobs.values() if j['status'] == 'running') >= MAX_RUNNING_JOBS:
+        raise ValueError(f'At most {MAX_RUNNING_JOBS} device runs may run at once')
     job = time.strftime('%Y%m%d-%H%M%S') + '-' + uuid.uuid4().hex[:6]
     folder = RUNS / job
     folder.mkdir(parents=True, exist_ok=False)
     (folder / 'input_config.json').write_text(json.dumps(config, indent=2))
     command = [sys.executable, '-m', 'hallcyl', 'device-run', '--config', str(folder / 'input_config.json'),
                '--output', str(folder / 'output'), '--progress']
-    process = subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    # stderr is merged into stdout so a chatty child can never fill an undrained pipe and stall.
+    process = subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                stdin=subprocess.DEVNULL)
     state = {'id': job, 'folder': str(folder), 'status': 'running', 'progress': [], 'started': time.time(),
              'stderr': '', 'config': config}
     _jobs[job] = state
 
     def follow():
+        other = []
         for line in process.stdout:
             line = line.strip()
             if line.startswith('{') and '"step"' in line:
                 try:
                     state['progress'].append(json.loads(line))
+                    continue
                 except json.JSONDecodeError:
                     pass
-        state['stderr'] = process.stderr.read()[-4000:]
+            other.append(line)
+            del other[:-200]
+        state['stderr'] = '\n'.join(other)[-4000:]
         code = process.wait()
         state['status'] = 'finished' if code == 0 else 'failed'
         state['returncode'] = code
@@ -197,11 +207,11 @@ def job_status(job):
         # Finished run from an earlier server session (strict id pattern; no path traversal).
         meta_time = (RUNS / job / 'output' / 'metadata.json').stat().st_mtime
         state = {'id': job, 'folder': str(RUNS / job), 'status': 'finished', 'progress': [], 'started': meta_time,
-                 'elapsed_s': 0.0, 'stderr': '', 'config': json.loads((RUNS / job / 'input_config.json').read_text())}
+                 'elapsed_s': None, 'stderr': '', 'config': json.loads((RUNS / job / 'input_config.json').read_text())}
     if state is None:
         raise KeyError('Unknown job')
     out = {k: state[k] for k in ('id', 'status', 'progress', 'config') if k in state}
-    out['elapsed_s'] = state.get('elapsed_s', time.time() - state['started'])
+    out['elapsed_s'] = state['elapsed_s'] if 'elapsed_s' in state else time.time() - state['started']
     if state['status'] == 'failed':
         out['error'] = state['stderr']
     if state['status'] == 'finished':
@@ -242,6 +252,8 @@ def load_study(relative):
     if ROOT not in path.parents or path.suffix != '.json':
         raise ValueError('Study path must be a report inside the repository')
     report = json.loads(path.read_text())
+    if not isinstance(report, dict):
+        raise ValueError('Study report must be a JSON object')
     rows = []
     for r in report.get('records', []):
         if r.get('status') != 'accepted':
@@ -303,7 +315,18 @@ class Handler(BaseHTTPRequestHandler):
             return self._guard(lambda: load_study(unquote(query.get('path', ''))))
         self._send(404, {'error': 'not found'})
 
+    def _local_request(self):
+        """Only same-origin requests addressed to this loopback server (blocks cross-site and DNS-rebinding POSTs)."""
+        port = self.server.server_address[1]
+        allowed = {f'127.0.0.1:{port}', f'localhost:{port}'}
+        origin = self.headers.get('Origin')
+        return self.headers.get('Host') in allowed and (origin is None or origin.split('://', 1)[-1] in allowed)
+
     def do_POST(self):
+        if not self._local_request():
+            return self._send(403, {'error': 'forbidden: requests must come from the local GUI page'})
+        if (self.headers.get('Content-Type') or '').split(';')[0].strip() != 'application/json':
+            return self._send(415, {'error': 'Content-Type must be application/json'})
         length = int(self.headers.get('Content-Length', 0))
         if length > 1_000_000:
             return self._send(413, {'error': 'request too large'})
@@ -311,6 +334,8 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length) or b'{}')
         except json.JSONDecodeError:
             return self._send(400, {'error': 'invalid JSON'})
+        if not isinstance(payload, dict):
+            return self._send(400, {'error': 'request body must be a JSON object'})
         if self.path == '/api/current-solve':
             return self._guard(lambda: current_solve(payload))
         if self.path == '/api/device-run':

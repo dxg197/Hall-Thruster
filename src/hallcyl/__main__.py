@@ -41,6 +41,11 @@ def main():
         from .device import DeviceConfig, load_device_config, run_device, write_device_results
         from dataclasses import replace
         cfg = load_device_config(args.config) if args.config else DeviceConfig().validate()
+        solver = args.current_solver or getattr(cfg, 'electron_solver', 'direct')
+        if args.current_preconditioner and solver == 'direct':
+            parser.error('--current-preconditioner applies only with --current-solver gmres or cnn')
+        if args.cnn_model and solver != 'cnn':
+            parser.error('--cnn-model applies only with --current-solver cnn')
         overrides={}
         if args.current_solver:overrides['electron_solver']=args.current_solver
         if args.current_preconditioner:overrides['electron_preconditioner']=args.current_preconditioner

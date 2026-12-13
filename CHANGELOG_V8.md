@@ -49,7 +49,7 @@
   - **Tests:** `tests_device/test_ilu_reuse.py`.
   - **Coupled benchmark** (`scripts/benchmark_ilu_reuse_v8.py`; `results/v8_ilu_reuse`): at 6×16×12, current
     solve time was 0.284 s direct vs 0.242 s with a fresh ILU vs 0.073 s with reuse. The final potential agreed
-    with the direct run to 1.1e-9 V. One stale factor failed and was refreshed and retried as designed.
+    with the direct run to 1.1e-9 V. Two stale factors failed and were refreshed and retried as designed.
   - At this grid the current solve is <1% of the run. Isolated solves at 24×64×48 take 104 s direct, 10.1 s
     with a fresh ILU and 0.25 s with a reused factor.
 - **Exact θ-symmetric Biot–Savart response** (`ConservativeCurrentGraph`; `magnetic_theta_symmetric_response`,
@@ -77,8 +77,8 @@
   - **Reactions on the device:** the magnetic circuit (−∫J×B), electron pressure on the anode and wall
     absorption. Their sum is compared with the momentum-balance thrust.
   - **Standard 16 ns case:**
-    - momentum thrust 8.156 mN vs summed reactions 8.118 mN (0.47%);
-    - heavy ledger residual 1.5 µN;
+    - momentum thrust 9.207 mN (including the 1.051 mN injector reaction) vs summed reactions 9.172 mN (0.38%);
+    - heavy ledger residual 0.23 µN;
     - electron balance residual 0.26% of J×B;
     - reaction on the magnetic circuit −7.93 mN;
     - anomalous drag (a momentum sink with no modeled reaction) 7 µN.
@@ -129,6 +129,72 @@
   - corrects the corner-scheme metadata strings;
   - reports `None` for face-local constitutive defects, which do not apply to corner fluxes.
 
+## Full-code review fixes (2026-12-13)
+Four independent review agents (Fable) covered the electron solve, the device loop, the magnetics and the
+ML/GUI/CLI/scripts. Every fix below was reproduced first and has a regression test
+(`tests_device/test_review_fixes_v8.py`, `tests_device/test_gui_cli_guards.py`).
+
+**Physics and numerics**
+- **Azimuthal-field guard:** with an azimuthal field (B_θ) at Hall parameter ≳ 3, `legacy` and
+  `boundary_constrained` returned *accepted* but unphysical fields.
+  - Example: 30 V discharge, potential −903 to +2338 V, some solves with negative anode current.
+  - The assembly now refuses an azimuthal Hall parameter above 2.5 for those two schemes and points to
+    `compatible_corner`, which stays physical.
+  - Device states peak at about 0.4, so the guard never triggers there.
+- **`compatible_corner` operator v2:** θ- and z-face weights at interior corners now use cylindrical
+  sub-volumes, (1 ± dr/4r).
+  - The ±dr/(8r) error in wall-cell face currents is removed (uniform J_z is now exact).
+  - Results computed with v1 (the v8 study and the stabilization-closure study) were not rerun.
+- **Acceptance gate:**
+  - It now also requires terminal balance, which the current graph needs. Before, GMRES/CNN device runs
+    could pass the gate and then crash.
+  - It uses a physical current-scale floor, so equipotential states are accepted instead of raising.
+  - GMRES that meets its l2 tolerance but not the current gate continues once with a 1000× tighter
+    tolerance before falling back to the direct solve.
+- **ILU reuse:**
+  - The cache key no longer includes the matrix entry count, which made `compatible_corner` refactor at
+    every step.
+  - Stale-failure bookkeeping is fixed (age and refresh scheduling).
+
+**Device diagnostics** (these change reported numbers, not the dynamics)
+- **Thrust definition:** thrust no longer subtracts the injected gas momentum. The gas distributor is part
+  of the thruster, so the standard case goes from 8.156 to 9.207 mN.
+  - The channel-only force is reported separately as `channel_force_on_gas_N`, and the injector reaction
+    as `injected_gas_momentum_flux_N`.
+- **Force averaging window:** it is shifted one record, because a field acts in the step after it is
+  recorded. The heavy-ledger residual drops from 1.5 µN to 0.23 µN.
+- **Snapshots:** they accumulate sources between snapshots, so `snapshot_every > 1` is exact.
+- **Single-step runs:** `steps = 1` now has a real averaging window.
+- **Plume:** efficiency and the far-field histogram use forward ions only. A backward beam no longer scores
+  as collimated.
+
+**Magnetics**
+- The Biot–Savart cache evicts its oldest entries instead of clearing everything.
+- An empty cached target no longer crashes.
+
+**Tools**
+- **CLI:** a preconditioner or CNN model flag that the chosen solver would ignore is now an error.
+- **GUI:**
+  - It accepts only same-origin localhost JSON posts, with at most 2 concurrent device runs.
+  - stderr is merged into stdout, removing a pipe deadlock.
+  - Non-object bodies get a 400, and ring maps use the run's radii.
+- **Study metrics:**
+  - The flow-moment bootstrap now resamples training seeds, as pre-registered. Field alignment is no longer
+    separated.
+  - Terminal-current ratios in the closure study are floored at 1e-10.
+
+**Known limitations found but not changed**
+- **Wall-sheath closure:** it uses the per-step macro-ion shot current, so the sheath drop depends on dt
+  and particle weight, and refining dt to 2.5e-10 s aborts.
+  - A time-averaged current needs a redesign of the per-step ion-sheath-work/electron-loss pairing. A
+    quick averaging attempt broke that ledger and was reverted.
+- **Default `legacy` θ-face rotation:** averaging rotated neighbours shrinks B_r and B_θ by cos(Δθ/2),
+  which is 8% at nθ = 8. Left unchanged so the v7 default stays bit-identical; use `compatible_corner`.
+- **Material magnetics:** `source_face_B_T` must be face averages. Pointwise 1/r samples are amplified by
+  μr in iron.
+- **Particle Bz gather:** it uses the mapped Whitney-face form, which is exactly divergence-free but does
+  not reproduce a uniform Bz off the cell centre.
+
 ## Unchanged by design
 - The defaults stay `legacy` with a direct solve.
 - The v6 CNN weights are still rejected. The CNN contract does not support `compatible_corner`, so
@@ -138,6 +204,6 @@
 - The particle/face-work defect and the cathode attachment gap are still reported.
 
 ## Verification after the change
-- 280 tests passed, 0 skipped. See `results/m1_verification_v8`.
+- 292 tests passed, 0 skipped. See `results/m1_verification_v8`.
 - 93/93 study solves were accepted, and source hashes were unchanged during the studies.
 - The coupled 16-step `compatible_corner` device run passed. See `results/v8_coupled`.

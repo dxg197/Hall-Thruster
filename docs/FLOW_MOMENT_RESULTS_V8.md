@@ -10,17 +10,17 @@ evaluation reports; the 406 MB of snapshots are regenerable and not committed).
 - **Labels:** exact face transfers and ionization. Per-cell ion continuity closes to 1e-16.
 
 ## Pre-registered outcomes (skill = 1 − Σ error / Σ error of `rate`, test set)
-| Arm | Skill vs `rate` | 95% interval (cluster bootstrap) |
+| Arm | Skill vs `rate` | 95% interval (runs × training seeds bootstrap) |
 |---|---:|---|
 | persistence | 0.450 | [0.438, 0.464] |
-| cnn | 0.475 | [0.472, 0.479] |
-| dtrn | 0.475 | [0.471, 0.479] |
-| dtrn_uniform | 0.472 | [0.468, 0.477] |
+| cnn | 0.475 | [0.471, 0.480] |
+| dtrn | 0.475 | [0.470, 0.480] |
+| dtrn_uniform | 0.472 | [0.467, 0.477] |
 | dtrn_noattn | 0.473 | [0.469, 0.479] |
 
-- **Primary, `dtrn` − `cnn`:** −0.0002, interval [−0.0017, +0.0014]. **NOT_SEPARATED.**
-- **Field alignment, `dtrn` − `dtrn_uniform`:** +0.0029, interval [+0.0023, +0.0037]. Separated, but tiny.
-- **Attention, `dtrn` − `dtrn_noattn`:** +0.0011, interval [−0.0005, +0.0028]. Not separated.
+- **Primary, `dtrn` − `cnn`:** −0.0002, interval [−0.0039, +0.0033]. **NOT_SEPARATED.**
+- **Field alignment, `dtrn` − `dtrn_uniform`:** +0.0029, interval [−0.0006, +0.0062]. Not separated.
+- **Attention, `dtrn` − `dtrn_noattn`:** +0.0011, interval [−0.0029, +0.0049]. Not separated.
 - **Parameter counts:** 39.2k–40.5k, matched to within 3%. Every arm conserves inventory exactly (flux form).
 - **Twin noise reference:**
   - `rate` error is 1.96× the noise reference. That is expected: it is a noisy past realization predicting a
@@ -33,7 +33,7 @@ evaluation reports; the 406 MB of snapshots are regenerable and not committed).
 - **Long-window rates:** classical mean-rate baselines over 128 steps and over the whole history scored 0.36
   and 0.41. Both are below persistence.
 - **Learned vs persistence:** the skill difference is +0.025 for `cnn` [+0.014, +0.035] and +0.024 for
-  `dtrn` [+0.015, +0.034]. That is about 4.5% lower squared error than the best classical predictor.
+  `dtrn` [+0.015, +0.035]. That is about 4.5% lower squared error than the best classical predictor.
 
 ## Scoring of the written predictions
 | Prediction | Belief | Outcome |
@@ -42,7 +42,7 @@ evaluation reports; the 406 MB of snapshots are regenerable and not committed).
 | Any learned arm beats `rate` by >10% skill | 35% | ✓ (47%, but mostly by denoising) |
 | Primary NOT_SEPARATED | 60% | ✓ |
 | DTRN_HELPS | 30% | ✗ |
-| Field alignment matters | 25% | ✓ statistically, but negligible (+0.3% skill) |
+| Field alignment matters | 25% | ✗ (+0.3% skill, not separated once seed variance is included) |
 | Learned errors ≥ 2× noise reference | 70% | ✗ (1.02–1.04×; at the floor) |
 
 ## Reading
@@ -57,3 +57,12 @@ evaluation reports; the 406 MB of snapshots are regenerable and not committed).
   (~1e5 steps). Testing whether structure matters needs longer horizons, where signal exceeds noise. That in
   turn needs faster heavy-species time-stepping, such as neutral subcycling, before learned acceleration is
   worth revisiting.
+
+## Corrections after the 2026-12-13 code review
+- **Bootstrap:** the first version resampled test runs only. The pre-registration specified runs *crossed with
+  training seeds*, so the intervals above now resample seeds as well, independently per arm. The primary interval widened
+  from [−0.0017, +0.0014] to [−0.0039, +0.0033] and is still NOT_SEPARATED. The field-alignment contrast, first reported
+  as "separated, but tiny" ([+0.0023, +0.0037]), is **not separated** under the specified bootstrap.
+- **Starting point:** the pre-registration says learned arms "start as `rate`". With a zero-initialized head, the
+  softplus ionization term is 0.17·s rather than 0 in cells with no recent ionization, so an untrained arm's error is
+  0.992× `rate`, not exactly 1. This has a negligible effect on the results.

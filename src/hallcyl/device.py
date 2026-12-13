@@ -369,7 +369,11 @@ def thrust_diagnostics(history,cfg,dt):
     Axial momentum balance of the heavy gas in the channel control volume gives the
     force the device exerts on the gas (equal and opposite to the thrust on the device):
 
-        F = dP_channel/dt + [p_z out through exit] - [p_z injected] + electron pressure on the exit plane
+        F = dP_channel/dt + [p_z out through exit] + electron pressure on the exit plane
+
+    The injected gas momentum is NOT subtracted: the gas distributor is part of the
+    thruster, so its reaction is part of the force on the device (2026-12-13 review).
+    The channel-only balance (dP/dt + out - in) is kept for the heavy-ledger check.
 
     Exhaust ions and neutrals carry the outflow; anode-absorbed particles are a
     device-surface momentum exchange and belong to F through the inventory change.
@@ -379,28 +383,32 @@ def thrust_diagnostics(history,cfg,dt):
     not included, and short runs are transients, not steady operation.
     """
     net=(history['exhaust_ion_axial_momentum_Ns']+history['exhaust_neutral_axial_momentum_Ns']
-         -history['injected_axial_momentum_Ns']+history['channel_heavy_axial_momentum_Ns'])
+         +history['channel_heavy_axial_momentum_Ns'])
     step=np.concatenate([[0.],np.diff(net)/dt])+history['exit_electron_pressure_force_N']
     steps=len(net)-1;t=np.arange(len(net))*dt
     running=np.concatenate([[step[0]],np.cumsum(step[1:])/np.arange(1,steps+1)]) if steps else step.copy()
-    half=max(1,steps//2);window=slice(half+1,steps+1) if steps>1 else slice(1,2)
+    half=steps//2 if steps>1 else 0;window=slice(half+1,steps+1) if steps>1 else slice(1,2)
+    # Field-derived forces recorded at the end of step k push particles during step k+1, so their window is
+    # shifted one record earlier than the momentum-rate window (2026-12-13 review).
+    force_window=slice(half,steps) if steps>1 else slice(0,1)
     span=max(dt*len(step[window]),dt)
     ion=(history['exhaust_ion_axial_momentum_Ns'][-1]-history['exhaust_ion_axial_momentum_Ns'][half])/span
     neutral=(history['exhaust_neutral_axial_momentum_Ns'][-1]-history['exhaust_neutral_axial_momentum_Ns'][half])/span
     injected=(history['injected_axial_momentum_Ns'][-1]-history['injected_axial_momentum_Ns'][half])/span
     pressure=float(np.mean(history['exit_electron_pressure_force_N'][window]))
     inventory=(history['channel_heavy_axial_momentum_Ns'][-1]-history['channel_heavy_axial_momentum_Ns'][half])/span
-    total=ion+neutral-injected+inventory+pressure
+    total=ion+neutral+inventory+pressure
+    channel_total=total-injected
     # Measured injected (anode) mass flow over the same window, including valve/plenum lag.
     mdot=XENON_MASS_KG*float(history['injected_atoms'][-1]-history['injected_atoms'][half])/span
     power=float(np.mean(history['terminal_power_W'][window]))
     forces=None
     if 'force_JxB_total_z_N' in history:
         keys=[k for k in history if k.startswith('force_') or k=='electron_momentum_balance_residual_z_N']
-        forces={k:float(np.mean(history[k][window])) for k in keys}
+        forces={k:float(np.mean(history[k][force_window])) for k in keys}
         anode_rate=(history['anode_heavy_axial_momentum_Ns'][-1]-history['anode_heavy_axial_momentum_Ns'][half])/span
         wall_rate=(history['wall_heavy_axial_momentum_Ns'][-1]-history['wall_heavy_axial_momentum_Ns'][half])/span
-        heavy=total-pressure
+        heavy=channel_total-pressure
         predicted=forces['force_electric_on_ions_z_N']-anode_rate-wall_rate
         forces.update({
             'heavy_momentum_thrust_N':float(heavy),
@@ -409,11 +417,12 @@ def thrust_diagnostics(history,cfg,dt):
             'anode_absorbed_axial_momentum_rate_N':float(anode_rate),
             'wall_absorbed_axial_momentum_rate_N':float(wall_rate),
             'magnetic_reaction_on_device_z_N':float(-forces['force_JxB_total_z_N']),
-            'anode_electron_pressure_force_N':float(np.mean(history['anode_electron_pressure_force_N'][window])),
+            'anode_electron_pressure_force_N':float(np.mean(history['anode_electron_pressure_force_N'][force_window])),
+            'injector_reaction_N':float(injected),
             'device_force_from_reactions_N':float(forces['force_JxB_total_z_N']
-                +np.mean(history['anode_electron_pressure_force_N'][window])-anode_rate-wall_rate),
+                +np.mean(history['anode_electron_pressure_force_N'][force_window])-anode_rate-wall_rate+injected),
             'note':('Device force from reactions = JxB (on the magnetic circuit) + anode electron pressure - momentum '
-                    'absorbed at anode/walls; compare with the momentum-balance thrust. '
+                    'absorbed at anode/walls + injector reaction; compare with the momentum-balance thrust. '
                     'Heavy ledger: dP/dt + out - in = F_E(ions) - momentum absorbed at anode and walls '
                     '(CEX is internal; electron-neutral drag is not transferred to neutral particles). '
                     'Electron balance: F_E(e) + F_p + JexB + drags = residual; the anomalous drag is a closure '
@@ -423,13 +432,15 @@ def thrust_diagnostics(history,cfg,dt):
         'averaging_window_s':[float(t[half]),float(t[-1])],
         'second_half_mean_thrust_N':float(total),
         'components_N':{'exhaust_ions':float(ion),'exhaust_neutrals':float(neutral),
-                        'injected_gas':float(-injected),'channel_momentum_change':float(inventory),
+                        'channel_momentum_change':float(inventory),
                         'exit_electron_pressure':pressure},
+        'injected_gas_momentum_flux_N':float(injected),
+        'channel_force_on_gas_N':float(channel_total),
         'anode_mass_flow_kg_s':float(mdot),
         'specific_impulse_s':float(total/(mdot*G0_M_S2)) if mdot>0 else None,
         'mean_terminal_power_W':power,
         'thrust_to_power_mN_per_kW':float(1e6*total/power) if power>0 else None,
-        'definition':'Control-volume axial momentum balance: dP_channel/dt + exhaust momentum flux - injected momentum flux + exit-plane electron pressure; mean over the second half of the run (after the feed step). Positive = thrust.',
+        'definition':'Control-volume axial momentum balance around the thruster (gas distributor included): dP_channel/dt + exhaust momentum flux + exit-plane electron pressure; mean over the second half of the run (after the feed step). Positive = thrust.',
         'status':'diagnostic only; not steady operation, not hardware validated',
         'not_included':['plume and cathode flow beyond the domain','ion pressure (cold-ion approximation)',
                         'magnetic/wall reaction-force cross-check']}
@@ -593,8 +604,11 @@ def run_device(config,*,progress=None):
         losses=reaction['electron_energy_loss_J_cells']+excitation
         ion_face={k:push[f'charge_transfer_{k}_C']/dt for k in ('r','theta','z')}
         if cfg.snapshot_every:
-            step_sources.update({f'ion_face_{k}_atoms':push[f'charge_transfer_{k}_C']/QE for k in ('r','theta','z')})
-            step_sources['ionized_atoms_cells']=reaction['electron_energy_loss_J_cells']/(QE*IONIZATION_ENERGY_EV)
+            # Accumulated since the previous snapshot (exact interval sources for snapshot_every > 1).
+            for k in ('r','theta','z'):
+                step_sources[f'ion_face_{k}_atoms']=step_sources.get(f'ion_face_{k}_atoms',0.)+push[f'charge_transfer_{k}_C']/QE
+            step_sources['ionized_atoms_cells']=(step_sources.get('ionized_atoms_cells',0.)
+                +reaction['electron_energy_loss_J_cells']/(QE*IONIZATION_ENERGY_EV))
         # The current solve and output capacitor share the same midpoint
         # terminal voltage. Particle force remains partitioned; its separate
         # particle/face work defect is retained below.
@@ -624,6 +638,10 @@ def run_device(config,*,progress=None):
         # Iterate the logarithmic sheath drop at accepted electron temperature.
         # The bulk conductivity/heat-conductivity state is still lagged in this
         # partitioned first-order driver; only the wall closure iterates here.
+        # KNOWN LIMITATION (2026-12-13 review): this is the per-step macro-ion shot current (charge/dt), so the
+        # logarithmic sheath drop depends on dt and particle weight, and refining dt can exceed the classical
+        # sheath capacity and abort.  A time-averaged current needs a matching redesign of the per-step ion
+        # sheath-work/electron-loss pairing in boundary_energy/surfaces; not changed here.
         ir=ion_face['r']
         predicted=Te.copy()
         for wall_iteration in range(1,21):
@@ -706,7 +724,7 @@ def run_device(config,*,progress=None):
         momentum['exhaust_neutral_axial_momentum_Ns']+=float(np.sum(pz[exhaust&(events.charge_state==0)]))
         momentum['anode_heavy_axial_momentum_Ns']+=float(np.sum(pz[events.boundary_code==2]))
         momentum['wall_heavy_axial_momentum_Ns']+=float(np.sum(pz[events.boundary_code<2]))
-        if step>max(1,cfg.steps//2) or cfg.steps<2:
+        if step>cfg.steps//2 or cfg.steps<2:
             take=exhaust&(events.charge_state==1)
             plume_events.append((events.weights_atoms[take],events.position_rtheta_z[take],events.velocity_rtheta_z_m_s[take]))
         totals['exhaust_kinetic_J']+=float(events.kinetic_energy_J[exhaust].sum())
@@ -733,9 +751,10 @@ def run_device(config,*,progress=None):
                                total_face_current_A=cur.total_face_current_A)
             refresh_times.append(step*dt)
         record(step)
-        if cfg.snapshot_every and step%cfg.snapshot_every==0:
-            step_sources['injected_atoms']=float(new.atoms) if feed_step.mass_to_inject_kg>0 else 0.
-            snapshot(step)
+        if cfg.snapshot_every:
+            step_sources['injected_atoms']=step_sources.get('injected_atoms',0.)+(float(new.atoms) if feed_step.mass_to_inject_kg>0 else 0.)
+            if step%cfg.snapshot_every==0:
+                snapshot(step);step_sources.clear()
         if progress is not None and (step%max(1,cfg.steps//10)==0 or step==cfg.steps):
             progress({'step':step,'steps':cfg.steps,'Te_max_eV':float(Te.max()),'particles':len(particles)})
     history={key:np.asarray([row[key] for row in records]) for key in records[0]}

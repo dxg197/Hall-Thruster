@@ -2,7 +2,8 @@
 
 Pre-registration: `docs/STABILIZATION_CLOSURE_PREREG_V8.md`. Code: `src/hallcyl/stabilization_closure.py` (opt-in hook via
 `compatible_options={'stabilization_closure': ...}`) and `scripts/stabilization_closure_v8.py`. Evidence:
-`results/stabilization_closure_v8/` (plan, trained closures and histories, gradient check, 495 evaluation rows, report).
+`results/stabilization_closure_v8/` (plan, trained closures and histories, gradient check, 594 evaluation rows
+(495 of them compatible-corner solves with a work audit), report).
 
 ## Verification of the construction
 - **Zero closure:** bit-identical matrix, right-hand side and potential.
@@ -88,3 +89,16 @@ Pre-registration: `docs/STABILIZATION_CLOSURE_PREREG_V8.md`. Code: `src/hallcyl/
 4. **Recommendation:** keep the closure opt-in and research-only. Do not ship a learned closure as a default. If
    anything is adopted for `compatible_corner`, it should be `hall_physics`, after a device-level check. `legacy` + direct
    remain the defaults.
+
+## Correction after the 2026-12-13 code review
+- **Terminal-current contrast:** terminal current error is exact to roundoff (~1e-13) in the plain cases. Log-ratios
+  of those values were noise and dominated the pre-registered terminal-current secondary, which first read 0.71
+  [0.48, 1.00] at 9×24×24.
+- **Fix:** the metric is now floored at 1e-10. `field_hall` vs `base` terminal current is then 0.88 [0.67, 1.06],
+  0.95 [0.84, 1.07] and 1.03 [0.91, 1.25] at 3×8×8, 6×16×16 and 9×24×24: **not separated** at any grid.
+- **Unaffected:** no other number in this document changes.
+- **`boundary_constrained` context after the azimuthal-field guard:** 10 of the 24 test cases have an azimuthal Hall
+  parameter above 2.5. The guard added after the review now refuses those cases for `boundary_constrained`.
+  - On the 14 remaining cases, `boundary_constrained` vs `base` is 0.62, 0.60 and 0.59 at the three grids.
+  - So the "~30% more accurate" context claim holds, and is ~40% on cases inside the guard's range.
+  - All closure-study numbers were computed with `compatible_corner` operator v1, before the wall-cell weight fix (v2).

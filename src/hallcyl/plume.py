@@ -44,8 +44,11 @@ def plume_diagnostics(weights_atoms, position_rtheta_z, velocity_rtheta_z_m_s, d
         return float(np.degrees(polar[order][min(np.searchsorted(cumulative, q), n-1)]))
     mass_rate = XENON_MASS_KG*w/duration_s
     axial_momentum = float(np.sum(mass_rate*vz)); total_momentum = float(np.sum(mass_rate*speed))
+    forward = vz > 0
+    forward_axial = float(np.sum(mass_rate[forward]*vz[forward])); forward_total = float(np.sum(mass_rate[forward]*speed[forward]))
     edges = np.linspace(0, np.pi/2, bins+1)
-    hist, _ = np.histogram(np.clip(polar, 0, np.pi/2-1e-12), bins=edges, weights=current)
+    # Forward hemisphere only: backward/sideways current is reported separately, not clipped into the 90 deg bin.
+    hist, _ = np.histogram(polar[forward], bins=edges, weights=current[forward])
     solid = 2*np.pi*(np.cos(edges[:-1])-np.cos(edges[1:]))
     out.update({
         'beam_current_A': beam,
@@ -57,7 +60,10 @@ def plume_diagnostics(weights_atoms, position_rtheta_z, velocity_rtheta_z_m_s, d
         'divergence_half_angle_90_deg': quantile_angle(.9),
         'divergence_half_angle_95_deg': quantile_angle(.95),
         'current_weighted_mean_cos': float(np.sum(current*np.cos(polar))/beam),
-        'divergence_efficiency': float((axial_momentum/total_momentum)**2) if total_momentum > 0 else None,
+        # Forward ions only, so a backward beam cannot score as perfectly collimated; scaled by the forward share
+        # of momentum so backward ions still lower it.
+        'divergence_efficiency': (float((forward_axial/forward_total)**2*max(axial_momentum, 0.)/forward_axial)
+                                  if forward_total > 0 and forward_axial > 0 else None),
         'far_field_polar_bin_edges_deg': np.degrees(edges).tolist(),
         'far_field_current_density_A_m2': (hist/(solid*far_field_radius_m**2)).tolist(),
         'status': 'diagnostic; transient start-up statistics' })
