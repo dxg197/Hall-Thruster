@@ -5,7 +5,7 @@ from hallcyl.mesh import CylindricalMesh
 from hallcyl.open_transport import OpenCylindricalFaces
 from hallcyl.current_graph import ConservativeCurrentGraph,illustrative_conservative_currents
 from hallcyl.windings import MU0,CircularWinding,fields_from_currents
-from hallcyl.material_magnetics import winding_source_fields,magnetic_face_positions
+from hallcyl.material_magnetics import winding_source_fields,magnetic_face_positions,stokes_source_faces
 
 
 class CurrentGraphTests(unittest.TestCase):
@@ -65,9 +65,11 @@ class CurrentGraphTests(unittest.TestCase):
         target=CylindricalMesh(2,3,3,.01,.08,.07)
         cells,normal=self.graph.field_with_faces(self.currents,target)
         self.assertEqual(cells.magnetic_rtheta_z_T.shape,target.shape+(3,))
-        for axis,(key,positions) in enumerate(magnetic_face_positions(target).items()):
-            direct=self.graph.field(self.currents,positions).magnetic_rtheta_z_T[...,axis]
-            np.testing.assert_allclose(normal[key],direct,rtol=3e-13,atol=1e-18)
+        # Cached face values equal an uncached Stokes evaluation of A on the edges.
+        direct=stokes_source_faces(target,lambda p,axis:
+            self.graph.field(self.currents,p).vector_potential_rtheta_z_T_m[...,axis])
+        for key in direct:
+            np.testing.assert_allclose(normal[key],direct[key],rtol=3e-13,atol=1e-18)
         zero=self.graph.field({k:np.zeros_like(v) for k,v in self.currents.items()})
         np.testing.assert_array_equal(zero.magnetic_rtheta_z_T,0.)
 
@@ -76,9 +78,10 @@ class CurrentGraphTests(unittest.TestCase):
         source=winding_source_fields(self.mesh,[coil],[2.])
         direct,_=fields_from_currents([coil],[2.],self.mesh.centers)
         np.testing.assert_allclose(source.magnetic_rtheta_z_T,direct,rtol=0,atol=0)
-        for axis,(key,positions) in enumerate(magnetic_face_positions(self.mesh).items()):
-            direct,_=fields_from_currents([coil],[2.],positions)
-            np.testing.assert_allclose(source.face_normal_B_T[key],direct[...,axis],rtol=0,atol=0)
+        direct=stokes_source_faces(self.mesh,lambda p,axis:
+            fields_from_currents([coil],[2.],p.reshape(-1,3))[1][:,axis].reshape(p.shape[:-1]))
+        for key in direct:
+            np.testing.assert_allclose(source.face_normal_B_T[key],direct[key],rtol=0,atol=0)
 
 
 if __name__=='__main__':

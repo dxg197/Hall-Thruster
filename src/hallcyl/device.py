@@ -267,9 +267,7 @@ class DeviceMagnetics:
                     total_face_current_A={key:np.zeros(shape) for key,shape in self.current_graph.faces.shapes.items()}
                 free,normal=self.current_graph.field_with_faces(total_face_current_A,self.mesh)
             else:
-                free=self.current.field(total_current_A_m2,self.mesh.centers)
-                normal={key:self.current.field(total_current_A_m2,p).magnetic_rtheta_z_T[...,i]
-                        for i,(key,p) in enumerate(self.points.items())}
+                free,normal=self.current.field_with_faces(total_current_A_m2,self.mesh)
             plasma_B=free.magnetic_rtheta_z_T
             source_metadata=free.metadata
         else:

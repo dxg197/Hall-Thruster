@@ -307,6 +307,65 @@ def magnetic_face_positions(mesh):
     return {'r':r,'theta':t,'z':z}
 
 
+EDGE_QUADRATURE_POINTS = 4
+
+
+def magnetic_edge_quadrature(mesh,points=EDGE_QUADRATURE_POINTS):
+    """Gauss-Legendre nodes on every primal edge for Stokes face fluxes.
+
+    Returns ({'r','theta','z'} node arrays, weights on [0,1]). Each array is
+    laid out [X, ntheta, Y, 3] with theta on axis 1 (theta-circulant caches
+    apply): r-edges (nr*q, ntheta, nz+1) at theta/z edges, theta-edges
+    ((nr+1)*q, ntheta, nz+1) at r/z edges, z-edges (nr+1, ntheta, nz*q).
+    """
+    if isinstance(points,bool) or not isinstance(points,(int,np.integer)) or points<1:
+        raise ValueError('Edge quadrature needs a positive integer point count')
+    s,w=np.polynomial.legendre.leggauss(int(points)); s=.5*(s+1.); w=.5*w
+    re,te,ze=mesh.r_edges_m,mesh.theta_edges_rad[:-1],mesh.z_edges_m
+    rq=(re[:-1,None]+mesh.dr_m*s[None,:]).ravel()
+    radial=np.stack(np.meshgrid(rq,te,ze,indexing='ij'),axis=-1)
+    tq=te[None,:]+mesh.dtheta_rad*s[:,None]                                  # (q, ntheta)
+    shape=(len(re),len(s),len(te),len(ze))
+    angular=np.stack([np.broadcast_to(re[:,None,None,None],shape),
+                      np.broadcast_to(tq[None,:,:,None],shape),
+                      np.broadcast_to(ze[None,None,None,:],shape)],axis=-1).reshape(len(re)*len(s),len(te),len(ze),3)
+    zq=(ze[:-1,None]+mesh.dz_m*s[None,:]).ravel()
+    axial=np.stack(np.meshgrid(re,te,zq,indexing='ij'),axis=-1)
+    return {'r':radial,'theta':angular,'z':axial},w
+
+
+def stokes_face_fields(mesh,tangential_A,weights):
+    """Face-average normal B (flux/area) from edge circulations of A.
+
+    ``tangential_A`` holds A_r, A_theta, A_z at the matching
+    ``magnetic_edge_quadrature`` nodes. Flux = closed line integral of A
+    around each oriented face, so the result is the exact face average of
+    B = curl A for any profile (e.g. B_theta = c/r) up to edge quadrature,
+    and the source flux divergence vanishes to roundoff. Point samples at face
+    centres are only O(h^2) and that error is amplified by mu_r in iron.
+    """
+    q=len(weights); nr,nt,nz=mesh.shape; w=np.asarray(weights)
+    ar=np.asarray(tangential_A['r'],float).reshape(nr,q,nt,nz+1)
+    at=np.asarray(tangential_A['theta'],float).reshape(nr+1,q,nt,nz+1)
+    az=np.asarray(tangential_A['z'],float).reshape(nr+1,nt,nz,q)
+    er=np.einsum('iqjk,q->ijk',ar,w)*mesh.dr_m
+    et=np.einsum('iqjk,q->ijk',at,w)*mesh.r_edges_m[:,None,None]*mesh.dtheta_rad
+    ez=np.einsum('ijkq,q->ijk',az,w)*mesh.dz_m
+    up=lambda e:np.roll(e,-1,axis=1)
+    flux={'r':et[:,:,:-1]+up(ez)-et[:,:,1:]-ez,
+          'theta':up(ez)[:-1]+up(er)[:,:,1:]-up(ez)[1:]-up(er)[:,:,:-1],
+          'z':er+et[1:]-up(er)-et[:-1]}
+    areas=_face_areas(mesh)
+    return {k:flux[k]/areas[k] for k in flux}
+
+
+def stokes_source_faces(mesh,vector_potential_at,points=EDGE_QUADRATURE_POINTS):
+    """Evaluate ``vector_potential_at(positions, component)`` on edges and return face-average B."""
+    nodes,weights=magnetic_edge_quadrature(mesh,points)
+    values={k:vector_potential_at(nodes[k],axis) for axis,k in enumerate(('r','theta','z'))}
+    return stokes_face_fields(mesh,values,weights)
+
+
 @dataclass
 class WindingSource:
     magnetic_rtheta_z_T: np.ndarray
@@ -314,29 +373,44 @@ class WindingSource:
     face_normal_B_T: dict
 
 
-def winding_source_fields(mesh,windings,currents_A,**quadrature_options):
-    """Actual closed-loop currents at cell and face locations, suitable for caching."""
+def winding_source_fields(mesh,windings,currents_A,*,edge_points=EDGE_QUADRATURE_POINTS,**quadrature_options):
+    """Closed-loop winding B/A at cells and exact face-average normal B, suitable for caching.
+
+    ``face_normal_B_T`` is flux/area from Stokes circulations of A on the
+    primal edges (``stokes_face_fields``), not face-centre point samples.
+    Coaxial circular windings have A = A_theta(r,z) e_theta only, so every
+    r/z-edge circulation vanishes and each theta-edge circulation is
+    A_theta*r*dtheta exactly: only one A_theta per (r,z) mesh corner is needed.
+    Mesh points inside a round wire of a resolved pack use the uniform-current
+    wire interior instead of rejecting a refined mesh.
+    """
     windings=tuple(windings)
-    faces=magnetic_face_positions(mesh)
-    shapes=[mesh.shape]+[v.shape[:-1] for v in faces.values()]
-    positions=np.concatenate([mesh.centers_rtheta_z.reshape(-1,3)]+[v.reshape(-1,3) for v in faces.values()])
+    nodes,weights=magnetic_edge_quadrature(mesh,edge_points)
+    cells=mesh.centers_rtheta_z.reshape(-1,3); ncell=len(cells)
     if all(isinstance(w,CircularWinding) for w in windings):
-        # Coaxial circular sources have exactly theta-independent physical
-        # cylindrical components. Deduplicate source queries only; the material
-        # solve and plasma-current sources remain fully nonaxisymmetric.
+        # Deduplicate source queries only; the material solve and plasma-current
+        # sources remain fully nonaxisymmetric.
+        corners=np.stack(np.meshgrid(mesh.r_edges_m,[0.],mesh.z_edges_m,indexing='ij'),axis=-1).reshape(-1,3)
+        positions=np.concatenate([cells,corners])
         rz,inverse=np.unique(positions[:,[0,2]],axis=0,return_inverse=True)
         unique_positions=np.column_stack((rz[:,0],np.zeros(len(rz)),rz[:,1]))
-        bu,au=fields_from_currents(windings,currents_A,unique_positions,**quadrature_options)
-        b,a=bu[inverse],au[inverse]
+        bu,au=fields_from_currents(windings,currents_A,unique_positions,**{'interior':'uniform_current',**quadrature_options})
+        b,a=bu[inverse[:ncell]],au[inverse[:ncell]]
+        corner_a=au[inverse[ncell:],1].reshape(mesh.nr+1,1,1,mesh.nz+1)
+        q=len(weights)
+        edge_a={'r':np.zeros(nodes['r'].shape[:-1]),'z':np.zeros(nodes['z'].shape[:-1]),
+                'theta':np.broadcast_to(corner_a,(mesh.nr+1,q,mesh.ntheta,mesh.nz+1)).reshape(nodes['theta'].shape[:-1])}
     else:
+        shapes=[v.shape[:-1] for v in nodes.values()]
+        positions=np.concatenate([cells]+[v.reshape(-1,3) for v in nodes.values()])
         b,a=fields_from_currents(windings,currents_A,positions,**quadrature_options)
-    offset=int(np.prod(mesh.shape))
-    face_b={}
-    for component,(key,shape) in enumerate(zip(faces,shapes[1:])):
-        count=int(np.prod(shape)); face_b[key]=b[offset:offset+count,component].reshape(shape)
-        offset+=count
-    return WindingSource(b[:int(np.prod(mesh.shape))].reshape(mesh.shape+(3,)),
-                         a[:int(np.prod(mesh.shape))].reshape(mesh.shape+(3,)),face_b)
+        offset=ncell;edge_a={}
+        for component,(key,shape) in enumerate(zip(nodes,shapes)):
+            count=int(np.prod(shape)); edge_a[key]=a[offset:offset+count,component].reshape(shape)
+            offset+=count
+        b,a=b[:ncell],a[:ncell]
+    face_b=stokes_face_fields(mesh,edge_a,weights)
+    return WindingSource(b.reshape(mesh.shape+(3,)),a.reshape(mesh.shape+(3,)),face_b)
 
 
 @dataclass
@@ -386,11 +460,12 @@ class FreeCurrentField:
               'scope':'instantaneous current contribution; no retarded fields, induction or global circuit closure'}
         return FreeCurrentResult(b,a,meta)
 
-    def field_with_faces(self,current_density_rtheta_z_A_m2):
-        faces=magnetic_face_positions(self.mesh)
-        centers=self.field(current_density_rtheta_z_A_m2)
-        normal={k:self.field(current_density_rtheta_z_A_m2,p).magnetic_rtheta_z_T[...,i]
-                for i,(k,p) in enumerate(faces.items())}
+    def field_with_faces(self,current_density_rtheta_z_A_m2,target_mesh=None):
+        """Cell B/A and Stokes face-average normal B on ``target_mesh`` (default: source mesh)."""
+        mesh=self.mesh if target_mesh is None else target_mesh
+        centers=self.field(current_density_rtheta_z_A_m2,mesh.centers_rtheta_z)
+        normal=stokes_source_faces(mesh,lambda p,axis:
+            self.field(current_density_rtheta_z_A_m2,p).vector_potential_rtheta_z_T_m[...,axis])
         return centers,normal
 
 
@@ -548,9 +623,9 @@ class NativeMagnetostaticSolver:
         alpha=relaxation
         for iteration in range(1,max_iterations+1):
             matrix,fmu=self._matrix(mu) if np.any(mask) else (self._vacuum_matrix,self._vacuum_faces)
-            # source_face_B_T must be face AVERAGES (flux/area).  Pointwise face-centre samples of a 1/r field
-            # are off by O((dr/r)^2), which the H_free - grad(psi) cancellation amplifies by mu_r in iron
-            # (2026-12-13 review); integrate the source over each face when cores are strongly permeable.
+            # source_face_B_T must be face AVERAGES (flux/area); the winding, current-graph and
+            # volume-current producers supply exact Stokes averages (stokes_face_fields).  Point
+            # samples are O(h^2) and the H_free - grad(psi) cancellation amplifies that by mu_r.
             source_flux={k:fmu[k]/MU0*source_faces[k]*self.areas[k] for k in self.areas}
             rhs=-_flux_divergence(source_flux)
             rhs[0]+=fmu['r'][0]*self.geometry['r'][0]*boundary['r_inner']

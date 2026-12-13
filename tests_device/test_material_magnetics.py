@@ -140,7 +140,9 @@ class MagneticMaterialTests(unittest.TestCase):
             errors.append(mesh.volume_weighted_l2(result.magnetic_rtheta_z_T-source.magnetic_rtheta_z_T)
                           /mesh.volume_weighted_l2(source.magnetic_rtheta_z_T))
             self.assertLess(result.metadata['relative_flux_divergence'],2e-13)
-        self.assertLess(errors[1],0.4*errors[0])
+        # Stokes face sources are exactly solenoidal, so the vacuum solve returns the
+        # source to roundoff at every resolution (point samples only refined as O(h^2)).
+        self.assertLess(max(errors),1e-14)
 
     def test_native_volume_current_axis_field_polarity_and_source_closure(self):
         mesh=CylindricalMesh(2,48,3,.045,.055,.03)

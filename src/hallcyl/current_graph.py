@@ -14,7 +14,7 @@ import numpy as np
 from scipy import sparse
 
 from .material_magnetics import (NativeCurrentPath, FreeCurrentResult,
-    magnetic_face_positions, _regularized_native_current_integral)
+    magnetic_face_positions, stokes_source_faces, _regularized_native_current_integral)
 from .windings import MU0
 
 
@@ -177,8 +177,10 @@ class ConservativeCurrentGraph:
                     response[first:last,component,:]=np.add.reduceat(fb*term,offsets,axis=1)
                 for component,term in enumerate((jr,jt,jz)):
                     response[first:last,component+3,:]=np.add.reduceat(fa*term,offsets,axis=1)
-            else:
+            elif normal_component<3:
                 response[first:last,0,:]=np.add.reduceat(fb*cross[normal_component],offsets,axis=1)
+            else:
+                response[first:last,0,:]=np.add.reduceat(fa*(jr,jt,jz)[normal_component-3],offsets,axis=1)
         return response
 
     def _theta_target_layout(self,target):
@@ -301,8 +303,10 @@ class ConservativeCurrentGraph:
                     response[first:last,component,:]=np.add.reduceat(fb*term,self.path_offsets,axis=1)
                 for component,term in enumerate((jr,jt,jz)):
                     response[first:last,component+3,:]=np.add.reduceat(fa*term,self.path_offsets,axis=1)
-            else:
+            elif normal_component<3:
                 response[first:last,0,:]=np.add.reduceat(fb*cross[normal_component],self.path_offsets,axis=1)
+            else:
+                response[first:last,0,:]=np.add.reduceat(fa*(jr,jt,jz)[normal_component-3],self.path_offsets,axis=1)
         return response
 
     def _evaluate(self,branch,target,*,normal_component=None,cache_response=False):
@@ -310,7 +314,8 @@ class ConservativeCurrentGraph:
         if not cache_response or target.size==0:
             moments=self.line_elements_m*branch[self.source_path,None]
             b,a=_regularized_native_current_integral(self.source_positions,moments,self.source_radii,target)
-            return np.concatenate([b,a],axis=-1) if normal_component is None else b[...,normal_component,None]
+            values=np.concatenate([b,a],axis=-1)
+            return values if normal_component is None else values[...,normal_component,None]
         key=(target.shape,normal_component,hashlib.sha256(target.tobytes()).digest())
         if self._orbits is not None and self._theta_target_layout(target):
             key=('theta_circulant',)+key
@@ -344,17 +349,18 @@ class ConservativeCurrentGraph:
         return FreeCurrentResult(values[...,:3],values[...,3:],metadata)
 
     def field_with_faces(self, face_current_A, target_mesh, *, cache_response=True):
-        """Cell B/A and normal source B on every target-mesh face.
+        """Cell B/A and exact face-average normal source B on every target-mesh face.
 
-        The default cached response stores six cell quantities and one per
-        target face, not all six vector components at every face. No source
-        current is averaged in theta or projected onto a different space.
+        Face values are Stokes circulations of A on the primal edges
+        (``stokes_source_faces``), so they are face averages of B = curl A
+        and solenoidal to roundoff. The cached response stores six cell
+        quantities and one tangential A component per edge quadrature node.
+        No source current is averaged in theta or projected.
         """
         branch,metadata=self._currents(face_current_A)
         values=self._evaluate(branch,target_mesh.centers_rtheta_z,cache_response=cache_response)
-        normal={key:self._evaluate(branch,p,normal_component=axis,
-                                  cache_response=cache_response)[...,0]
-                for axis,(key,p) in enumerate(magnetic_face_positions(target_mesh).items())}
+        normal=stokes_source_faces(target_mesh,lambda p,axis:self._evaluate(
+            branch,p,normal_component=3+axis,cache_response=cache_response)[...,0])
         metadata['response_cache_bytes']=self._cache_bytes
         metadata['response_cache_requested']=bool(cache_response)
         return FreeCurrentResult(values[...,:3],values[...,3:],metadata),normal

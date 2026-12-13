@@ -102,16 +102,27 @@ class CircularWinding:
         internal = MU0*abs(self.turns)*self.radius_m/4 if include_internal else 0.0
         return float(external+internal)
 
-    def field_per_amp(self, positions_rtheta_z, *, n_phi=512, rtol=1e-8, max_n_phi=16384):
+    def field_per_amp(self, positions_rtheta_z, *, n_phi=512, rtol=1e-8, max_n_phi=16384,
+                      interior='reject'):
         """Return (B [T/A], A [T*m/A]) from converged azimuthal quadrature.
 
         Positive current with positive turns is counterclockwise viewed from
         +z. Ar=Az=Btheta=0. The Atheta integral is mu0*N*a/(4*pi) times
         integral(cos(phi)/distance dphi), in a vector-potential gauge regular
-        at the axis and vanishing at infinity. Query points inside/on the
-        round-wire tube are rejected instead of silently smoothing a filament.
-        Geometry is static: callers should cache these unit-current maps.
+        at the axis and vanishing at infinity. Geometry is static: callers
+        should cache these unit-current maps.
+
+        ``interior`` selects points inside/on the round-wire tube:
+        'reject' (default) raises instead of silently smoothing a filament;
+        'uniform_current' uses the filament field at the tube surface point
+        along the same minor-radius direction plus the exact self-field change
+        of a straight round conductor with uniform current,
+        dA_theta = mu0*N/(4*pi)*(1-rho^2/a^2), dB = mu0*N/(2*pi*a)*(rho/a-1)
+        around the wire. A and B are continuous at the surface; the omitted
+        curvature terms are O(a/R) of the self part.
         """
+        if interior not in ('reject','uniform_current'):
+            raise ValueError("interior must be 'reject' or 'uniform_current'")
         positions = np.asarray(positions_rtheta_z, dtype=float)
         if positions.ndim < 1 or positions.shape[-1] != 3 or not np.all(np.isfinite(positions)):
             raise ValueError("Positions must be finite native vectors with final dimension 3.")
@@ -127,8 +138,28 @@ class CircularWinding:
         points = positions.reshape(-1, 3)
         radius, dz = points[:, 0], points[:, 2]-self.axial_position_m
         distance_to_path = np.hypot(radius-self.radius_m, dz)
-        if np.any(distance_to_path <= self.effective_wire_radius_m):
+        wire = self.effective_wire_radius_m
+        inside = distance_to_path <= wire
+        if np.any(inside) and interior == 'reject':
             raise ValueError("Requested field point is inside/on the finite-wire exclusion tube.")
+        if np.any(inside):
+            rho = distance_to_path[inside]
+            safe = np.where(rho > 0, rho, 1.)
+            unit_r = np.where(rho > 0, (radius[inside]-self.radius_m)/safe, 1.)
+            unit_z = np.where(rho > 0, dz[inside]/safe, 0.)
+            radius, dz = radius.copy(), dz.copy()
+            # Evaluate the filament just outside the exclusion tube, then add the in-wire self-field change.
+            surface = wire*(1+1e-12)
+            radius[inside] = self.radius_m+surface*unit_r; dz[inside] = surface*unit_z
+        b, a = self._converged(radius, dz, n_phi, rtol, max_n_phi)
+        if np.any(inside):
+            fraction = rho/wire
+            a[inside, 1] += MU0*self.turns/(4*np.pi)*(1-fraction**2)
+            change = MU0*self.turns/(2*np.pi*wire)*(fraction-1)
+            b[inside, 0] += change*unit_z; b[inside, 2] -= change*unit_r
+        return b.reshape(shape), a.reshape(shape)
+
+    def _converged(self, radius, dz, n_phi, rtol, max_n_phi):
         coarse_b, coarse_a = self._quadrature(radius, dz, n_phi)
         while n_phi < max_n_phi:
             n_phi = min(2*n_phi, max_n_phi)
@@ -137,7 +168,7 @@ class CircularWinding:
             a_error = np.linalg.norm(fine_a-coarse_a, axis=1)
             if (np.all(b_error <= rtol*np.linalg.norm(fine_b, axis=1))
                     and np.all(a_error <= rtol*np.linalg.norm(fine_a, axis=1))):
-                return fine_b.reshape(shape), fine_a.reshape(shape)
+                return fine_b, fine_a
             coarse_b, coarse_a = fine_b, fine_a
         raise RuntimeError("Circular-winding quadrature did not converge; increase max_n_phi or move away from the wire.")
 

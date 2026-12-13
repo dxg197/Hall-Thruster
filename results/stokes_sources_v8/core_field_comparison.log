@@ -1,0 +1,5 @@
+magnetic mesh 16x8x20: core cells 944, |dB|/|B| core 3.686e-03, non-core 3.619e-03; Btheta core rel 3.389e-02
+magnetic mesh 24x8x30: core cells 1912, |dB|/|B| core 2.258e-03, non-core 5.489e-03; Btheta core rel 2.400e-02
+magnetic mesh 32x8x40: core cells 3776, |dB|/|B| core 1.279e-03, non-core 2.001e-03; Btheta core rel 2.210e-02
+
+[exited with code 0]

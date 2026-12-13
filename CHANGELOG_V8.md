@@ -184,8 +184,7 @@ ML/GUI/CLI/scripts. Every fix below was reproduced first and has a regression te
   - Terminal-current ratios in the closure study are floored at 1e-10.
 
 **Known limitations found but not changed:** see the next section; the sheath, θ-face and Bz items
-were fixed afterwards. Still open: `source_face_B_T` in material magnetics must be face averages
-(pointwise 1/r samples are amplified by μr in iron).
+were fixed afterwards, and the material-magnetics source faces in the section after that.
 
 ## Wall-sheath redesign and remaining review fixes (2026-12-13)
 
@@ -237,6 +236,52 @@ device reactions 9.1721 mN, wall heat 5.23e-8 J vs 3.14e-8 J per-step (+67%), Te
 - Not changed: the np.gradient pressure diagnostic. Its end cells use the same one-sided difference as
   a linearly extrapolated face pressure, so it already telescopes.
 
+## Exact magnetic source faces (2026-12-13)
+
+**Problem.** The magnetostatic solve needs the free-current field on each face as a face average
+(flux/area). The coil, plasma current-graph and volume-current producers supplied face-centre point
+samples. Those are O(h²) wrong, and in iron the H_free − ∇ψ cancellation multiplies that error by μr.
+For an iron sector around an axial current (B_θ = μ0c/r) the iron flux was wrong by 26% / 2.6× / 26×
+at μr = 30 / 300 / 3000 on a 4-cell radial mesh (`results/stokes_sources_v8/iron_sector.log`).
+
+**Fix.** Face fluxes are now Stokes circulations of the vector potential, Φ = ∮A·dl, over the face
+edges (`stokes_face_fields`, `stokes_source_faces`, `magnetic_edge_quadrature`; 4-point Gauss–Legendre
+per edge). Every source kernel already returned A with B = curl A exactly, including the regularized
+current-graph kernel.
+- Each edge integral is shared by the faces that meet there, so the source flux divergence vanishes
+  to roundoff (1.2e-14 relative on the device; it was O(h²)).
+- Analytic uniform B_z, B_θ = c/r and B_r = c/r faces are exact to 1e-13. The iron-sector repro is
+  exact to 3e-11 at every μr and mesh.
+- Coil z-face averages match dense quadrature to 9e-6 (face-centre samples: 1.5%).
+- Coaxial circular windings have only A_θ(r,z), so the coil path needs just one A_θ per (r,z) mesh
+  corner. Magnetic setup is faster than before (4.2 s vs 5.9 s for the coil pack); the standard
+  device run takes 14.5 s.
+- `ConservativeCurrentGraph.field_with_faces` caches one tangential A component per edge node
+  (theta-circulant layout kept). `FreeCurrentField.field_with_faces` takes a target mesh, and the
+  device `volume_only` source uses it.
+- With exactly solenoidal sources a vacuum solve reproduces the source to roundoff; the old
+  "projection error halves on refinement" test now asserts < 1e-14.
+
+**Round-wire interior.** The coil pack's 0.8 mm wires on a 1 mm pitch fill most of its cross-section.
+Mesh points inside a wire aborted the run, so magnetic meshes such as 24×30 and 48×60 failed even with
+v0.7 face-centre points. `CircularWinding.field_per_amp(..., interior='uniform_current')` uses the
+filament field at the tube surface plus the straight round-conductor self-field change
+(ΔA_θ = μ0N(1−ρ²/a²)/4π, ΔB = μ0N(ρ/a−1)/2πa). A and B are continuous at the surface, and curvature
+terms of the self part are O(a/R). The default still rejects in-wire points;
+`winding_source_fields` opts in.
+
+**Device effect** (solved core field, Stokes vs v0.7 face samples, same sources):
+
+| Magnetic mesh | Core field difference | B_θ in core | Non-core |
+|---|---|---|---|
+| 16×8×20 (default) | 0.37% | 3.4% | 0.36% |
+| 24×8×30 | 0.23% | 2.4% | 0.55% |
+| 32×8×40 | 0.13% | 2.2% | 0.20% |
+
+(24×30 previously aborted in the wire tubes.) Standard 16-step run: thrust 9.2080 mN (was 9.2072),
+device reactions 9.1728 mN, magnetic reaction −7.9345 mN. The cell-interpolated fallback used when
+`source_face_B_T` is omitted is unchanged and still O(h²).
+
 ## Unchanged by design
 - The defaults stay `legacy` with a direct solve.
 - The v6 CNN weights are still rejected. The CNN contract does not support `compatible_corner`, so
@@ -249,5 +294,6 @@ device reactions 9.1721 mN, wall heat 5.23e-8 J vs 3.14e-8 J per-step (+67%), Te
 - 292 tests passed, 0 skipped. See `results/m1_verification_v8`.
 - After the wall-sheath redesign and remaining fixes: 301 tests passed, 0 skipped. See
   `results/m1_verification_v8b`; sheath dt-refinement logs are in `results/sheath_dt_refinement_v8`.
+- After the exact magnetic source faces: 308 tests passed, 0 skipped. See `results/m1_verification_v8c`.
 - 93/93 study solves were accepted, and source hashes were unchanged during the studies.
 - The coupled 16-step `compatible_corner` device run passed. See `results/v8_coupled`.
