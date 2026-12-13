@@ -1,0 +1,713 @@
+{
+ "train_val_seed": 20261212,
+ "test_seed": 20261213,
+ "train_cases": 32,
+ "val_cases": 8,
+ "train_grids": [
+  [
+   3,
+   8,
+   8
+  ],
+  [
+   6,
+   16,
+   16
+  ]
+ ],
+ "l2": 0.001,
+ "features": [
+  "bias",
+  "log1p_beta",
+  "b_normal_sq",
+  "log1p_beta*b_normal_sq",
+  "wall",
+  "wall*log1p_beta",
+  "terminal",
+  "terminal*log1p_beta",
+  "axis_theta",
+  "axis_z"
+ ],
+ "cases": [
+  {
+   "name": "family_00_insulating",
+   "B_rtheta_z_T": [
+    0.027532680116066455,
+    0.008470410705359536,
+    -0.04329669261008429
+   ],
+   "collision_frequency_s_1": 334519518.80588096,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 20.335750214648108,
+   "perturbation_V": 2.062517682971502,
+   "azimuthal_mode": 1,
+   "through_current_density_A_m2": 1437.1542373293394,
+   "density_m3": 3.756145023200149e+17,
+   "temperature_eV": 2.6146802635154276
+  },
+  {
+   "name": "family_01_variable",
+   "B_rtheta_z_T": [
+    -5.096079658144715e-05,
+    -7.351855379043191e-05,
+    -1.687484889608777e-05
+   ],
+   "collision_frequency_s_1": 15463061.520364763,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 57.50238568254162,
+   "perturbation_V": 2.611444419201573,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 1764.9704701306348,
+   "density_m3": 6.264021506394937e+16,
+   "temperature_eV": 13.299630599282777
+  },
+  {
+   "name": "family_02_insulating",
+   "B_rtheta_z_T": [
+    -2.7904595043094113e-05,
+    4.0201388115600846e-05,
+    6.305174541532088e-05
+   ],
+   "collision_frequency_s_1": 35883375.286387786,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 31.38663218659531,
+   "perturbation_V": 2.405380645151165,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 1633.0656300642622,
+   "density_m3": 6.219119658284193e+16,
+   "temperature_eV": 9.844387899068108
+  },
+  {
+   "name": "family_03_variable",
+   "B_rtheta_z_T": [
+    8.025053725757127e-06,
+    -2.3463986902052477e-05,
+    -2.1310857528789478e-05
+   ],
+   "collision_frequency_s_1": 14895819.524686284,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 41.92409559945916,
+   "perturbation_V": 3.648768540041708,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 1572.8120893592086,
+   "density_m3": 1.079690562576527e+17,
+   "temperature_eV": 8.889416135945817
+  },
+  {
+   "name": "family_04_plain",
+   "B_rtheta_z_T": [
+    -0.005237373056547191,
+    0.0010289499421988308,
+    0.0069861764723505035
+   ],
+   "collision_frequency_s_1": 262857587.4678941,
+   "variable_state": false,
+   "insulating_wall_potential": false,
+   "anode_V": 49.57117382423367,
+   "perturbation_V": 2.491734325065553,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 587.6484275051445,
+   "density_m3": 4.0776569093555315e+17,
+   "temperature_eV": 2.598931719768948
+  },
+  {
+   "name": "family_05_variable",
+   "B_rtheta_z_T": [
+    -0.002746969783464338,
+    -0.0014642691622153035,
+    -0.0025396664613705463
+   ],
+   "collision_frequency_s_1": 72672100.24837588,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 23.581340049582728,
+   "perturbation_V": 1.0741444258987616,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 1605.8407872136816,
+   "density_m3": 4.532619465540754e+16,
+   "temperature_eV": 12.89854044409196
+  },
+  {
+   "name": "family_06_variable",
+   "B_rtheta_z_T": [
+    -0.00968273637012949,
+    0.00830998142462606,
+    0.006843179762842454
+   ],
+   "collision_frequency_s_1": 99552946.77678303,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 24.36522817915247,
+   "perturbation_V": 2.843375390509267,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 516.6892709534955,
+   "density_m3": 1.4320872299017896e+17,
+   "temperature_eV": 16.762811354593246
+  },
+  {
+   "name": "family_07_variable",
+   "B_rtheta_z_T": [
+    -0.00013861240654685912,
+    2.3675461038772426e-05,
+    -4.968981148938291e-06
+   ],
+   "collision_frequency_s_1": 16016884.096090544,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 27.777858058523577,
+   "perturbation_V": 1.9247431974412326,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 756.7819391154744,
+   "density_m3": 9.878611868636439e+17,
+   "temperature_eV": 18.052185101247435
+  },
+  {
+   "name": "family_08_plain",
+   "B_rtheta_z_T": [
+    -0.0004038785250438498,
+    0.00016381780235451466,
+    -5.043164371878672e-05
+   ],
+   "collision_frequency_s_1": 199418235.86413375,
+   "variable_state": false,
+   "insulating_wall_potential": false,
+   "anode_V": 54.697699911785264,
+   "perturbation_V": 3.7511030192592933,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 548.1722186351014,
+   "density_m3": 6.635515808415964e+17,
+   "temperature_eV": 2.8247711883831252
+  },
+  {
+   "name": "family_09_variable",
+   "B_rtheta_z_T": [
+    -0.00014298390996961475,
+    0.0017370245028573918,
+    0.0001592718813119271
+   ],
+   "collision_frequency_s_1": 350809691.60729873,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 34.06704206418122,
+   "perturbation_V": 0.9801387611234942,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 1454.0482210093035,
+   "density_m3": 1.2352684136367922e+17,
+   "temperature_eV": 11.615684326265281
+  },
+  {
+   "name": "family_10_insulating",
+   "B_rtheta_z_T": [
+    -0.00011488682084565395,
+    -0.00021988172340471702,
+    0.0015290017021508272
+   ],
+   "collision_frequency_s_1": 584656424.3128297,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 43.626960394821126,
+   "perturbation_V": 2.700553001596255,
+   "azimuthal_mode": 1,
+   "through_current_density_A_m2": 799.8050604589032,
+   "density_m3": 5.21473124397457e+16,
+   "temperature_eV": 14.973215322474713
+  },
+  {
+   "name": "family_11_plain",
+   "B_rtheta_z_T": [
+    0.00024342615916180405,
+    0.00013210201775636603,
+    0.00015066511179315955
+   ],
+   "collision_frequency_s_1": 176758182.53893194,
+   "variable_state": false,
+   "insulating_wall_potential": false,
+   "anode_V": 42.98791365805846,
+   "perturbation_V": 3.430204249540184,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 845.1714863567872,
+   "density_m3": 1.8340306527961204e+16,
+   "temperature_eV": 2.988901070696305
+  },
+  {
+   "name": "family_12_plain",
+   "B_rtheta_z_T": [
+    0.29231622014267294,
+    -0.16419849387898544,
+    -0.05581031570708278
+   ],
+   "collision_frequency_s_1": 768546554.7780385,
+   "variable_state": false,
+   "insulating_wall_potential": false,
+   "anode_V": 27.922653959328542,
+   "perturbation_V": 3.6771790270989952,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 1899.7925278227904,
+   "density_m3": 7.146502701903972e+17,
+   "temperature_eV": 8.399382987954159
+  },
+  {
+   "name": "family_13_variable",
+   "B_rtheta_z_T": [
+    0.015231730123509021,
+    -0.004518463032544752,
+    -0.0038181636226466828
+   ],
+   "collision_frequency_s_1": 557096634.4515672,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 29.16427803664434,
+   "perturbation_V": 2.874323913985585,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 1024.5159722017274,
+   "density_m3": 5.7126920180138406e+17,
+   "temperature_eV": 6.923958618387216
+  },
+  {
+   "name": "family_14_plain",
+   "B_rtheta_z_T": [
+    -0.0028846768075554015,
+    0.0009500075660287876,
+    -0.001496320788998591
+   ],
+   "collision_frequency_s_1": 442287579.6553027,
+   "variable_state": false,
+   "insulating_wall_potential": false,
+   "anode_V": 53.10837119123369,
+   "perturbation_V": 0.603426714735095,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 897.3778794900669,
+   "density_m3": 1.5587400220011068e+16,
+   "temperature_eV": 16.796774498305894
+  },
+  {
+   "name": "family_15_variable",
+   "B_rtheta_z_T": [
+    0.0021883231143462294,
+    0.00048253724482673235,
+    0.002189480549969006
+   ],
+   "collision_frequency_s_1": 32460525.98332933,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 51.41833354191158,
+   "perturbation_V": 2.7693004228311033,
+   "azimuthal_mode": 1,
+   "through_current_density_A_m2": 1523.3386209366665,
+   "density_m3": 2.8029813420087716e+16,
+   "temperature_eV": 8.743584949871932
+  },
+  {
+   "name": "family_16_insulating",
+   "B_rtheta_z_T": [
+    0.00371964663830593,
+    0.022887642083133517,
+    -0.021026471568801153
+   ],
+   "collision_frequency_s_1": 537513583.16774,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 58.72008330086615,
+   "perturbation_V": 3.061426130548761,
+   "azimuthal_mode": 1,
+   "through_current_density_A_m2": 1302.8289448899422,
+   "density_m3": 2.5259628413510228e+16,
+   "temperature_eV": 17.531817263787037
+  },
+  {
+   "name": "family_17_variable",
+   "B_rtheta_z_T": [
+    4.3524427157538824e-05,
+    3.200829473179604e-05,
+    0.00019101617121744204
+   ],
+   "collision_frequency_s_1": 89303939.58500469,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 33.32797698501192,
+   "perturbation_V": 1.7359499798019167,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 600.9297112598778,
+   "density_m3": 3.703220870748841e+17,
+   "temperature_eV": 14.20935939872792
+  },
+  {
+   "name": "family_18_insulating",
+   "B_rtheta_z_T": [
+    0.005181164043904623,
+    0.001234119709644252,
+    -0.015235618615491083
+   ],
+   "collision_frequency_s_1": 82865666.30322959,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 39.03673608786286,
+   "perturbation_V": 2.3305733425207023,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 1437.2892893000842,
+   "density_m3": 4.766735205554877e+16,
+   "temperature_eV": 16.50843246088114
+  },
+  {
+   "name": "family_19_variable",
+   "B_rtheta_z_T": [
+    -0.0001655099847712065,
+    -0.00022744083819100467,
+    -0.0010014768801587999
+   ],
+   "collision_frequency_s_1": 44754629.24980285,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 59.75124771643257,
+   "perturbation_V": 1.800986596443903,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 1967.5900018327936,
+   "density_m3": 4.497966443916451e+16,
+   "temperature_eV": 13.897751645472395
+  },
+  {
+   "name": "family_20_plain",
+   "B_rtheta_z_T": [
+    -0.0005461441352693054,
+    -0.00018228074314860496,
+    -0.0003336236811218152
+   ],
+   "collision_frequency_s_1": 44543409.92178319,
+   "variable_state": false,
+   "insulating_wall_potential": false,
+   "anode_V": 52.36990599666531,
+   "perturbation_V": 3.346844044682423,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 1050.1635616231624,
+   "density_m3": 3.972965710065713e+16,
+   "temperature_eV": 7.825677373917209
+  },
+  {
+   "name": "family_21_insulating",
+   "B_rtheta_z_T": [
+    -0.0005099028579491126,
+    3.377714697311278e-06,
+    0.0010302680169902473
+   ],
+   "collision_frequency_s_1": 17333668.129195713,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 45.568494714569354,
+   "perturbation_V": 3.5123659801484832,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 1713.952816986536,
+   "density_m3": 3.1968681033747884e+16,
+   "temperature_eV": 11.417548233249779
+  },
+  {
+   "name": "family_22_insulating",
+   "B_rtheta_z_T": [
+    -0.0037088436255710558,
+    0.001565184552425248,
+    0.002786741846939916
+   ],
+   "collision_frequency_s_1": 427950684.9223432,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 36.99682610594444,
+   "perturbation_V": 1.0455161707798664,
+   "azimuthal_mode": 1,
+   "through_current_density_A_m2": 959.2176533382125,
+   "density_m3": 1.4660856122647898e+16,
+   "temperature_eV": 12.00161302283009
+  },
+  {
+   "name": "family_23_variable",
+   "B_rtheta_z_T": [
+    -3.7445672539440315e-05,
+    0.0003700356062118733,
+    -0.0006880701643762901
+   ],
+   "collision_frequency_s_1": 13367406.785403483,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 30.475735374406796,
+   "perturbation_V": 2.901570397159394,
+   "azimuthal_mode": 1,
+   "through_current_density_A_m2": 1592.5394113425573,
+   "density_m3": 3.237013618348258e+17,
+   "temperature_eV": 13.825613188032262
+  },
+  {
+   "name": "family_24_plain",
+   "B_rtheta_z_T": [
+    0.001743294923831283,
+    0.0017973137520200775,
+    0.0036579346204063026
+   ],
+   "collision_frequency_s_1": 532104942.2140504,
+   "variable_state": false,
+   "insulating_wall_potential": false,
+   "anode_V": 40.76218508908503,
+   "perturbation_V": 2.572967196516396,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 603.6429945160438,
+   "density_m3": 2.6934627148119712e+17,
+   "temperature_eV": 17.646977065891782
+  },
+  {
+   "name": "family_25_variable",
+   "B_rtheta_z_T": [
+    -0.009190032134281314,
+    0.012067750562485447,
+    0.004016348106922021
+   ],
+   "collision_frequency_s_1": 834194723.1862565,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 30.902152189687694,
+   "perturbation_V": 2.8535056988772753,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 832.8457522245063,
+   "density_m3": 3.837157627964649e+17,
+   "temperature_eV": 17.760089625180665
+  },
+  {
+   "name": "family_26_variable",
+   "B_rtheta_z_T": [
+    -7.554954265603915e-06,
+    -0.00017698549123210447,
+    -0.00013684244061527636
+   ],
+   "collision_frequency_s_1": 69676355.06763937,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 43.87580277042592,
+   "perturbation_V": 1.699742399411495,
+   "azimuthal_mode": 1,
+   "through_current_density_A_m2": 1044.775554236523,
+   "density_m3": 2.5401953783055738e+17,
+   "temperature_eV": 15.719414606085568
+  },
+  {
+   "name": "family_27_variable",
+   "B_rtheta_z_T": [
+    -0.00019232178024120185,
+    0.00032007198646879956,
+    0.0003383088202424307
+   ],
+   "collision_frequency_s_1": 10084656.44227965,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 50.38453182202165,
+   "perturbation_V": 3.444434011974907,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 1911.7826870129704,
+   "density_m3": 2.2408331148966276e+16,
+   "temperature_eV": 19.98673571051361
+  },
+  {
+   "name": "family_28_variable",
+   "B_rtheta_z_T": [
+    0.0011704214622048933,
+    0.0002351034130982049,
+    6.417926848653769e-05
+   ],
+   "collision_frequency_s_1": 132056308.46104307,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 59.39129518341638,
+   "perturbation_V": 2.705903860068136,
+   "azimuthal_mode": 1,
+   "through_current_density_A_m2": 1195.3477940356677,
+   "density_m3": 1.1680943869408794e+16,
+   "temperature_eV": 10.004722998495385
+  },
+  {
+   "name": "family_29_insulating",
+   "B_rtheta_z_T": [
+    -0.0007220430885777359,
+    0.0023579136955854843,
+    -0.002378114176966917
+   ],
+   "collision_frequency_s_1": 76187265.08044541,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 57.745025374371586,
+   "perturbation_V": 2.3125320279453065,
+   "azimuthal_mode": 1,
+   "through_current_density_A_m2": 1804.3434388792623,
+   "density_m3": 5.050525401069322e+17,
+   "temperature_eV": 7.114653306369698
+  },
+  {
+   "name": "family_30_insulating",
+   "B_rtheta_z_T": [
+    0.0019217522788831847,
+    -0.003647527658035433,
+    0.0008660087718304281
+   ],
+   "collision_frequency_s_1": 92285095.99631697,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 59.693798124254045,
+   "perturbation_V": 2.4535460316315016,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 1706.6703781518745,
+   "density_m3": 1.760537207108657e+17,
+   "temperature_eV": 10.19894938175398
+  },
+  {
+   "name": "family_31_plain",
+   "B_rtheta_z_T": [
+    -0.0002873970622128967,
+    -0.0003455934397500992,
+    0.00038989684333557545
+   ],
+   "collision_frequency_s_1": 122772186.73785228,
+   "variable_state": false,
+   "insulating_wall_potential": false,
+   "anode_V": 22.744400224261806,
+   "perturbation_V": 2.0091441515904402,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 803.8094973385234,
+   "density_m3": 1.2379858757295698e+17,
+   "temperature_eV": 9.780802683976525
+  },
+  {
+   "name": "family_32_variable",
+   "B_rtheta_z_T": [
+    -0.009646122266770694,
+    -0.07845016150141439,
+    0.023886528791551762
+   ],
+   "collision_frequency_s_1": 837746017.0774174,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 54.88194159912736,
+   "perturbation_V": 3.9718807372228513,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 1964.022368451138,
+   "density_m3": 3.2506523043823584e+16,
+   "temperature_eV": 3.8803367505797217
+  },
+  {
+   "name": "family_33_variable",
+   "B_rtheta_z_T": [
+    -0.00022938067140130866,
+    0.0021956299689776795,
+    -0.0012702715288185405
+   ],
+   "collision_frequency_s_1": 11423917.848547736,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 25.36939546239216,
+   "perturbation_V": 1.2128759111047853,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 1874.9310466955592,
+   "density_m3": 5.407202893425503e+16,
+   "temperature_eV": 3.2655116636303987
+  },
+  {
+   "name": "family_34_insulating",
+   "B_rtheta_z_T": [
+    0.005242645660648785,
+    -0.0017976596202723654,
+    -0.003753175641092532
+   ],
+   "collision_frequency_s_1": 18363769.299384464,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 27.876468997035374,
+   "perturbation_V": 3.772372155737809,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 1682.3759686049439,
+   "density_m3": 1.4112322626735336e+16,
+   "temperature_eV": 3.534980975202039
+  },
+  {
+   "name": "family_35_plain",
+   "B_rtheta_z_T": [
+    -0.00016244993824281344,
+    -0.00012194552246366256,
+    9.109778689431726e-05
+   ],
+   "collision_frequency_s_1": 62535888.98843294,
+   "variable_state": false,
+   "insulating_wall_potential": false,
+   "anode_V": 43.78482686995655,
+   "perturbation_V": 2.235199723649531,
+   "azimuthal_mode": 1,
+   "through_current_density_A_m2": 621.9377073448879,
+   "density_m3": 7.637736345191898e+17,
+   "temperature_eV": 7.35520968974958
+  },
+  {
+   "name": "family_36_variable",
+   "B_rtheta_z_T": [
+    3.8281535460775676e-05,
+    0.0002698654484400299,
+    -4.406333551345351e-06
+   ],
+   "collision_frequency_s_1": 24296496.053248618,
+   "variable_state": true,
+   "insulating_wall_potential": false,
+   "anode_V": 36.13454419919697,
+   "perturbation_V": 1.4576188342395056,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 619.7826821271625,
+   "density_m3": 1.4173815526448782e+16,
+   "temperature_eV": 8.789013216562003
+  },
+  {
+   "name": "family_37_insulating",
+   "B_rtheta_z_T": [
+    -1.145869891133558e-05,
+    -7.387391389782958e-05,
+    0.00022800658914881862
+   ],
+   "collision_frequency_s_1": 43847545.3226146,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 57.56630910566788,
+   "perturbation_V": 0.8725120990252693,
+   "azimuthal_mode": 2,
+   "through_current_density_A_m2": 1271.3909860598283,
+   "density_m3": 4.11838543983558e+16,
+   "temperature_eV": 7.525951027652559
+  },
+  {
+   "name": "family_38_insulating",
+   "B_rtheta_z_T": [
+    0.035626623161848614,
+    0.03466938200945236,
+    0.03321393026882856
+   ],
+   "collision_frequency_s_1": 107632473.21816947,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 51.22205552477138,
+   "perturbation_V": 2.9346790537429315,
+   "azimuthal_mode": 3,
+   "through_current_density_A_m2": 1856.1888869228433,
+   "density_m3": 2.490081656673319e+17,
+   "temperature_eV": 5.277971212377304
+  },
+  {
+   "name": "family_39_insulating",
+   "B_rtheta_z_T": [
+    -0.0018658663596060148,
+    -0.00042245673233283547,
+    -0.0008987195925805667
+   ],
+   "collision_frequency_s_1": 25587011.16186464,
+   "variable_state": false,
+   "insulating_wall_potential": true,
+   "anode_V": 41.86233684242985,
+   "perturbation_V": 1.8835305184352689,
+   "azimuthal_mode": 1,
+   "through_current_density_A_m2": 1938.160828693307,
+   "density_m3": 1.1021827566046392e+16,
+   "temperature_eV": 5.15510196302617
+  }
+ ]
+}

@@ -22,7 +22,7 @@
       "tests": 17,
       "skipped": 0,
       "returncode": 0,
-      "seconds": 0.4574351670453325,
+      "seconds": 0.6408051659818739,
       "log": "results/m1_verification_v8/tests_v7.log",
       "summary": "OK"
     },
@@ -40,7 +40,7 @@
       "tests": 4,
       "skipped": 0,
       "returncode": 0,
-      "seconds": 0.1269578750943765,
+      "seconds": 0.23287750000599772,
       "log": "results/m1_verification_v8/extras_v7.log",
       "summary": "OK"
     },
@@ -58,7 +58,7 @@
       "tests": 80,
       "skipped": 0,
       "returncode": 0,
-      "seconds": 3.3704960419563577,
+      "seconds": 4.000571583979763,
       "log": "results/m1_verification_v8/tests_cyl_v7.log",
       "summary": "OK"
     },
@@ -73,15 +73,15 @@
         "tests_device",
         "-v"
       ],
-      "tests": 174,
+      "tests": 179,
       "skipped": 0,
       "returncode": 0,
-      "seconds": 83.47890854103025,
+      "seconds": 90.31890700000804,
       "log": "results/m1_verification_v8/tests_device_v7.log",
       "summary": "OK"
     }
   ],
-  "tests_total": 275,
+  "tests_total": 280,
   "skipped_total": 0,
   "all_passed": true,
   "source_sha256": {
@@ -91,7 +91,7 @@
     "src/hallcyl/cnn.py": "c97d00bb131755d20db9f016c2560a46bec0db96aa64442eded851667ec77ea6",
     "src/hallcyl/cnn_features.py": "ce3d92b7937e26f730d5e045795aa65f939bd7a94ae9bf95c7bc06359383a116",
     "src/hallcyl/cnn_solver.py": "6b35654967f1103afb6865e7529defa27d94469e0728b37baf17c2c147dfd0c0",
-    "src/hallcyl/compatible_current.py": "13944e43ea188b3e35cd5f45fe1375aed1a517ec6b9e94b86a3a242d62f0b89c",
+    "src/hallcyl/compatible_current.py": "f6962706b8ccb7b292fcf2d1984375000787bac216b4d18b5c4dd4e5254b6eeb",
     "src/hallcyl/constants.py": "cfb32af769a86d526c8c09b955c7c36c1541c2fbeffcf39dfafc4f54e6a52362",
     "src/hallcyl/coupling.py": "61d62cc62d4cd9965a97e8b8d50028d19fd13f3ad07a7c0812eedb77242ab07c",
     "src/hallcyl/current_graph.py": "cf08f9c919add516b6419105be52d9f34d8543000c33589d22a5da14908a856b",
@@ -115,6 +115,7 @@
     "src/hallcyl/power.py": "fddb7f4e8ede1eaf5b51b644235c7cb99e68b675acfdee0c45b40d4456d8fb7b",
     "src/hallcyl/power_demo.py": "b0b8ea2e6bf495801c7b81ad2075e91e4104decd346667556c5cea92ff08f770",
     "src/hallcyl/simulation.py": "a8793eb62bf0f4e0f9cb88521b1eb938e9708ec850f8b1d788564ad3cdbf18a8",
+    "src/hallcyl/stabilization_closure.py": "1abdcf5003b464ca7c7e9feef643bdce4634b1b825a6ae1ecfdc17337c2c0f8d",
     "src/hallcyl/surfaces.py": "5e3e1f3e216ab1cb01362e05a0b35acfd91386d7963530a0718331a2c15c5bcf",
     "src/hallcyl/thermal_mesh.py": "4feb6e1a9b247f530025578a52a8db64a0b503550d762a3c02db114782c15810",
     "src/hallcyl/windings.py": "9db40c8933af520a403f57399436dcbfa1b39dc3b91dcbc0d879eac4b0c36d19",

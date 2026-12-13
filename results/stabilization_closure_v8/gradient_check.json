@@ -1,0 +1,22 @@
+{
+ "problems": [
+  {
+   "case": "check_00_insulating",
+   "flux_rel_fast_minus_production": 2.3869795029440866e-15,
+   "pot_rel_fast_minus_production": -8.326672684688674e-17,
+   "gradient_max_rel_error": 1.5541353301652004e-08
+  },
+  {
+   "case": "check_01_variable",
+   "flux_rel_fast_minus_production": -2.7755575615628914e-17,
+   "pot_rel_fast_minus_production": 2.2551405187698492e-17,
+   "gradient_max_rel_error": 2.713395675944959e-08
+  },
+  {
+   "case": "check_02_insulating",
+   "flux_rel_fast_minus_production": -1.2836953722228372e-16,
+   "pot_rel_fast_minus_production": -8.673617379884035e-18,
+   "gradient_max_rel_error": 9.731185021554795e-07
+  }
+ ]
+}

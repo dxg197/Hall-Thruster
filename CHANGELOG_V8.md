@@ -103,6 +103,16 @@
   - **Noise floor:** every learned arm sits at 1.02–1.04× the twin-run particle-noise floor.
   - **Versus classical (post hoc):** learned arms beat the best classical predictor (persistence) by ≈4.5% MSE.
   - **Limit:** in the 0.5 µs start-up window, particle noise, not model structure, limits prediction.
+- **Admissible stabilization closure for `compatible_corner`** (opt-in; `src/hallcyl/stabilization_closure.py`;
+  pre-registered in `docs/STABILIZATION_CLOSURE_PREREG_V8.md`; results in `docs/STABILIZATION_CLOSURE_RESULTS_V8.md`):
+  - **Construction:** replaces the stabilization weight with a learned positive local scale plus a skew, field-aligned
+    Hall coupling. Dissipation stays ≥ 0, Hall work is exactly 0, the work identity closes, and the result is
+    bit-identical when off. Exact adjoint training.
+  - **Primary, learned vs a tuned constant on 24 fresh cases at a held-out grid:** NOT_SEPARATED
+    (0.96 [0.92, 1.01]).
+  - **Physics-fixed Hall variant** (no learned parameters): a small, robust 4–6% gain.
+  - **Context:** `boundary_constrained` stays ~30% more accurate. The closure is kept research-only.
+  - **Tests:** `tests_device/test_stabilization_closure.py`.
 - **GUI:** a Forces, reactions and plume panel, plus `#job=<id>` to reopen a finished run (strict id pattern).
 
 ## Changed
@@ -128,6 +138,6 @@
 - The particle/face-work defect and the cathode attachment gap are still reported.
 
 ## Verification after the change
-- 275 tests passed, 0 skipped. See `results/m1_verification_v8`.
+- 280 tests passed, 0 skipped. See `results/m1_verification_v8`.
 - 93/93 study solves were accepted, and source hashes were unchanged during the studies.
 - The coupled 16-step `compatible_corner` device run passed. See `results/v8_coupled`.

@@ -128,6 +128,11 @@ test_conical_beam_angles_current_and_efficiency (test_plume_and_forces.PlumeTest
 test_empty_window (test_plume_and_forces.PlumeTests.test_empty_window) ... ok
 test_snapshots_close_ion_continuity_per_cell (test_snapshots.SnapshotTests.test_snapshots_close_ion_continuity_per_cell) ... ok
 test_snapshots_off_by_default (test_snapshots.SnapshotTests.test_snapshots_off_by_default) ... ok
+test_closure_term_vanishes_for_axial_fields (test_stabilization_closure.StabilizationClosureTests.test_closure_term_vanishes_for_axial_fields) ... ok
+test_constant_scale_equals_stabilization_coefficient (test_stabilization_closure.StabilizationClosureTests.test_constant_scale_equals_stabilization_coefficient) ... ok
+test_json_roundtrip_and_validation (test_stabilization_closure.StabilizationClosureTests.test_json_roundtrip_and_validation) ... ok
+test_random_closures_are_admissible (test_stabilization_closure.StabilizationClosureTests.test_random_closures_are_admissible) ... ok
+test_zero_closure_is_bit_identical_to_default (test_stabilization_closure.StabilizationClosureTests.test_zero_closure_is_bit_identical_to_default) ... ok
 test_capacitor_load_energy_exact (test_thermal_hardware_wear.HardwareTests.test_capacitor_load_energy_exact) ... ok
 test_cathode_emission_capacity_and_energy (test_thermal_hardware_wear.HardwareTests.test_cathode_emission_capacity_and_energy) ... ok
 test_choked_flow_regime_is_explicit (test_thermal_hardware_wear.HardwareTests.test_choked_flow_regime_is_explicit) ... ok
@@ -176,6 +181,6 @@ test_weighted_moments_and_empty (test_xenon.XenonTests.test_weighted_moments_and
 test_zero_density_has_no_ionization (test_xenon.XenonTests.test_zero_density_has_no_ionization) ... ok
 
 ----------------------------------------------------------------------
-Ran 174 tests in 82.895s
+Ran 179 tests in 89.746s
 
 OK

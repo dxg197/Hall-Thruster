@@ -74,13 +74,17 @@ class CompatibleCornerReconstruction:
     """Corner-gradient topology and operators on an ``OpenCylindricalFaces``."""
 
     def __init__(self, faces, boundary_reconstruction, *, stabilization=1.0,
-                 terminal_tangential='adjacent', wall_extrapolation=False):
+                 terminal_tangential='adjacent', wall_extrapolation=False, stabilization_closure=None):
         if terminal_tangential not in ('zero', 'adjacent'):
             raise ValueError("terminal_tangential must be 'zero' or 'adjacent'")
         self.terminal_tangential = terminal_tangential
         if not np.isfinite(stabilization) or stabilization < 0:
             raise ValueError('stabilization must be finite and nonnegative')
         self.stabilization = float(stabilization)
+        from .stabilization_closure import StabilizationClosure
+        self.stabilization_closure = StabilizationClosure.from_any(stabilization_closure)
+        if self.stabilization_closure is not None and self.stabilization <= 0:
+            raise ValueError('stabilization_closure needs stabilization > 0')
         f = faces; m = f.mesh
         self.faces = f
         self.boundary = boundary_reconstruction  # supplies free-scalar derivatives
@@ -311,7 +315,7 @@ class CompatibleCornerReconstruction:
         # O(h^2) for smooth fields, removes the multi-direction alternating
         # (hourglass) kernel of the corner gradient, and its work
         # r^T V kappa r >= 0 enters the audited identity explicitly.
-        K = None; w_const = None
+        K = None; w_const = None; closure = None
         if self.stabilization > 0:
             sym_A = .5 * (sigma_A + sigma_A.transpose(0, 2, 1))
             corner_nn = [np.clip(sym_A[:, a, a], 0., None) for a in range(3)]
@@ -322,7 +326,14 @@ class CompatibleCornerReconstruction:
             kappa = self.stabilization * np.where(active, kappa, 0.)
             act = sparse.diags(active.astype(float))
             R = (act @ (sparse.identity(f.nfaces, format='csr') - self.same_axis_average) @ act).tocsr()
-            K = (sparse.diags(1. / f.distance) @ R.T @ sparse.diags(f.area * f.distance * kappa) @ R).tocsr()
+            closure = None
+            if self.stabilization_closure is None:
+                K = (sparse.diags(1. / f.distance) @ R.T @ sparse.diags(f.area * f.distance * kappa) @ R).tocsr()
+            else:
+                inputs = self.stabilization_closure.inputs(self, sigma_A, beta, active)
+                W, closure = self.stabilization_closure.face_matrix(inputs, f.area * f.distance * kappa)
+                closure['R'] = R
+                K = (sparse.diags(1. / f.distance) @ R.T @ W @ R).tocsr()
             w_const = np.where(active, -bg + Pn + En, 0.)
             flux_op = flux_op - K @ (act @ f.D)
             flux_const = flux_const + K @ w_const
@@ -331,7 +342,7 @@ class CompatibleCornerReconstruction:
         # Express in the v5-v7 convention I = -flux_operator @ phi + constant.
         data = dict(sigma=sigma, sigma_A=sigma_A, perp_corner=perp, P=P, Eind=Eind,
                     G=G, g0=g0, perp_face=perp_f, Pn=Pn, En=En, bg=bg,
-                    face_sigma=face_sigma, beta=beta, K=K, w_const=w_const)
+                    face_sigma=face_sigma, beta=beta, K=K, w_const=w_const, closure=closure)
         return (-flux_op).tocsr(), total_constant, data
 
     def face_gradient_operators(self, data):
@@ -396,7 +407,15 @@ class CompatibleCornerReconstruction:
             stab_es = float(np.sum(np.where(active, Is * (-Dn * f.distance), 0.)))
         hall = .5 * (data['sigma'] - data['sigma'].transpose(0, 2, 1))
         sym = .5 * (data['sigma'] + data['sigma'].transpose(0, 2, 1))
-        return {'compatible_corner_work_W': corner_work, 'compatible_compact_face_work_W': compact,
+        closure_terms = {}
+        if data.get('closure') is not None:
+            c = data['closure']
+            u = c['R'] @ (-np.where(active, f.D @ phi, 0.) + data['w_const'])
+            closure_terms = {'closure_dissipation_W': float(np.sum(c['v'] * u * u)),
+                             'closure_hall_work_W': float(u @ (c['H'] @ u)),
+                             'closure_log_scale_min': float(np.min(c['s'][active])),
+                             'closure_log_scale_max': float(np.max(c['s'][active]))}
+        return {**closure_terms,'compatible_corner_work_W': corner_work, 'compatible_compact_face_work_W': compact,
                 'stabilization_work_W': stab,
                 'compatible_constitutive_work_W': corner_work + compact + stab,
                 'radial_wall_corner_work_W': wall_term,
